@@ -8,6 +8,16 @@ dependências de código, feita em 2026-12-22.
 
 ![Logomarca Sinth](brand/sinth-logo.png)
 
+## Site público
+
+A página inicial do Módulo Sinth, com as seis plataformas adaptadas para o
+navegador, está em [`docs/`](docs/README.md) pronta para o GitHub Pages:
+**https://linkialex-star.github.io/SINTH-S/**
+
+Para publicar: **Settings → Pages → Deploy from a branch → main → /docs**.
+O que o Pages não executa (backend, varreduras, IA cantada, resposta da
+Sinth IA) continua no serviço completo e está rotulado em cada página.
+
 ## Estrutura
 
 | Pasta | Projeto | O que é |

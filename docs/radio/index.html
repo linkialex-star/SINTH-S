@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Sinth Radio — suas músicas, no ar</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<nav class="nav"><div class="nav-inner"><a class="wordmark" href="../">sinth</a>
+<ul class="nav-links"><li><a href="../tv/">TV</a></li><li><a href="../vantage/">Vantage</a></li><li><a href="../cam/">Cam</a></li><li><a href="../radio/">Radio</a></li><li><a href="../record/">Record</a></li><li><a href="../ia/">IA</a></li></ul>
+<span class="small">Sinth Radio</span></div></nav>
+<main class="wrap">
+<h1>Suas músicas, no ar.</h1>
+<p class="lede">14 faixas de Alex Corrêa de Souza, 44 minutos de programação — Lado A e Lado B.</p>
+<div class="notice"><strong>Os áudios não estão neste repositório público</strong>
+Os MP3 ficaram fora do envio ao GitHub (estão listados em BINARIOS.md). Para ouvir aqui, selecione os arquivos do seu aparelho: eles tocam no navegador, sem upload, e a fila segue a grade abaixo.</div>
+<div class="toolbar"><label class="btn" for="files" style="margin:0">Selecionar os MP3 do aparelho</label>
+<input id="files" type="file" accept="audio/*" multiple hidden>
+<button class="chip" id="prev" type="button">‹ Anterior</button>
+<button class="chip" id="next" type="button">Próxima ›</button></div>
+<p class="small" id="now">Nenhum arquivo selecionado ainda.</p>
+<audio id="audio" controls style="width:100%"></audio>
+<h2 style="margin-top:40px">Grade</h2>
+<div class="rows" id="tracks"></div>
+<p class="small">Títulos com * são provisórios, tirados do refrão, aguardando correção do Alex. As estreias geradas pela Sinth Record entram na programação pelo serviço completo quando a geração cantada concluir.</p>
+</main>
+<footer><div class="footer-inner"><div class="wordmark">sinth</div><p>One Core. Infinite Directions.</p></div></footer>
+<script>
+(function(){
+"use strict";
+var TRACKS=[["Óbvio *","3:17"],["É Tudo Tão Frágil *","3:46"],["Tell Me The Truth","3:53"],["Domingo","3:07"],["Pensei Tão Alto *","2:50"],["Beba a vida","2:39"],["We are all","2:46"],["Sala Número 309","3:00"],["Lies on the Wire *","2:45"],["Normal, Não *","2:49"],["Homem Chernobyl *","3:01"],["Caí Tão Fundo *","2:59"],["Perfeição Óssea *","3:45"],["Reguei Pedras *","3:25"]];
+var box=document.getElementById("tracks");
+box.innerHTML=TRACKS.map(function(t,i){
+ return '<div class="row"><span class="name">'+(i+1)+". "+t[0]+'</span><span class="what">'+(i<7?"Lado A":"Lado B")+'</span><span>'+t[1]+"</span></div>"}).join("");
+var files=[],idx=-1,audio=document.getElementById("audio"),now=document.getElementById("now");
+function play(i){if(!files.length)return;idx=(i+files.length)%files.length;
+ audio.src=URL.createObjectURL(files[idx]);now.textContent="Tocando: "+files[idx].name;audio.play().catch(function(){})}
+document.getElementById("files").addEventListener("change",function(e){
+ files=Array.prototype.slice.call(e.target.files).sort(function(a,b){return a.name.localeCompare(b.name)});
+ if(files.length){now.textContent=files.length+" arquivo(s) na fila.";play(0)}});
+document.getElementById("prev").addEventListener("click",function(){play(idx-1)});
+document.getElementById("next").addEventListener("click",function(){play(idx+1)});
+audio.addEventListener("ended",function(){play(idx+1)});
+})();
+</script>
+</body></html>

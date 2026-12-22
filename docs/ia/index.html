@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Sinth IA — pergunte</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<nav class="nav"><div class="nav-inner"><a class="wordmark" href="../">sinth</a>
+<ul class="nav-links"><li><a href="../tv/">TV</a></li><li><a href="../vantage/">Vantage</a></li><li><a href="../cam/">Cam</a></li><li><a href="../radio/">Radio</a></li><li><a href="../record/">Record</a></li><li><a href="../ia/">IA</a></li></ul>
+<span class="small">Sinth IA</span></div></nav>
+<main class="wrap">
+<h1>Pergunte. A Sinth responde.</h1>
+<p class="lede">Entender, escrever, criar e decidir — com a conversa dentro do próprio ecossistema.</p>
+<div class="notice"><strong>Transparência desta página pública</strong>
+A resposta da IA roda no serviço completo da Sinth IA, que usa um serviço de IA por trás — o GitHub Pages só entrega páginas estáticas e não executa esse serviço. Aqui, sem fingimento: você compõe a pergunta, escolhe o tom, guarda o histórico neste navegador e copia para usar onde quiser.</div>
+<div class="toolbar" id="tones"></div>
+<label for="ask">Sua pergunta</label>
+<textarea id="ask" rows="4" placeholder="Pergunte à Sinth IA…"></textarea>
+<div class="toolbar"><button class="btn" id="add" type="button">Guardar pergunta</button>
+<button class="chip" id="copy" type="button">Copiar pergunta</button>
+<button class="chip" id="clear" type="button">Limpar histórico</button></div>
+<p class="small" id="status"></p>
+<h2 style="margin-top:36px">Histórico neste navegador</h2>
+<div class="rows" id="history"></div>
+</main>
+<footer><div class="footer-inner"><div class="wordmark">sinth</div><p>One Core. Infinite Directions.</p></div></footer>
+<script>
+(function(){
+"use strict";
+var TONES=["Direto","Equilibrado","Criativo","Técnico"],tone=TONES[1];
+var box=document.getElementById("tones");
+box.innerHTML=TONES.map(function(t){return '<button class="chip" type="button" data-t="'+t+'" aria-pressed="'+(t===tone)+'">'+t+"</button>"}).join("");
+Array.prototype.forEach.call(box.querySelectorAll("[data-t]"),function(b){
+ b.addEventListener("click",function(){tone=b.dataset.t;
+  Array.prototype.forEach.call(box.querySelectorAll("[data-t]"),function(x){x.setAttribute("aria-pressed",x===b)})})});
+var hist=[];try{hist=JSON.parse(localStorage.getItem("sinth-ia-history")||"[]")}catch(e){}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function render(){document.getElementById("history").innerHTML=hist.length?
+ hist.map(function(h){return '<div class="row"><span class="name">'+esc(h.tone)+'</span><span class="what">'+esc(h.text)+"</span><span>"+esc(h.when)+"</span></div>"}).join(""):
+ '<p class="small">Nada guardado ainda.</p>'}
+function save(){try{localStorage.setItem("sinth-ia-history",JSON.stringify(hist))}catch(e){}}
+document.getElementById("add").addEventListener("click",function(){
+ var text=document.getElementById("ask").value.trim();if(!text)return;
+ hist.unshift({tone:tone,text:text,when:new Date().toLocaleDateString("pt-BR")});
+ save();render();document.getElementById("ask").value="";
+ document.getElementById("status").textContent="Pergunta guardada neste navegador."});
+document.getElementById("copy").addEventListener("click",function(){
+ var text=document.getElementById("ask").value;
+ if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){
+  document.getElementById("status").textContent="Pergunta copiada."})});
+document.getElementById("clear").addEventListener("click",function(){hist=[];save();render()});
+render();
+})();
+</script>
+</body></html>
