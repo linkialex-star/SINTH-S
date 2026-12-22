@@ -1,0 +1,88 @@
+# Data Plan
+
+## Context provenance
+- `Vamos criar o "Sinth Cam", o propósito é construir um mapa com câmeras públicas ao vivo, pra poder acompanhar a cidade. Como início, você vai construir e associar câmeras ao vivo a cidade de Nepomuceno-MG, busque o maior número de câmeras possíveis.` (verbatim build request; defines map + live public cameras starting from Nepomuceno-MG, maximize count)
+- Refresh trigger handed off: `cron: daily` (install one daily schedule for the refresh action)
+- Builder-discovered finding (honest constraint): no public live camera inside Nepomuceno-MG was found in any tested source on 2026-12-22; nearest verified public cameras are regional (Varginha airport ~46 km, São Francisco de Paula 64 km, Carrancas 67 km, Oliveira 73 km...). The page must say this plainly, center the map on Nepomuceno, show nearest cameras ordered by distance, and re-scan daily for a camera appearing in/near Nepomuceno. Never invent a Nepomuceno camera.
+
+## Tested sources
+### Clima ao Vivo public camera API (primary catalog)
+**Used by**: `refreshCameras` (daily cron + manual button), initial seed via post-submit action
+**Test command**: `curl -sL -A "Mozilla/5.0" "https://cmsv2.climaaovivo.com.br/api/cameras"` and detail `curl -sL "https://cmsv2.climaaovivo.com.br/api/cameras/1/mg/oliveira"`
+**Sample output**: list returns 194 cameras `{idcamera, descodigo:"oliveira1.mg", destitulo:"Centro - Torre Sempre Internet", deslatitude, deslongitude, descidade, dessigla, desurl, inprivada}`; detail adds `desurlextreaming:"https://streaming1.adiau.com.br/oliveira1.mg/embed.html"`, `instatus:"1"`, `desrosa`, `desarquivo` snapshot URL. No auth needed for these GETs (tested without the site's public client JWT).
+**Processing**: compute haversine distance from Nepomuceno (-21.23421,-45.23558, geocoded); keep cameras within 160 km (18 cameras at build time: São Francisco de Paula, Carrancas, Oliveira x3, Carmo da Mata x2, Itapecerica, Arcos, Tiradentes, Divinópolis, Santo Antônio do Monte, Pouso Alegre, Itamonte, Itajubá x2, Guaxupé, Poços de Caldas); store city/title/coords/direction/source page URL `https://www.climaaovivo.com.br/cidades/mg/<cidade-slug>` (verified rendering the camera list for Oliveira) and embed URL. Embed/snapshot HEAD checks returned 404 via curl (signed HLS behind their player; app path `streaming1.adiau.com.br/climaaovivo/<code>/` returns 403 unsigned), so in-page playback for these is attempted via iframe of the official embed with an always-visible "assistir na fonte" link; status is reported as listed-by-source, never claimed as verified-playing unless the check passes.
+
+### CXTV / Câmeras do Mundo (curated regional additions, link-out)
+**Used by**: seed rows in `refreshCameras` curated set (only URLs returned verbatim by browser.search)
+**Test command**: browser.search queries for Varginha/Lavras/Andradas cameras; browser.open of the Varginha page
+**Sample output**: Aeroporto de Varginha (Inter Aviation FBO) https://www.cxtv.com.br/camera-ao-vivo/inter-aviation-fbo-01 (coords geocoded -21.5887,-45.47624, ~46 km — nearest found); Pico do Gavião Andradas https://www.cxtv.com.br/camera-ao-vivo/pico-do-gaviao and https://camerasdomundo.com/pico-do-gaviao-ao-vivo/ (geocoded -22.01562,-46.57943); Rádio Cidade Sul Minas Elói Mendes https://www.cxtv.com.br/camera-ao-vivo/radio-cidade-sul-minas-89-5-fm; Praça Dr. Alcides Mosconi Andradas https://camerasdomundo.com/praca-dr-alcides-mosconi/
+**Processing**: stored as curated cameras with source name + verbatim source URL; direct curl to cxtv.com.br is blocked (code 000), so these are watch-on-source link-outs, status `listed`.
+
+### Web search (daily discovery sweep)
+**Used by**: `refreshCameras` via ctx.tool.web_search + ctx.inference distillation
+**Checked with**: browser.search at build time: `câmera ao vivo Nepomuceno MG pública`, `Nepomuceno MG câmera online ao vivo praça`, `Nepomuceno Minas Gerais live webcam`, Lavras/Varginha/Três Corações, Arteris/Motiva BR-381, EPR Vias do Café BR-265, Clima ao Vivo, Portal da Cidade — none returned a public live camera in Nepomuceno, Lavras, Três Pontas or Três Corações; concessionaire cameras (Motiva/EPR) are internal CCO-only, not public feeds. Daily sweep repeats Nepomuceno-focused queries and only adds a camera when a result URL clearly is a public live camera page for the city/region.
+
+## Long-term data behavior
+- **Refresh policy**: daily cron schedule on `refreshCameras` + manual "Atualizar agora"; refresh re-fetches the Clima ao Vivo catalog, recomputes distances, upserts by source code, marks vanished cameras inactive (kept, labeled), runs the Nepomuceno web-search sweep, and records `checked_at` + summary. Failed fetch keeps stored rows and records the error (refreshEach/refreshData pattern).
+- **Growth**: catalog bounded by 160 km radius (~20 rows) + user-added cameras (unbounded, user-owned, deletable) + curated link-outs.
+- **Ordering**: by distance from Nepomuceno ascending; favorites pinned in their own filter.
+- **Time semantics**: `checked_at`/`created_at` are instants rendered viewer-local (America/Sao_Paulo for the user); distances are straight-line km from Nepomuceno center, labeled as such.
+
+## Rejected approaches
+- **Tried**: direct HLS playback of Clima ao Vivo streams (embed.html, playlist.m3u8, snapshot last.jpg, vision-environnement signed playlist proxy)
+  **Why rejected**: embed/snapshot/chunks return 404 unsigned; signed URLs expire in 5 min and the signing endpoint is not public; a third-party proxy playlist also 404s on chunks. Ship official-source watch links + iframe attempt with fallback instead of a broken player.
+- **Tried**: concessionaire highway cameras (Motiva Fernão Dias BR-381, EPR Vias do Café BR-265 through Nepomuceno, EPR Sul de Minas)
+  **Why rejected**: cameras exist but feeds are internal to their CCOs; no public stream/page found. Mentioned in the page's coverage note with the EPR 0800, not plotted as cameras.
+- **Tried**: Windy/webcams.travel, SkylineWebcams, surveillance-map for Lavras/Varginha/Três Pontas
+  **Why rejected**: listings are offline/stale or absent for the immediate region; nothing verifiably live closer than the chosen set.
+
+## Edit 2026-12-22 — sem links externos, tudo toca dentro, minimalismo
+- Verbatim: `Nada de links externos, em nem na Sinth Cam, nem na Sinth TV, tudo deve reproduzir dentro do site, minimalismo, evitar excesso de informação.`
+- Consequência: catálogo Clima ao Vivo removido (embed https://streaming1.adiau.com.br/<code>/embed.html responde 404 fora do site deles; snapshot redireciona /404; retestado 2026-12-22). Curadas só-link removidas: aeroporto de Varginha (HLS http://cameras.interaviation.com.br/camera01/interaviation1.m3u8 sem CORS/https; proxy CXTV exige referer deles), Rádio Cidade Elói Mendes (fora do ar, sem stream), Praça Alcides Mosconi Andradas (player logicahost 404).
+- Novo conjunto tocável (testado 2026-12-22, playlist #EXTM3U + CORS ou oembed YouTube 200):
+  - São Sebastião da Bela Vista, rampa CSMVL cam2/cam3 (cam1 404 no teste, entra como inativa e a varredura reativa se voltar): https://csmvl.mywire.org/hls/cam2/live.m3u8 , https://csmvl.mywire.org/hls/cam3/live.m3u8 (via https://www.portaldovoo.com.br/rampas/sao-sebastiao-da-bela-vista-csmvl)
+  - Rádio D2 FM Santa Rita do Sapucaí: https://s1.tvr.ovh/ibraim3622/ibraim3622/playlist.m3u8 (via CXTV)
+  - Pico do Gavião Andradas x3: https://6836041ea1117.streamlock.net/picodogaviao2/picodogaviao2.stream/playlist.m3u8 , .../picodogaviao3/... , .../picogaviao/... (via https://www.portaldovoo.com.br/rampas/andradas-pico-do-gaviao)
+  - SP-123 km46 Campos do Jordão: https://34.104.32.249.nip.io/SP123-KM046/stream.m3u8 (via CXTV)
+  - Santuário de Aparecida (YouTube juUt-rN5CVo) e 98 FM BH (YouTube APUv1eL0sC4), via CXTV
+  - Gospel FM e Clube Ararense, Araras: https://virtues.live:1936/gospel90/gospel90/playlist.m3u8 , https://virtues.live:1936/clubeararense/clubeararense/playlist.m3u8 (via CXTV)
+- Varredura diária agora: confere cada stream (playlist/oembed), marca inativa a que não responde (some da lista), apaga linhas antigas não tocáveis, descoberta só aceita URL tocável (YouTube/.m3u8/imagem https). Adicionar câmera idem.
+- UI enxuta: player + anterior/próxima + favorito, uma linha honesta sobre Nepomuceno, mapa compacto, lista nome+distância. Sem filtros, busca, rodapé nem nenhum link externo.
+
+## Edit 2026-12-22 — revisão no universo Sinth, marca uniformizada
+- Verbatim: `Organize os projetos por lista, intuitiva, e faça a revisão de projeto por projeto, aprimorando cada um, dentro do universo Sinth, inclusive uniformizado a marca.` + 10 imagens de referência do usuário (workspace/user/files/172270_0_sxdm.jpg … 108071_9_ui8d.png).
+- Marca Sinth (última imagem): símbolo modular geométrico — S de blocos com cantos arredondados, módulos que conectam/separam/evoluem, acentos teal/azul/roxo pontuais — + "sinth" minúscula em sans limpa. Recriado como SVG no cliente (não é cópia do arquivo); wordmark "sinth cam" em Archivo.
+- Direção editorial das demais referências: preto/branco alto contraste, tipografia grande (manchete "nepomuceno" + número vazado da câmera), espaço vazio, linhas finas, números grandes. Tema claro papel/tinta e escuro invertido, seguindo o sistema.
+- Revisão/aprimoramentos: lista agrupada por cidade com ranking por proximidade (mesmo número no mapa, na lista e no player), filtros com contagem (todas/favoritas/categoria), anterior/próxima dentro do filtro, setas do teclado, última câmera lembrada, botão de som no player HLS, estado "conectando", erro com retry também em imagem, mapa claro/escuro conforme o sistema com marcadores-módulo quadrados, varredura de streams em paralelo no servidor.
+- Regras mantidas: nada de links externos, tudo reproduz dentro, minimalismo sem excesso de informação.
+
+## Edit 2026-12-22 — dinâmica Google Earth, câmeras do mundo todo
+- Verbatim: `O Sinth Cam deve usar a mesma dinâmica de Google Earth, agora com ampliação para câmeras do mundo todo.` + detalhamento do agente principal: globo girável/arrastável com zoom, câmeras como pontos sobre a Terra, clique abre o player dentro da página; máximo viável de streams públicos legais embutidos verificados; Nepomuceno/região em destaque como ponto de partida com a linha honesta; nada de links externos; minimalismo editorial Sinth; lista acessível; busca por cidade/país; varredura diária também mundial.
+- Globo: WebGL puro (sem biblioteca 3D externa), projeção ortográfica com shader próprio — arrastar gira, roda/pinça/botões aproximam, rotação lenta com pausa, voo animado até a câmera escolhida, ⌂ Nepomuceno como casa, pontos-módulo coloridos por continente, legenda, teclado (setas/+/-) e fallback para o mapa estático + lista se WebGL/textura falhar.
+- Textura da Terra: Solar System Scope 8k earth daymap (CC BY 4.0, baseado em dados NASA), baixada de https://upload.wikimedia.org/wikipedia/commons/0/04/Solarsystemscope_texture_8k_earth_daymap.jpg (8192×4096), redimensionada para 4096×2048 e servida como asset próprio `client/src/assets/terra.jpg`; crédito no globo. Tentativa direta no eoimages.gsfc.nasa.gov (Blue Marble 5400×2700) falhou por rede na construção.
+- Catálogo mundial: 86 lives públicas do YouTube selecionadas por continente (América do Sul 14, América do Norte 22, Europa 21, África 8, Ásia 15, Oceania 6) a partir do índice público Overlook Cams (https://overlookcams.com/sitemap-cams.xml; páginas por câmera com embed/coordenadas, robots permite), cada uma verificada em 2026-12-22 antes de entrar: oembed 200 (embutível, título/autor conferidos — EarthCam, explore.org/Africam, Santuário de Fátima, FNN, Cornell Lab etc.) + página do vídeo com `"isLiveNow":true`. De 100 candidatas, 88 estavam ao vivo; 2 duplicadas/genéricas ficaram fora. Coordenadas = lugar publicado na página da câmera. Somadas às 12 regionais (HLS/YouTube já verificadas), são 98 curadas; a varredura marca inativa a que parar de responder/encerrar.
+- Varredura diária (cron existente `sinth-cam-varredura-diaria`, ação `refreshCameras`): confere os ~98 streams em lotes (HLS playlist; YouTube oembed + isLiveNow quando a página responde — live encerrada sai do ar, página bloqueada não reprova), descoberta Nepomuceno/vizinhas sempre + mundo em rodízio diário de continentes (só URL tocável, inferência filtra 24/7 de lugar fixo), resumo com total/países/mais perto.
+- UI: manchete "terra", globo como herói, player abaixo, busca cidade/país, filtros por continente/favoritas com contagem, lista agrupada por continente numerada por distância de Nepomuceno, adicionar câmera com país/continente/coordenadas (ponto no globo).
+- Regras mantidas: nada de links externos (crédito da textura é texto, sem link), tudo reproduz dentro, minimalismo editorial Sinth.
+- Correção do usuário (mesmo dia, ecossistema todo): portais poluídos, muita informação na mesma tela, elementos sobrepostos, cara de IA genérica; design minimalista para facilitar o UX, funções básicas na frente e avançado/configurações em lugar específico; globo feio/bugado. Resposta no Sinth Cam: tela inicial só cabeçalho fino + globo limpo (sem rótulos, legenda, estatísticas, manchete ou textos sobrepostos; só +/−/casa) + câmera escolhida e player; busca simples + lista por continente abaixo; atualizar/adicionar/contagens/linha honesta/créditos movidos para "ajustes e sobre" discreto no fim da página.
+
+## Edit 2026-12-22 — efeitos cinematográficos sutis
+- Verbatim: `Efeitos cinematográficos nas plataformas.` + detalhamento: voo cinematográfico ao selecionar câmera, atmosfera/luz no globo, fade ao abrir o player, grão levíssimo; nada sobreposto, sem poluir, respeitar prefers-reduced-motion e performance.
+- Globo: shader com atmosfera em duas camadas (halo + borda), terminador quente, brilho especular, limb darkening, fresnel e gradação teal leve; voo com smootherstep, duração/recuo de zoom proporcionais à distância (sobe, atravessa, desce), inércia ao soltar o arrasto, zoom dos botões como voo curto, anéis de foco expandindo na câmera escolhida.
+- Player/título: fade de abertura a cada troca de câmera; vinheta + grão de filme levíssimo (SVG feTurbulence, opacity 0.055, pointer-events none) sobre globo e player; abertura da página com fade/scale contido. Tudo desligado ou estático com prefers-reduced-motion.
+- Regras mantidas: câmeras/funções intactas, nada de links externos, minimalismo.
+
+## Edit 2026-12-22 — edição editorial de marca, sem cara de IA
+- Verbatim: `Ainda vejo um design muito IA, eu quero um design sofisticado, como os itens de marca, mas com edição que se pareça com o que pessoaa humanas fazem, você usa muito elementos que são generalistas, isso faz perder identidade de marca. Listas longas sem muito sentido ou funcionalidade, muita informação sobreposta...` + sistema Sinth compartilhado (editorial preto/branco, símbolo modular, linhas finas, vazio, um acento; proibido cartões/badges/estatísticas/gradientes/listas longas/sobreposição).
+- Sinth Cam reeditado como atlas: cabeçalho de jornal, abertura "A Terra, agora.", globo como prancha em faixa preta de ponta a ponta com legenda "fig. 1" e controles em texto fora da imagem; pontos em papel, acento teal único (escolhida/guardadas). Player com ficha lateral (cidade grande, nome em itálico serifado, país/distância/coordenadas em fios), ações em texto (anterior/próxima/guardar), som abaixo da imagem.
+- Lista longa removida da frente: curadoria "perto de casa" (5, uma por cidade) + "destaques do mundo" (6 escolhidos por nome: Copacabana, Times Square, Torre Eiffel, Shibuya, Maasai Mara, Sydney, com reservas). Índice completo agrupado por continente só quando pedido (botão, busca ou guardadas). Saíram relógio/AO VIVO, estrelas, botões-caixa, grão/vinheta/estrelas sobrepostas; transição única de fade. Ajustes/expediente no rodapé.
+- Regras mantidas: reprodução interna, sem links externos, varredura diária, adicionar câmera.
+
+## Edit 2026-12-22 — logomarca e slogan oficiais, arquivo original
+- Verbatim: `Essa é a logomarca e slogan da Sinth` + imagem `workspace/user/files/108376_10_1zwu.png` (1080×1350): símbolo modular preto, "sinth" minúscula itálica, slogan "One Core. Infinite Directions." Correção do usuário: `Você deformou a logomarca` — não redesenhar nem reinterpretar.
+- Uso: recortes do próprio arquivo, só com o fundo branco tornado transparente e proporção exata preservada (altura fixa, largura automática): `client/src/assets/sinth-simbolo.png` (402×420), `sinth-wordmark.png` (406×127) no cabeçalho ao lado de "cam" + slogan discreto em texto; `sinth-lockup.png` (416×665, símbolo+wordmark+slogan) como assinatura no rodapé. No modo escuro, a marca inverte para branco via CSS. Marca SVG inventada removida; módulos coloridos das seções viraram monocromáticos.
+
+## Edit 2026-12-22 — tendência Apple/Samsung
+- Verbatim: `Veja o Desing da Apple, da Samsung, eles são sofisticados sem deixar informações importantes de fora. Tente seguir essa tendência.` + referência Mapas/Find My.
+- Sinth Cam: globo como herói em cartão arredondado com sombra profunda, controles e câmera escolhida (cidade, país, distância, ao vivo) em vidro fosco sobre o globo, cabeçalho fosco fixo com contagem ao vivo, abertura de produto centrada com especificações (câmeras, países, mais perto), ficha da câmera com especificações em superfície suave, ações/busca em pílulas, tipografia do sistema com tracking apertado, fundo #f5f5f7/preto, movimento curto e preciso. Informação importante presente, sem poluir.
+- Regras mantidas: logomarca original fiel, reprodução interna, sem links externos, varredura diária.

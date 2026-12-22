@@ -1,0 +1,8 @@
+{
+  "description": "An online radio web app named xcape that plays Alex Corrêa de Souza's own songs.",
+  "entry": "index.html",
+  "name": "Sinth Radio",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "radio-xcape"
+}

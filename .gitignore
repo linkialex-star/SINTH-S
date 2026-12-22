@@ -1,0 +1,15 @@
+node_modules/
+.space-build*/
+.harness/
+audits/
+dist/
+dist-cvm/
+*.db
+*.sqlite
+*.keystore
+*.idsig
+.env
+.env.*
+tools/
+build/
+.DS_Store

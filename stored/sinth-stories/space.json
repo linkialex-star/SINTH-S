@@ -1,0 +1,8 @@
+{
+  "description": "Sinth Stories: Stories de citação do @alexcorrea.psi no universo Sinth — fila de produção, aprovação, manual de branding e registro anti-repetição.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth Stories",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "postagem-no-story-instagram"
+}

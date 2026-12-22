@@ -1,0 +1,8 @@
+{
+  "description": "Estúdio musical pessoal: IA cantada com ACE-Step 1.5 oficial em GPU gratuita do Hugging Face (token do próprio usuário), biblioteca ampla de estilos e mistura ponderada, gravações de voz com referência de timbre/cover e dataset LoRA, letra por seções, variações, biblioteca com áudio real e download. Rascunho procedural instantâneo como modo secundário rotulado.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth Record",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "plataforma-de-criacao-de-musicas"
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component name="ChannelCard" extends="Group">
+  <script type="text/brightscript" uri="pkg:/components/ChannelCard.brs"/>
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent"/>
+    <field id="focusPercent" type="float" onChange="onFocus"/>
+  </interface>
+  <children>
+    <Rectangle id="card" width="330" height="190" color="0x1C1C1EFF"/>
+    <Label id="num" translation="[24,18]" font="font:LargeBoldSystemFont" color="0x48484AFF"/>
+    <Label id="name" translation="[24,112]" width="282" font="font:MediumBoldSystemFont" color="0xFFFFFFFF"/>
+    <Label id="cat" translation="[24,150]" width="282" font="font:SmallSystemFont" color="0x8E8E93FF"/>
+  </children>
+</component>

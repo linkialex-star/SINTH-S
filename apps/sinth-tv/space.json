@@ -1,0 +1,8 @@
+{
+  "description": "Dashboard de TV na internet com layout de televisão, canais brasileiros gratuitos, controle de volume, passar e voltar canais, lista de canais por categoria: documentários, jornais, desenhos, esportes, religiosos e canais abertos.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth TV",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "sinth-tv"
+}

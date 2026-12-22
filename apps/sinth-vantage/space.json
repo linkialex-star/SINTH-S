@@ -1,0 +1,8 @@
+{
+  "description": "Sistema centralizado que encontra empresas distribuindo amostras grátis e brindes reais — livros, beleza, equipamentos e qualquer produto — verificando se a oferta é verdadeira ou click-bait e filtrando só o que vale a pena pegar.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth Vantage",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "sinth-vantage"
+}

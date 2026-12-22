@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  /* Tipografia do sistema, como nos aparelhos: precisa em qualquer tela. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
+}
+
+/* Sinth TV na tendência dos grandes aparelhos (Apple TV, Samsung):
+   a tela é o herói, comandos em vidro fosco flutuante, guia em folha
+   clara com listas agrupadas, hierarquia tipográfica clara e um único
+   acento — o verde profundo da marca. Informação importante presente,
+   nada sobreposto sem função. */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #f5f5f7;
+  --text: #ffffff;
+  --dim: rgba(255, 255, 255, 0.55);
+  --border: rgba(255, 255, 255, 0.15);
+  --accent: #0e7c6b;
+  --on-accent: #ffffff;
+  --radius: 20px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgba(14, 124, 107, 0.3);
+  }
+  :focus-visible {
+    outline: 2px solid rgba(47, 191, 159, 0.9);
+    outline-offset: 2px;
+  }
+}
+
+/* Material: vidro fosco sobre a imagem — desfoque, saturação e fio de luz. */
+.glass {
+  background: rgba(28, 28, 30, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Resposta ao toque: encolhe um fio, como nos aparelhos. */
+.press {
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+/* Movimento preciso: abertura em fade, troca de canal com respiro de
+   preto, guia subindo como folha com desaceleração suave. */
+@keyframes cine-opening {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.cine-opening { animation: cine-opening .8s ease-out both; }
+
+@keyframes cine-dip {
+  0% { opacity: 0; }
+  38% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.cine-dip { animation: cine-dip .5s ease-in-out both; }
+
+@keyframes video-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.video-in { animation: video-in .6s ease-out both; }
+
+@keyframes screen-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.screen-in { animation: screen-in .5s ease-out both; }
+
+@keyframes guide-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.guide-in { animation: guide-in .45s cubic-bezier(.32,.72,.24,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-opening, .cine-dip, .video-in, .screen-in, .guide-in {
+    animation: none;
+  }
+  .press { transition: none; }
+  .press:active { transform: none; }
+}

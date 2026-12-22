@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component name="MainScene" extends="Scene">
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs"/>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x000000FF"/>
+    <!-- trilho lateral -->
+    <Rectangle width="360" height="1080" color="0x0B0B0CFF"/>
+    <Rectangle translation="[360,0]" width="1" height="1080" color="0x2C2C2EFF"/>
+    <Rectangle translation="[48,52]" width="264" height="150" color="0xFFFFFFFF"/>
+    <Poster id="logo" uri="pkg:/images/logo_lockup.png" translation="[78,62]" width="204" height="130" loadDisplayMode="scaleToFit"/>
+    <LabelList id="nav" translation="[36,240]" itemSize="[288,54]" numRows="13"
+      color="0xC7C7CCFF" focusedColor="0x000000FF"
+      focusBitmapUri="pkg:/images/focus.png" focusFootprintBitmapUri="pkg:/images/focus.png"/>
+    <Label text="89 canais ao vivo" translation="[48,990]" font="font:SmallSystemFont" color="0x636366FF"/>
+    <Label text="grade da Sinth TV" translation="[48,1022]" font="font:SmallSystemFont" color="0x636366FF"/>
+    <!-- herói -->
+    <Label id="kicker" translation="[440,64]" font="font:SmallSystemFont" color="0xAEAEB2FF"/>
+    <Label id="heroTitle" translation="[438,96]" width="1050" font="font:LargeBoldSystemFont" color="0xFFFFFFFF"/>
+    <Label id="heroDesc" translation="[440,168]" width="980" wrap="true" font="font:SmallSystemFont" color="0xC7C7CCFF"/>
+    <Label id="heroNum" translation="[1560,52]" width="300" horizAlign="right" font="font:LargeBoldSystemFont" color="0x2C2C2EFF"/>
+    <!-- fileiras da dashboard -->
+    <RowList id="rows" translation="[420,268]" itemSize="[1460,760]"
+      rowItemSize="[[330,190]]" rowHeights="[248]" numRows="3"
+      itemSpacing="[0,18]" rowItemSpacing="[[18,0]]"
+      showRowLabels="true" rowLabelOffset="[[20,6]]"
+      itemComponentName="ChannelCard"/>
+    <Label id="hint" text="Setas: navegar    OK: assistir    * : favorito    Voltar: início"
+      translation="[440,1028]" font="font:SmallSystemFont" color="0x636366FF"/>
+    <!-- player -->
+    <Video id="video" width="1920" height="1080" visible="false" enableUI="false"/>
+    <Rectangle id="overlayBg" translation="[90,872]" width="1740" height="140" color="0x121214D9" visible="false"/>
+    <Label id="ovNum" translation="[130,892]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" visible="false"/>
+    <Label id="ovTitle" translation="[300,894]" width="900" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" visible="false"/>
+    <Label id="ovDesc" translation="[300,944]" width="1050" font="font:SmallSystemFont" color="0xAEAEB2FF" visible="false"/>
+    <Label id="ovHint" text="cima/baixo: zapear   * : favorito   Voltar: grade" translation="[1300,962]" width="480" horizAlign="right" font="font:SmallSystemFont" color="0x8E8E93FF" visible="false"/>
+    <Timer id="overlayTimer" duration="4" repeat="false"/>
+  </children>
+</component>

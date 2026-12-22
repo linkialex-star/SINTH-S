@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+/* Sinth Vantage — linguagem de produto (referência Apple/Samsung):
+   superfície cinza-clara, cartões brancos de cantos grandes, sombra
+   quase invisível, tipografia do sistema com hierarquia forte,
+   botões em pílula e um único acento: o teal da marca. */
+:root {
+  color-scheme: light dark;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-alt: #e9e9ee;
+  --fill: rgba(118, 118, 128, 0.12);
+  --glass: rgba(245, 245, 247, 0.78);
+  --ink: #1d1d1f;
+  --text: #1d1d1f;
+  --dim: #6e6e73;
+  --border: rgba(0, 0, 0, 0.08);
+  --rule: #d2d2d7;
+  --accent: #1d1d1f;
+  --on-accent: #ffffff;
+  --invert-bg: #1d1d1f;
+  --invert-text: #f5f5f7;
+  --invert-dim: #a1a1a6;
+  --module-teal: #0d9b86;
+  --module-blue: #2456e6;
+  --module-purple: #6d4bd8;
+  --signal: #0a7a68;
+  --link: #0a7a68;
+  --amber: #8f5500;
+  --amber-bg: #fbf0da;
+  --red: #c22e2e;
+  --red-bg: #fae7e7;
+  --green-bg: #e2f2ee;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.05);
+  --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.08);
+  --radius: 24px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-alt);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-alt: #2c2c2e;
+    --fill: rgba(118, 118, 128, 0.24);
+    --glass: rgba(0, 0, 0, 0.72);
+    --ink: #f5f5f7;
+    --text: #f5f5f7;
+    --dim: #98989f;
+    --border: rgba(255, 255, 255, 0.1);
+    --rule: #38383a;
+    --accent: #f5f5f7;
+    --on-accent: #000000;
+    --invert-bg: #f5f5f7;
+    --invert-text: #1d1d1f;
+    --invert-dim: #6e6e73;
+    --module-teal: #2dd4bf;
+    --module-blue: #6f93ff;
+    --module-purple: #a78bfa;
+    --signal: #2dd4bf;
+    --link: #2dd4bf;
+    --amber: #f0b34a;
+    --amber-bg: #2b2110;
+    --red: #ff6961;
+    --red-bg: #2e1414;
+    --green-bg: #0e2b26;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lift: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+      system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--module-teal);
+    color: #ffffff;
+  }
+}
+
+/* Movimento preciso e curto: a tela assenta, nada flutua. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rise {
+  /* backwards (não both): sem transform residual, para a barra fixa
+     do detalhe ficar presa à tela, não ao artigo. */
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.press {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease,
+    background-color 0.18s ease;
+}
+.press:active { transform: scale(0.98); }
+
+.row-press {
+  transition: background-color 0.15s ease;
+}
+.row-press:active { background-color: var(--fill); }
+
+:focus-visible {
+  outline: 2px solid var(--module-teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  .press, .row-press { transition: none; }
+  .press:active { transform: none; }
+}
+
+/* Logomarca original (preta sobre transparente): no tema escuro inverte
+   a cor sem tocar nas formas nem nas proporções. */
+@media (prefers-color-scheme: dark) {
+  .sinth-logo { filter: invert(1); }
+}

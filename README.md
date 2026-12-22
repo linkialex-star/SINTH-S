@@ -1,0 +1,74 @@
+# Sinth
+
+**One Core. Infinite Directions.**
+
+Ecossistema Sinth — seis plataformas unificadas sob uma só marca, mais os apps
+de TV e os projetos guardados. Cópia completa do projeto e de suas
+dependências de código, feita em 2026-12-22.
+
+![Logomarca Sinth](brand/sinth-logo.png)
+
+## Estrutura
+
+| Pasta | Projeto | O que é |
+|---|---|---|
+| `apps/sinth-home` | Página Sinth | Capa editorial do ecossistema, com as seis ferramentas |
+| `apps/sinth-tv` | Sinth TV | 108 canais gratuitos em português tocando dentro da tela |
+| `apps/sinth-vantage` | Sinth Vantage | Radar de amostras e brindes grátis verificados (anti-click-bait) |
+| `apps/sinth-cam` | Sinth Cam | Globo de câmeras públicas ao vivo do mundo todo |
+| `apps/sinth-radio` | Sinth Radio | Rádio com as músicas do Alex e estreias da Sinth Record |
+| `apps/sinth-record` | Sinth Record | Plataforma própria de criação de músicas com IA cantada |
+| `apps/sinth-ia` | Sinth IA | Assistente conversacional dentro da própria página |
+| `apps/sinth-cast` | Sinth Cast | App Roku TV + lista M3U (89 canais HLS da Sinth TV) |
+| `apps/sinth-tv-apk` | Sinth TV APK | App Android da Sinth TV (celular e Android TV) |
+| `stored/sinth-stories` | Sinth Stories | Fila e biblioteca de Stories de citações (guardado) |
+| `stored/sinth-conversas` | Sinth Conversas | Tirinhas anonimizadas de conversas (guardado) |
+| `brand/` | Marca | Logomarca oficial (arquivo original, sem redesenho) |
+
+## Como rodar
+
+- **Plataformas web (TV, Vantage, Cam, Record, IA, Stories, Conversas):**
+  apps TypeScript/React (Bun) criados no runtime de Spaces do Muse.
+  Cada pasta traz `client/`, `server/`, `drizzle/` (migrações), `package.json`
+  e `bun.lock`. Para desenvolver fora desse runtime é preciso adaptar o
+  `@hatch/space-sdk` e as dependências `file:` locais apontadas no
+  `package.json` (pacotes vendorizados do runtime, não incluídos aqui) para
+  os equivalentes públicos do npm (ex.: `hls.js`, `lucide-react`).
+  Build: `bun install && bun run build` em cada pasta.
+- **Página Sinth e Sinth Radio:** HTML estático — abra `index.html` ou sirva
+  a pasta com qualquer servidor estático. As faixas da rádio estão em
+  `apps/sinth-radio/assets/tracks/`.
+- **Sinth Cast (Roku):** veja `apps/sinth-cast/README.md` — prévia
+  navegável (`preview.html`), lista `sinth-cast.m3u` e pacote
+  `sinth-cast-roku.zip` para sideload em modo desenvolvedor.
+- **Sinth TV APK:** veja `apps/sinth-tv-apk/README.md` — APK debug pronto
+  (`sinth-tv.apk`) e fonte Android em `app/`, recompilável com `./build.sh`
+  (requer JDK 17 + Android SDK 34).
+
+## O que NÃO está aqui (de propósito)
+
+- Tokens, senhas, chaves e sessões — inclusive o token do Hugging Face usado
+  pela Sinth Record, que fica só na conta do dono.
+- Bancos de dados vivos (`app.db`) e blobs de dados dos Spaces.
+- `node_modules`, caches, builds intermediários e SDKs baixados.
+- Keystore de assinatura do APK.
+
+## Marca
+
+A logomarca em `brand/sinth-logo.png` é o arquivo oficial. Não redesenhar,
+não deformar proporções — usar recortes fiéis do original.
+
+## Licença
+
+Código e marca © Alex Corrêa de Souza. Todos os direitos reservados, salvo
+indicação contrária. Streams de canais/câmeras pertencem às respectivas
+emissoras e fontes públicas; a Sinth apenas organiza canais gratuitos e
+legais já disponíveis publicamente.
+
+## Binários fora deste envio
+
+Esta cópia foi enviada pelo conector oficial do GitHub, que só aceita
+arquivos de texto UTF-8. Os 64 arquivos binários do projeto (16 MP3,
+46 imagens, `sinth-tv.apk` e `sinth-cast-roku.zip`) ficaram fora e estão
+listados em [`BINARIOS.md`](BINARIOS.md). Todo o código, textos, listas
+(M3U/JSON) e documentação estão aqui.

@@ -1,0 +1,8 @@
+{
+  "description": "Sinth Conversas: as melhores piadas do grupo em quadrinhos anonimizados, com personagens genéricos, no universo editorial preto e branco da marca Sinth.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth Conversas",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "linha-do-tempo-de-conversas"
+}

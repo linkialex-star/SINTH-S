@@ -1,0 +1,8 @@
+{
+  "description": "Mapa de câmeras públicas ao vivo para acompanhar a cidade, começando por Nepomuceno-MG com o maior número possível de câmeras públicas associadas à cidade e região.",
+  "entry": "client/dist/index.html",
+  "name": "Sinth Cam",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "sinth-cam"
+}

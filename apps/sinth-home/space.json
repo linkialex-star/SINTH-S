@@ -1,0 +1,8 @@
+{
+  "description": "Página inicial que reúne e leva para cada plataforma e projeto já desenvolvido pelo Alex: Sinth Record, Rádio Xcape, Linha do Tempo de Conversas e Postagem no Story Instagram.",
+  "entry": "index.html",
+  "name": "Repositório de Projetos",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "repositorio-de-projetos"
+}

@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+/* Sinth Record — instrumento premium.
+   Referência Apple/Samsung (GarageBand, Logic, One UI): preto
+   profundo, superfícies em camadas com cantos generosos,
+   hierarquia tipográfica nítida, profundidade sutil e movimento
+   preciso. A informação importante fica à vista — agrupada,
+   rotulada e com valor — sem virar parede de controles.
+   A marca continua monocromática; o teal é o único acento. */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface2: #2c2c2e;
+  --fill: rgba(118, 118, 128, 0.18);
+  --fill-strong: rgba(118, 118, 128, 0.28);
+  --text: #f5f5f7;
+  --dim: #98989f;
+  --border: rgba(84, 84, 88, 0.42);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --accent: #2dd4bf;
+  --accent2: #0a84ff;
+  --violet: #bf5af2;
+  --blue: #0a84ff;
+  --on-accent: #000000;
+  --radius: 20px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body {
+  background:
+    radial-gradient(130% 55% at 50% -12%, rgba(45, 212, 191, 0.07), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent);
+  color: #000;
+}
+
+/* Uma só voz tipográfica, como nos sistemas de referência:
+   peso e tamanho fazem a hierarquia, não a troca de fonte. */
+.font-display {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.022em;
+}
+.font-editorial {
+  font-family: inherit;
+  font-style: normal;
+  letter-spacing: inherit;
+}
+
+.grad-text {
+  color: var(--text);
+}
+
+/* Ação primária: pílula branca, texto preto, sombra contida.
+   Toque responde com escala mínima — precisão, não espetáculo. */
+.grad-btn {
+  background: #f5f5f7;
+  color: #000;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(255, 255, 255, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.16s ease;
+}
+.grad-btn:active:not(:disabled) {
+  transform: scale(0.982);
+}
+.grad-btn:disabled {
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+/* Superfície agrupada: camada sobre o preto, canto generoso,
+   fio de luz na borda superior em vez de contorno duro. */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+[role="dialog"] {
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* Opção é pílula preenchida; ativa inverte para branco,
+   como o controle segmentado dos sistemas de referência. */
+.chip {
+  border: 0;
+  background: var(--fill);
+  border-radius: 999px;
+  color: var(--text);
+  padding-inline: 1rem;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.32, 0.72, 0.24, 1);
+}
+.chip:hover {
+  background: var(--fill-strong);
+}
+.chip:active {
+  transform: scale(0.97);
+}
+.chip[data-active="true"] {
+  background: #f5f5f7;
+  color: #000;
+  text-decoration: none;
+}
+.chip:has(> svg:only-child) {
+  padding-inline: 0;
+}
+.chip:disabled {
+  opacity: 0.45;
+}
+
+/* Campos preenchidos e arredondados, no vocabulário de busca e
+   formulário do iOS/One UI. Foco acende o acento com halo curto. */
+main input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]),
+main textarea,
+main select,
+[role="dialog"] input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]),
+[role="dialog"] select {
+  background: var(--fill) !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  padding: 0.72rem 1rem !important;
+  color: var(--text);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+main input:focus,
+main textarea:focus,
+main select:focus,
+[role="dialog"] input:focus,
+[role="dialog"] select:focus {
+  border-color: rgba(45, 212, 191, 0.55) !important;
+  background: rgba(118, 118, 128, 0.24) !important;
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.14);
+  outline: none;
+}
+main select,
+[role="dialog"] select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2398989f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 1rem center !important;
+  padding-right: 2.6rem !important;
+}
+main select option {
+  background: #1c1c1e;
+  color: var(--text);
+}
+::placeholder {
+  color: #6e6e73;
+}
+
+/* Sliders de instrumento: trilho fino, botão branco com sombra. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface2);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -9px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  border: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface2);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  border: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+}
+
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.composing-dot {
+  border-radius: 999px;
+  animation: pulse-ring 0.9s ease-out infinite;
+}
+
+/* Movimento preciso: a tela assenta em poucos milissegundos,
+   com um deslocamento mínimo — nada de encenação. */
+@keyframes cine-fade-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.cine-enter {
+  animation: cine-fade-in 0.45s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+}
+.cine-tab-enter {
+  animation: cine-fade-in 0.32s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+}
+.cine-player-enter {
+  animation: cine-fade-in 0.32s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+}
+.cine-title {
+  animation: cine-fade-in 0.6s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+}
+
+@keyframes cine-breath {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(0.86); }
+}
+.cine-breath {
+  animation: cine-breath 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composing-dot,
+  .cine-enter,
+  .cine-tab-enter,
+  .cine-player-enter,
+  .cine-title,
+  .cine-breath {
+    animation: none;
+  }
+  .chip,
+  .grad-btn {
+    transition: none;
+  }
+}
+
+/* Títulos de seção com o peso dos títulos grandes de sistema. */
+h1.font-display {
+  font-weight: 700;
+  letter-spacing: -0.026em;
+}
