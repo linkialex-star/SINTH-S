@@ -21,7 +21,7 @@ Uso: help [topico] | man <topico> | sinth-help [topico]
 Primeiros passos
 ================
 
-O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota com Debian GNU/Linux 13 (trixie) na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
+O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota com Debian GNU/Linux 12 (bookworm) na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
 Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. Atalhos: Ctrl+Alt+T Terminal, Super menu, Alt+Tab alterna janelas, Alt+F4 fecha, Alt+F10 maximiza.
 
 @@terminal Terminal e comandos
