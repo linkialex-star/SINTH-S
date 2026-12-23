@@ -1,10 +1,10 @@
 /* Sinth OS service worker:
    - cache do payload (kernel/initramfs) para boot rápido nas próximas visitas
-   - repositório local de pacotes: o guest pede
+   - repositórios oficiais Debian: o guest consulta
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
-     e aqui servimos os .apk reais guardados em repo-data/ (base64).
+     via relay de rede HTTP/CORS do navegador.
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-v15";
+var CACHE = "sinthos-debian-v16";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
