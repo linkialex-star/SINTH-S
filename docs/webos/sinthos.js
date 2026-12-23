@@ -604,7 +604,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-debian18", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-debian19", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -721,7 +721,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json").then(function (r) { return r.json(); })
+        fetch("payload/manifest.json?v=20261223-debian19", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
@@ -1132,7 +1132,28 @@
     ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
     ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite3","Banco de dados SQLite"],
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
-    ["openssh-client","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"]
+    ["openssh-client","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"],
+    ["build-essential","Compiladores GCC, make e ferramentas de desenvolvimento"],["python3","Linguagem Python 3"],
+    ["python3-pip","Instalador de pacotes Python"],["nodejs","Runtime JavaScript Node.js"],["npm","Gerenciador de pacotes Node.js"],
+    ["php-cli","Interpretador PHP"],["ruby","Linguagem Ruby"],["perl","Linguagem Perl"],
+    ["golang","Compilador Go"],["rustc","Compilador Rust"],["cargo","Gerenciador de pacotes Rust"],
+    ["default-jdk","Java Development Kit"],["openjdk-17-jre","Java Runtime"],["jq","Processador JSON"],
+    ["yq","Processador YAML"],["ripgrep","Busca textual rápida"],["fd-find","Busca de arquivos"],
+    ["fzf","Busca interativa no terminal"],["bat","Visualizador de arquivos com realce"],["vim","Editor Vim"],
+    ["emacs-nox","Editor Emacs no terminal"],["micro","Editor de texto moderno"],["zip","Compactador ZIP"],
+    ["unzip","Extrator ZIP"],["p7zip-full","Compactação 7-Zip"],["tar","Arquivador tar"],
+    ["xz-utils","Compactação XZ"],["bzip2","Compactação bzip2"],["gpg","Criptografia GnuPG"],
+    ["openssl","Ferramentas SSL/TLS"],["curl","Transferência HTTP e FTP"],["dnsutils","Ferramentas DNS"],
+    ["traceroute","Rastreamento de rotas de rede"],["nmap","Scanner de rede"],["tcpdump","Analisador de tráfego"],
+    ["mtr-tiny","Diagnóstico de rotas"],["whois","Consulta WHOIS"],["netcat-openbsd","Cliente TCP/UDP"],
+    ["ffmpeg","Conversão de áudio e vídeo"],["imagemagick","Ferramentas de imagem"],["gimp","Editor de imagens GIMP"],
+    ["inkscape","Editor vetorial Inkscape"],["audacity","Editor de áudio Audacity"],["mpv","Reprodutor multimídia"],
+    ["vlc","Reprodutor VLC"],["libreoffice-writer","Editor de documentos"],["libreoffice-calc","Planilhas"],
+    ["firefox-esr","Navegador Firefox ESR"],["chromium","Navegador Chromium"],["thunar","Gerenciador de arquivos"],
+    ["xfce4-terminal","Terminal XFCE"],["xterm","Terminal X11"],["htop","Monitor de processos"],
+    ["btop","Monitor de sistema"],["neofetch","Resumo visual do sistema"],["fastfetch","Resumo de sistema"],
+    ["man-db","Páginas de manual"],["manpages","Manuais do Linux"],["bash-completion","Autocompletar comandos"],
+    ["systemd","Ferramentas systemd"],["cron","Agendador de tarefas"],["unattended-upgrades","Atualizações automáticas"]
   ];
   /* 10 sugestões por categoria (apps do desktop e pacotes reais) */
   var STORE_SUGGESTIONS = {
@@ -1756,17 +1777,39 @@
   function buildLoja(rec) {
     var wrap = el("div", "scroll store");
     rec.body.appendChild(wrap);
-    var query = "", cat = "todas";
+    var query = "", cat = "todas", debResults = [], debStatus = "";
     function pkgCmd(action, name) {
+      if (!/^[a-z0-9][a-z0-9+.-]*$/.test(name)) return Promise.resolve(false);
       openApp("terminal");
-      var tries = 0;
-      (function send() {
+      var started = Date.now();
+      function waitBoot() {
         if (booted && emulator) {
-          emulator.serial0_send("sudo apt " + action + " " + name + "\n");
-          return;
+          setStatus("Debian · " + (action === "install" ? "instalando " : "removendo ") + name + "…");
+          return guestRun("sudo apt-get " + action + " -y " + name + " 2>&1; echo __SINTH_APT_STATUS:$?", 240000)
+            .then(function (out) {
+              var ok = /__SINTH_APT_STATUS:0/.test(out);
+              if (ok && action === "install" && settings.pkgInstalled.indexOf(name) < 0) settings.pkgInstalled.push(name);
+              if (ok && action === "remove") settings.pkgInstalled = settings.pkgInstalled.filter(function (x) { return x !== name; });
+              saveSettings();
+              debStatus = ok ? (name + (action === "install" ? " instalado com sucesso." : " removido com sucesso.")) :
+                ("Falha ao " + (action === "install" ? "instalar " : "remover ") + name + ". Consulte a saída no Terminal.");
+              logEvent("apt", debStatus);
+              render();
+              return ok;
+            }).catch(function (err) {
+              debStatus = "Erro no APT: " + err.message;
+              render();
+              return false;
+            });
         }
-        if (++tries < 90) setTimeout(send, 1000);
-      })();
+        if (Date.now() - started > 600000) {
+          debStatus = "O Debian ainda não terminou de iniciar. Abra o Terminal e tente novamente.";
+          render();
+          return Promise.resolve(false);
+        }
+        return new Promise(function (resolve) { setTimeout(function () { resolve(waitBoot()); }, 1000); });
+      }
+      return waitBoot();
     }
     function appCard(a) {
       var inst = settings.installed.indexOf(a.id) >= 0;
@@ -1781,11 +1824,11 @@
     function pkgCard(pk) {
       var inst = settings.pkgInstalled.indexOf(pk[0]) >= 0;
       return "<div class='store-card'><span class='glyph'>📦</span><b>" + esc(pk[0]) + "</b>" +
-        "<small>" + esc(pk[1]) + " · pacote do sistema</small>" +
+        "<small>" + esc(pk[1]) + " · pacote Debian real</small>" +
         (inst
-          ? "<span><button type='button' class='btn' data-pkgopen='" + pk[0] + "'>Ver no Terminal</button> " +
-            "<button type='button' class='btn danger' data-pkgun='" + pk[0] + "'>Remover</button></span>"
-          : "<button type='button' class='btn primary' data-pkginst='" + pk[0] + "'>Instalar</button>") +
+          ? "<span><button type='button' class='btn' data-pkgopen='" + esc(pk[0]) + "'>Ver no Terminal</button> " +
+            "<button type='button' class='btn danger' data-pkgun='" + esc(pk[0]) + "'>Remover</button></span>"
+          : "<button type='button' class='btn primary' data-pkginst='" + esc(pk[0]) + "'>Instalar pelo APT</button>") +
         "</div>";
     }
     function cardFor(ref) {
@@ -1797,56 +1840,84 @@
       var pk = STORE_PKGS.filter(function (x) { return x[0] === parts[1]; })[0];
       return pk ? pkgCard(pk) : "";
     }
-    function matches(text) {
-      return !query || text.toLowerCase().includes(query.toLowerCase());
-    }
+    function matches(text) { return !query || text.toLowerCase().includes(query.toLowerCase()); }
     function render() {
       var body = "";
       if (query) {
         var foundApps = STORE_APPS.filter(function (a) { return matches(a.name + " " + a.desc); });
         var foundPkgs = STORE_PKGS.filter(function (pk) { return matches(pk[0] + " " + pk[1]); });
-        body = "<h3>Resultados para “" + esc(query) + "” (" +
-          (foundApps.length + foundPkgs.length) + ")</h3>" +
+        body = "<h3>Resultados locais (apps e pacotes) — " + (foundApps.length + foundPkgs.length) + "</h3>" +
           (foundApps.length + foundPkgs.length
-            ? "<div class='store-grid'>" + foundApps.map(appCard).join("") +
-              foundPkgs.map(pkgCard).join("") + "</div>"
-            : "<p>Nenhum app ou pacote encontrado. Tente outro termo ou navegue pelas categorias.</p>");
+            ? "<div class='store-grid'>" + foundApps.map(appCard).join("") + foundPkgs.map(pkgCard).join("") + "</div>"
+            : "<p>Nenhum resultado no catálogo local. Use “Pesquisar no Debian” para consultar milhares de pacotes dos repositórios oficiais.</p>");
       } else if (cat === "todas") {
         body = STORE_CATS.map(function (c) {
           return "<h3>" + c[1] + " — 10 sugestões</h3><div class='store-grid'>" +
             STORE_SUGGESTIONS[c[0]].map(cardFor).join("") + "</div>";
         }).join("") +
-        "<h3>Todos os pacotes do sistema</h3><div class='store-grid'>" +
-        STORE_PKGS.map(pkgCard).join("") + "</div>";
+        "<h3>Pacotes Debian em destaque</h3><div class='store-grid'>" + STORE_PKGS.slice(0,24).map(pkgCard).join("") + "</div>";
       } else {
         var label = STORE_CATS.filter(function (c) { return c[0] === cat; })[0][1];
-        body = "<h3>" + label + " — 10 sugestões</h3><div class='store-grid'>" +
-          STORE_SUGGESTIONS[cat].map(cardFor).join("") + "</div>";
+        body = "<h3>" + label + "</h3><div class='store-grid'>" +
+          (cat === "sistema" ? STORE_PKGS.map(pkgCard).join("") : STORE_SUGGESTIONS[cat].map(cardFor).join("")) + "</div>";
       }
+      if (debResults.length) body += "<h3>Resultados dos repositórios Debian (" + debResults.length + ")</h3><div class='store-grid'>" +
+        debResults.map(pkgCard).join("") + "</div>";
       wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
-        "<p>Busque, navegue pelas categorias e instale de verdade: apps do desktop ganham ícone; " +
-        "pacotes do sistema instalam pelo apt nativo do Debian.</p>" +
-        "<p><input id='storeSearch' type='search' placeholder='Buscar apps e pacotes…' value='" + esc(query) + "' " +
+        "<p>Instale aplicativos do Sinth WebOS ou pacotes Debian reais pelo APT. A busca Debian consulta o catálogo do sistema; os pacotes são baixados dos repositórios oficiais.</p>" +
+        "<p><input id='storeSearch' type='search' placeholder='Buscar apps, ferramentas ou pacotes…' value='" + esc(query) + "' " +
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
-        "<div class='seg'>" +
-        [["todas", "Todas"]].concat(STORE_CATS).map(function (c) {
-          return "<button type='button' data-storecat='" + c[0] + "'" +
-            (cat === c[0] && !query ? " class='on'" : "") + ">" + c[1] + "</button>";
-        }).join("") + "</div>" + body;
+        "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar no Debian</button>" +
+        "<button type='button' class='btn' id='aptRefresh'>Atualizar catálogo APT</button></div>" +
+        (debStatus ? "<p role='status'>" + esc(debStatus) + "</p>" : "") + body;
       var inp = wrap.querySelector("#storeSearch");
       inp.addEventListener("input", function () {
-        query = this.value; render();
-        var n = wrap.querySelector("#storeSearch"); n.focus();
-        n.setSelectionRange(n.value.length, n.value.length);
+        query = this.value; debResults = []; render();
+        var n = wrap.querySelector("#storeSearch"); n.focus(); n.setSelectionRange(n.value.length, n.value.length);
+      });
+      wrap.querySelector("#aptSearch").addEventListener("click", function () {
+        var q = query.trim().replace(/[^a-zA-Z0-9+._ -]/g, "").slice(0,60);
+        if (!q) { debStatus = "Digite o nome de um programa ou uma palavra-chave."; render(); return; }
+        debStatus = "Consultando o catálogo APT do Debian…"; render();
+        var cmd = "apt-cache search " + q.split(/\s+/).map(function (s) { return "'" + s.replace(/'/g, "'\\''") + "'"; }).join(" ") + " | head -50";
+        openApp("terminal");
+        var started = Date.now();
+        (function wait() {
+          if (booted && emulator) {
+            guestRun(cmd, 90000).then(function (out) {
+              debResults = out.split("\n").map(function (line) {
+                var m = line.match(/^([a-z0-9][a-z0-9+.-]*)\s+-\s+(.*)$/i);
+                return m ? [m[1], m[2]] : null;
+              }).filter(Boolean);
+              debStatus = debResults.length ? "Pacotes encontrados no índice local do Debian." :
+                "Nenhum resultado. Atualize o catálogo APT e tente novamente.";
+              render();
+            }).catch(function (e) { debStatus = "Erro na busca APT: " + e.message; render(); });
+          } else if (Date.now() - started < 600000) setTimeout(wait, 1000);
+          else { debStatus = "O Debian ainda está inicializando."; render(); }
+        })();
+      });
+      wrap.querySelector("#aptRefresh").addEventListener("click", function () {
+        debStatus = "Atualizando índices oficiais do Debian…"; render(); openApp("terminal");
+        var started = Date.now();
+        (function wait() {
+          if (booted && emulator) {
+            guestRun("sudo apt-get update", 240000).then(function (out) {
+              debStatus = /Err:|Failed to fetch|Temporary failure|Could not resolve/.test(out) ?
+                "A atualização do catálogo falhou. Verifique a conexão no Terminal." : "Catálogo Debian atualizado.";
+              logEvent("apt", debStatus); render();
+            }).catch(function (e) { debStatus = "Erro no apt-get update: " + e.message; render(); });
+          } else if (Date.now() - started < 600000) setTimeout(wait, 1000);
+          else { debStatus = "O Debian ainda está inicializando."; render(); }
+        })();
       });
       wrap.querySelectorAll("[data-storecat]").forEach(function (b) {
-        b.addEventListener("click", function () { cat = b.dataset.storecat; query = ""; render(); });
+        b.addEventListener("click", function () { cat = b.dataset.storecat; query = ""; debResults = []; render(); });
       });
       wrap.querySelectorAll("[data-inst]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (settings.installed.indexOf(b.dataset.inst) < 0) settings.installed.push(b.dataset.inst);
-          saveSettings(); syncInstalledApps(); renderDeskIcons(); render();
-          logEvent("loja", "app instalado: " + b.dataset.inst);
+          saveSettings(); syncInstalledApps(); renderDeskIcons(); render(); logEvent("loja", "app instalado: " + b.dataset.inst);
         });
       });
       wrap.querySelectorAll("[data-uninst]").forEach(function (b) {
@@ -1855,30 +1926,20 @@
           saveSettings(); syncInstalledApps(); renderDeskIcons(); render();
         });
       });
-      wrap.querySelectorAll("[data-open]").forEach(function (b) {
-        b.addEventListener("click", function () { openApp(b.dataset.open); });
-      });
+      wrap.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openApp(b.dataset.open); }); });
       wrap.querySelectorAll("[data-pkginst]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          if (settings.pkgInstalled.indexOf(b.dataset.pkginst) < 0)
-            settings.pkgInstalled.push(b.dataset.pkginst);
-          saveSettings(); render(); pkgCmd("install", b.dataset.pkginst);
-        });
+        b.addEventListener("click", function () { pkgCmd("install", b.dataset.pkginst); });
       });
       wrap.querySelectorAll("[data-pkgun]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          settings.pkgInstalled = settings.pkgInstalled.filter(function (x) { return x !== b.dataset.pkgun; });
-          saveSettings(); render(); pkgCmd("remove", b.dataset.pkgun);
-        });
+        b.addEventListener("click", function () { pkgCmd("remove", b.dataset.pkgun); });
       });
       wrap.querySelectorAll("[data-pkgopen]").forEach(function (b) {
-        b.addEventListener("click", function () { openApp("terminal"); });
+        b.addEventListener("click", function () { openApp("terminal"); guestRun("dpkg -s " + b.dataset.pkgopen, 30000); });
       });
     }
     rec.onShow = render;
     render();
   }
-
   /* ---------- sessão do usuário: salvar / importar (.config) ---------- */
   function exportSession() {
     var data = {
