@@ -66,7 +66,7 @@
     if (settings.ram !== "auto") return parseInt(settings.ram, 10);
     var h = hw();
     if (h.deviceMemoryGB && h.deviceMemoryGB <= 2) return 256;
-    if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 320 : 384;
+    if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 384 : 512;
     if (h.deviceMemoryGB >= 8 && h.cores >= 8) return 768;
     return 512;
   }
