@@ -73,6 +73,13 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.evaluate(() => window.__SINTH_TEST__.openApp("loja"));
     const storeWin = page.locator('#winLayer .win[data-app="loja"]');
     await expect(storeWin).toBeVisible();
+    for (const category of ["todas","internet","escritorio","desenvolvimento","graficos","multimedia","sistema","utilidades","produtividade","jogos"]) {
+      await expect(storeWin.locator('[data-storecat="' + category + '"]')).toBeVisible();
+    }
+    await expect(storeWin.getByText("Mais usados no Linux")).toBeVisible();
+    await storeWin.locator('[data-storecat="desenvolvimento"]').click();
+    await expect(storeWin.getByText("Desenvolvimento", { exact: false }).first()).toBeVisible();
+    await storeWin.locator('[data-storecat="todas"]').click();
     await storeWin.locator("#storeSearch").fill("tree");
     await expect(storeWin.locator('[data-pkginst="tree"]')).toBeVisible();
     await storeWin.locator("#storeSearch").fill("cinnamon-core");
@@ -86,10 +93,11 @@ test.describe("Sinth WebOS browser regression", () => {
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.locator('#deskIcons [data-app="terminal"]').click();
-    await expect(page.locator("#termStatus")).toContainText("Debian 13", { timeout: 600000 });
-    // Run commands through the guest serial capture API, not by matching echoed keystrokes.
+    // The Debian VM must finish booting during mount, before the user opens Terminal.
     await expect.poll(async () => page.evaluate(() => window.__SINTH_TEST__?.state().booted), { timeout: 600000 }).toBe(true);
+    await page.locator('#deskIcons [data-app="terminal"]').click();
+    await expect(page.locator("#termStatus")).toContainText("Debian 13", { timeout: 30000 });
+    // Commands run in the same guest that was started during system mount.
     const commands = [
       ["whoami", "xcape"],
       ["id", "uid=1000"],
