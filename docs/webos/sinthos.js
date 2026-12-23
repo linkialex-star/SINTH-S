@@ -767,7 +767,7 @@
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
-      progress(94, "Alocando 512 MB para a máquina virtual x86-64 · imagem Debian " +
+      progress(94, "Alocando " + guestRamMB() + " MB para a máquina virtual x86-64 · imagem Debian " +
         (img.initramfs.byteLength / 1048576).toFixed(1) + " MB…");
       if (!term) makeTerm();
       var h = hw();
