@@ -618,7 +618,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-23", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-24", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -735,7 +735,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json?v=20261223-amd64-23", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
+        fetch("payload/manifest.json?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
@@ -2721,11 +2721,11 @@
     if (manualInstalled || !booted) return;
     manualInstalled = true;
     Promise.all([
-      fetch("manual.txt?v=20261223-amd64-23", { cache: "no-store" }).then(function (r) {
+      fetch("manual.txt?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) {
         if (!r.ok) throw new Error("manual HTTP " + r.status);
         return r.text();
       }),
-      fetch("sinth-help.sh?v=20261223-amd64-23", { cache: "no-store" }).then(function (r) {
+      fetch("sinth-help.sh?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) {
         if (!r.ok) throw new Error("help HTTP " + r.status);
         return r.text();
       })
