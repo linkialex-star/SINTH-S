@@ -27,6 +27,10 @@ const CATEGORY_LABEL: Record<Category, string> = {
   natureza: "natureza",
   praia: "praia",
   animal: "vida selvagem",
+  hotel: "hotel",
+  rua: "rua",
+  empresa: "empresa",
+  posto: "posto",
   outra: "outra",
 };
 

@@ -48,6 +48,10 @@ export const cameras = sqliteTable("cameras", {
       "natureza",
       "praia",
       "animal",
+      "hotel",
+      "rua",
+      "empresa",
+      "posto",
       "outra",
     ],
   })
