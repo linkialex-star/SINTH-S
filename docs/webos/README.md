@@ -9,7 +9,7 @@ Página do Sinth WebOS no site Sinth: desktop original embutido de [sinth-core/x
 ## Sinth OS — terminal com kernel Linux real (atualização de 23/12/2026)
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
-Edition)**, ambiente **Debian GNU/Linux 13 (trixie), i386**, instalado com debootstrap minbase e rodando sobre o kernel
+Edition)**, ambiente **Debian GNU/Linux 12 (bookworm), i386**, instalado com debootstrap minbase e rodando sobre o kernel
 Linux real (7.3.10-0-virt) num PC x86 emulado em WebAssembly (v86) dentro
 do navegador. Não é shell simulado: o que se digita vai para a serial do
 kernel.
@@ -19,7 +19,7 @@ kernel.
   (https://linkialex-star.github.io/SINTH-S/webos/) e na cópia deste
   repositório em [`sinth-os/`](sinth-os/index.html). O
   [desktop original](desktop.html) segue intacto ao lado.
-- **Sistema:** base Debian 13, usuário `xcape@sinth`, bash, sudo sem senha,
+- **Sistema:** base Debian 12, usuário `xcape@sinth`, bash, sudo sem senha,
   MOTD em português, `neofetch`/`sinthfetch`, `help`. Ferramentas Linux
   esperadas pré-instaladas (89 pacotes): coreutils/busybox, nano, curl,
   iproute2, procps, htop, jq, less, tar/xz/zip/unzip, make, util-linux.
