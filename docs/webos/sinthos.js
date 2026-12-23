@@ -1866,7 +1866,7 @@
       if (debResults.length) body += "<h3>Resultados dos repositórios Debian (" + debResults.length + ")</h3><div class='store-grid'>" +
         debResults.map(pkgCard).join("") + "</div>";
       wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
-        "<p>Instale aplicativos do Sinth WebOS ou pacotes Debian reais pelo APT. A busca Debian consulta o catálogo do sistema; os pacotes são baixados dos repositórios oficiais.</p>" +
+        "<p>Instale aplicativos do Sinth WebOS ou pacotes Debian reais pelo APT. A busca consulta os repositórios oficiais. Programas gráficos Debian podem ser instalados, mas ainda precisam de um servidor gráfico para abrir em janelas do WebOS.</p>" +
         "<p><input id='storeSearch' type='search' placeholder='Buscar apps, ferramentas ou pacotes…' value='" + esc(query) + "' " +
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
         "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar no Debian</button>" +
