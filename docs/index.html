@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>sinth</title>
-    <meta name="description" content="sinth — One Core. Infinite Directions. Seis plataformas: TV, Vantage, Cam, Radio, Record e IA." />
+    <meta name="description" content="sinth — One Core. Infinite Directions. Sete plataformas: TV, Vantage, Cam, Radio, Record, IA e WebOS." />
     <style>
       :root {
         color-scheme: light dark;
@@ -25,6 +25,7 @@
         --c-radio: #0b7ea4;
         --c-record: #8a3ffc;
         --c-ia: #d9480f;
+        --c-webos: #1971c2;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -41,6 +42,7 @@
           --c-vantage: #2dd4bf;
           --c-cam: #a794ff;
           --c-radio: #38b6d3;
+          --c-webos: #4dabf7;
           --c-record: #c09aff;
           --c-ia: #ff8a5c;
         }
@@ -367,6 +369,15 @@
 
       .ui-cam { display: grid; place-items: center; }
       .ui-cam svg { width: 208px; height: 208px; display: block; }
+
+      .ui-webos { aspect-ratio: 16/10; border-radius: 14px; overflow: hidden; position: relative; background: linear-gradient(150deg,#123a63,#0a1c33 72%); box-shadow: 0 24px 48px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.14); color:#fff; }
+      .ui-webos .win { position:absolute; border-radius:10px; background:rgba(255,255,255,.94); color:#1d1d1f; box-shadow:0 14px 30px rgba(0,0,0,.35); padding:10px 12px; font-size:11px; font-weight:600; }
+      .ui-webos .win::before { content:""; display:block; width:34px; height:6px; border-radius:3px; background:#c9ced6; margin-bottom:8px; }
+      .ui-webos .w1 { left:8%; top:12%; width:52%; height:46%; }
+      .ui-webos .w2 { right:7%; top:30%; width:42%; height:40%; background:rgba(240,244,250,.92); }
+      .ui-webos .dock { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); display:flex; gap:8px; padding:7px 10px; border-radius:14px; background:rgba(255,255,255,.18); backdrop-filter:blur(8px); }
+      .ui-webos .dock i { width:22px; height:22px; border-radius:6px; background:rgba(255,255,255,.85); }
+      .ui-webos .dock i:nth-child(2){background:#4dabf7}.ui-webos .dock i:nth-child(3){background:#2dd4bf}.ui-webos .dock i:nth-child(4){background:#ffa94d}
       @media (prefers-reduced-motion: no-preference) {
         .ui-cam .pulse { animation: pulse 2.8s ease-out infinite; transform-origin: center; transform-box: fill-box; }
         @keyframes pulse {
@@ -687,6 +698,7 @@
           <li><a href="radio/">Radio</a></li>
           <li><a href="record/">Record</a></li>
           <li><a href="ia/">IA</a></li>
+          <li><a href="webos/">WebOS</a></li>
         </ul>
         <span class="who">alex corrêa</span>
       </div>
@@ -697,8 +709,8 @@
       <span class="letterbox bottom" aria-hidden="true"></span>
       <div class="hero-inner">
         <div>
-          <h1>Seis plataformas.<br />Um só núcleo.</h1>
-          <p class="sub">Assista, descubra, observe, ouça, crie e converse — sem atravessar uma parede de informação para chegar ao que importa.</p>
+          <h1>Sete plataformas.<br />Um só núcleo.</h1>
+          <p class="sub">Assista, descubra, observe, ouça, crie, converse e trabalhe — sem atravessar uma parede de informação para chegar ao que importa.</p>
           <div class="ctas">
             <a class="btn" href="#plataformas">Explorar as plataformas</a>
             <a class="more" href="ia/">Conhecer a Sinth IA&nbsp;›</a>
@@ -821,6 +833,21 @@
           </div>
         </div>
       </article>
+
+      <article class="tile reveal tile--dark" style="--mod: var(--c-webos)">
+        <p class="new">Novo</p>
+        <h2><span class="mod" aria-hidden="true"></span>Sinth WebOS</h2>
+        <p class="tag">Um computador dentro do navegador.</p>
+        <p class="desc">Área de trabalho com janelas e programas instalados — o sistema operacional da Sinth, direto na página, sem instalar nada.</p>
+        <a class="more" href="webos/" aria-label="Abrir o Sinth WebOS">Abrir a plataforma&nbsp;›</a>
+        <div class="visual" aria-hidden="true">
+          <div class="ui ui-webos">
+            <span class="win w1">Programas</span>
+            <span class="win w2">Janela</span>
+            <span class="dock"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </article>
     </main>
 
     <section class="principle">
@@ -829,7 +856,7 @@
         <div class="points">
           <div>
             <h3>Direto ao essencial</h3>
-            <p>Cada plataforma abre no que importa: o canal, a oferta, a câmera, a música, a conversa. O resto espera a sua vez.</p>
+            <p>Cada plataforma abre no que importa: o canal, a oferta, a câmera, a música, a conversa, a área de trabalho. O resto espera a sua vez.</p>
           </div>
           <div>
             <h3>Informação com critério</h3>
@@ -837,7 +864,7 @@
           </div>
           <div>
             <h3>Uma marca só</h3>
-            <p>Mesmo desenho, mesma língua, seis direções. Você reconhece a Sinth em qualquer uma das plataformas.</p>
+            <p>Mesmo desenho, mesma língua, sete direções. Você reconhece a Sinth em qualquer uma das plataformas.</p>
           </div>
         </div>
       </div>
@@ -884,6 +911,13 @@
             <span class="use">Para perguntar e resolver na hora.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
+          <a class="row" style="--mod: var(--c-webos)" href="webos/">
+            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth WebOS</span>
+            <span class="what">Área de trabalho web com janelas e programas (Beta 1.0).</span>
+            <span class="use">Para usar um computador no navegador.</span>
+            <span class="open">Abrir&nbsp;›</span>
+          </a>
+
         </div>
       </div>
     </section>
@@ -898,6 +932,7 @@
           <a href="radio/">Sinth Radio</a>
           <a href="record/">Sinth Record</a>
           <a href="ia/">Sinth IA</a>
+          <a href="webos/">Sinth WebOS</a>
         </nav>
         <div class="legal">
           <span>sinth — alex corrêa</span>

@@ -2,7 +2,7 @@
 
 **One Core. Infinite Directions.**
 
-Ecossistema Sinth — seis plataformas unificadas sob uma só marca, mais os apps
+Ecossistema Sinth — sete plataformas unificadas sob uma só marca, mais os apps
 de TV e os projetos guardados. Cópia completa do projeto e de suas
 dependências de código, feita em 2026-12-22.
 
@@ -10,7 +10,7 @@ dependências de código, feita em 2026-12-22.
 
 ## Site público
 
-A página inicial do Módulo Sinth, com as seis plataformas adaptadas para o
+A página inicial do Módulo Sinth, com as sete plataformas adaptadas para o
 navegador, está em [`docs/`](docs/README.md) pronta para o GitHub Pages:
 **https://linkialex-star.github.io/SINTH-S/**
 
@@ -22,13 +22,14 @@ Sinth IA) continua no serviço completo e está rotulado em cada página.
 
 | Pasta | Projeto | O que é |
 |---|---|---|
-| `apps/sinth-home` | Página Sinth | Capa editorial do ecossistema, com as seis ferramentas |
+| `apps/sinth-home` | Página Sinth | Capa editorial do ecossistema, com as sete ferramentas |
 | `apps/sinth-tv` | Sinth TV | 161 canais gratuitos em português tocando dentro da tela |
 | `apps/sinth-vantage` | Sinth Vantage | Radar de amostras e brindes grátis verificados (anti-click-bait) |
 | `apps/sinth-cam` | Sinth Cam | Globo de câmeras públicas ao vivo do mundo todo |
 | `apps/sinth-radio` | Sinth Radio | Rádio com as músicas do Alex e estreias da Sinth Record |
 | `apps/sinth-record` | Sinth Record | Plataforma própria de criação de músicas com IA cantada |
 | `apps/sinth-ia` | Sinth IA | Assistente conversacional dentro da própria página |
+| (externo) | Sinth WebOS | Área de trabalho web com janelas e programas, Beta 1.0 — código em [sinth-core/xcape](https://github.com/sinth-core/xcape), desktop em https://sinth-core.github.io/xcape/sinth-webos/desktop.html, embutido em `docs/webos/` |
 | `apps/sinth-cast` | Sinth Cast | App Roku TV + lista M3U (89 canais HLS da Sinth TV) |
 | `apps/sinth-tv-apk` | Sinth TV APK | App Android da Sinth TV (celular e Android TV) |
 | `stored/sinth-stories` | Sinth Stories | Fila e biblioteca de Stories de citações (guardado) |
