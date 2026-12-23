@@ -6,8 +6,8 @@
    O painel é só do sistema — sem barra para outros projetos. */
 (function () {
   "use strict";
-  var V86_BASE = "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/";
-  var BIOS_BASE = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/";
+  var V86_BASE = "./vendor/v86_64/build/";
+  var BIOS_BASE = "./vendor/v86_64/bios/";
   var desktop = document.getElementById("sinthDesktop");
   var winLayer = document.getElementById("winLayer");
   var $ = function (id) { return document.getElementById(id); };
@@ -725,12 +725,12 @@
       ]);
     }).then(function (res) {
       var manifest = res[1];
-      if (manifest.distribution !== "Debian GNU/Linux 12 (bookworm)" || manifest.architecture !== "i386") {
+      if (manifest.distribution !== "Debian GNU/Linux 13 (trixie)" || manifest.architecture !== "amd64") {
         throw new Error("A imagem Debian está sendo preparada. O sistema não iniciará a imagem Alpine antiga. Tente novamente após a atualização.");
       }
       return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
         .then(function (kernel) {
-          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 12", 38, 92)
+          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13 amd64", 38, 92)
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
@@ -743,6 +743,7 @@
         vga_memory_size: (h.mobile ? 8 : 16) * 1024 * 1024,
         bios: { url: BIOS_BASE + "seabios.bin" },
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
+        acpi: true,
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init",
@@ -765,13 +766,13 @@
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
-            logEvent("init", "kernel Linux + Debian 12 no ar; sessão xcape pronta");
+            logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
             setTimeout(function () {
               bootEl.classList.add("done"); hideSplash();
               if (!settings.autologin) showLock("login");
               else logEvent("sessao", "login direto (autologin ligado)");
             }, 550);
-            setStatus("Sinth WebOS · Debian 12 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
+            setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
             setTimeout(installManualInGuest, 6000);
           }
