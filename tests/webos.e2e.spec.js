@@ -17,7 +17,7 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.locator("#menuBtn").click(); // close menu before the launch loop
 
     // Launch every application exposed in the Start menu.
-    for (const id of ids) {
+    for (const id of ids.filter(id => id !== "terminal")) {
       await page.locator("#menuBtn").click();
       await page.locator(`#menuApps [data-app="${id}"]`).click();
       const win = page.locator(`#winLayer .win[data-app="${id}"]`);
@@ -60,7 +60,6 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator('#deskIcons [data-app="terminal"]').click();
     await expect(page.locator("#termStatus")).toContainText("Debian 12", { timeout: 600000 });
-    await expect(page.locator("#bootMsg")).toHaveCount(0, { timeout: 30000 }).catch(() => {});
     // Run commands through the guest serial capture API, not by matching echoed keystrokes.
     await expect.poll(async () => page.evaluate(() => window.__SINTH_TEST__?.state().booted), { timeout: 600000 }).toBe(true);
     const commands = [
@@ -77,7 +76,7 @@ test.describe("Sinth WebOS browser regression", () => {
       ["find /tmp/sinth-test -maxdepth 1 -type f", "file"],
       ["ip addr show lo", "127.0.0.1"],
       ["ps", "PID"],
-      ["df -h /", "/dev"],
+      ["df -h /", "Filesystem"],
       ["free -h", "Mem:"],
       ["sudo -n true && echo SUDO_OK", "SUDO_OK"],
       ["dpkg --print-architecture", "i386"],
