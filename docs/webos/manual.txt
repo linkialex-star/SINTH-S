@@ -47,13 +47,13 @@ Arquivos guarda pastas e documentos neste navegador (criar pasta/arquivo, apagar
 Firefox (navegador padrão)
 ==========================
 
-O Firefox é o navegador padrão: barra de endereço/pesquisa, página inicial com atalhos e páginas abrindo dentro da janela. Sites que proíbem incorporação (X-Frame-Options) usam o botão ↗ para abrir fora — limite do site, declarado na janela.
+O Navegador é uma janela web integrada ao desktop e usa o motor do navegador anfitrião; não é o binário Firefox executado no guest Debian. Tem barra de endereço/pesquisa e página inicial. Sites que proíbem incorporação (X-Frame-Options) usam o botão ↗ para abrir fora.
 
 @@loja Loja de Apps
 Loja de Apps
 ============
 
-A Loja tem busca e categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão), com 10 sugestões em cada uma. Apps do desktop instalam ícone na área de trabalho e no menu; pacotes do sistema instalam no Linux real pelo repositório Sinth, com a instalação visível no Terminal. Desinstalar remove de verdade.
+A Loja tem busca e categorias. Apps do WebOS instalam ícone na área de trabalho e no menu; pacotes Debian são instalados e removidos no guest por apt/dpkg, usando os repositórios oficiais Debian. A busca APT consulta o catálogo local depois de atualizar os índices.
 
 @@sessao Salvar e importar sessão (.config)
 Salvar e importar sessão (.config)
@@ -65,7 +65,7 @@ Salvar sessão (menu Início, área de trabalho, menu de contexto e Configuraç�
 Serviços e inicialização
 ========================
 
-Na abertura, o kernel boota e o init do Sinth OS sobe os serviços (shell, rede do guest, repositório, desktop, Firefox); a tela de carregamento mostra a barra de progresso e a última linha do boot. O app Serviços mostra o estado real, processos (ps), uptime e scripts de init lidos ao vivo do guest.
+Na abertura, o kernel boota e o init do Sinth OS sobe o shell e a rede do guest; a tela de carregamento mostra a barra de progresso e a última linha do boot. O app Serviços mostra o estado real, processos (ps), uptime e scripts de init lidos ao vivo do guest.
 
 @@usuarios Usuários e permissões
 Usuários e permissões
@@ -89,7 +89,7 @@ Logs do Sistema reúne eventos do desktop, linhas do boot/kernel (serial do gues
 Atualizações
 ============
 
-Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apt list --upgradable) e aplica com apt upgrade de verdade. O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura.
+Atualizações verifica pacotes desatualizados nos repositórios oficiais Debian (sudo apt update + apt list --upgradable) e aplica com apt upgrade. O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura.
 
 @@dispositivos Dispositivos, USB e hardware
 Dispositivos, USB e hardware
