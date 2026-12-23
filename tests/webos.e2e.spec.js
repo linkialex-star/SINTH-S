@@ -6,7 +6,7 @@ test.describe("Sinth WebOS browser regression", () => {
   test("desktop, app launchers, window controls and exposed apps", async ({ page }) => {
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
     await expect(page.locator("#sinthDesktop")).toBeVisible({ timeout: 30000 });
     await expect(page.locator("#menuBtn")).toBeVisible();
 
@@ -32,6 +32,19 @@ test.describe("Sinth WebOS browser regression", () => {
       await win.getByRole("button", { name: "Maximizar" }).click();
       await expect(win).toHaveClass(/max/);
       await win.getByRole("button", { name: "Maximizar" }).click();
+      await win.getByRole("button", { name: "Fechar" }).click();
+      await expect(win).toHaveCount(0);
+    }
+
+    // Exercise all 22 optional apps from the application store as well.
+    const storeApps = await page.evaluate(() => window.__SINTH_TEST__.storeApps.map(a => a.id));
+    expect(storeApps.length).toBe(22);
+    for (const id of storeApps) {
+      await page.evaluate(id => window.__SINTH_TEST__.installStoreApp(id), id);
+      await page.evaluate(id => window.__SINTH_TEST__.openApp(id), id);
+      const win = page.locator(`#winLayer .win[data-app="${id}"]`);
+      await expect(win).toBeVisible({ timeout: 15000 });
+      await expect(win.locator(".win-body")).not.toBeEmpty();
       await win.getByRole("button", { name: "Fechar" }).click();
       await expect(win).toHaveCount(0);
     }
