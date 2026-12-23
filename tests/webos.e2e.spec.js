@@ -80,6 +80,7 @@ test.describe("Sinth WebOS browser regression", () => {
       ["id", "uid=1000"],
       ["cat /etc/os-release", "Debian GNU/Linux 13"],
       ["uname -a", "Linux"],
+      ["uname -m", "x86_64"],
       ["pwd", "/home/xcape"],
       ["ls -la /", "etc"],
       ["echo SINTH_TERMINAL_OK", "SINTH_TERMINAL_OK"],
@@ -93,6 +94,7 @@ test.describe("Sinth WebOS browser regression", () => {
       ["free -h", "Mem:"],
       ["sudo -n true && echo SUDO_OK", "SUDO_OK"],
       ["dpkg --print-architecture", "amd64"],
+      ["gcc --version", "gcc"],
       ["apt --version", "apt 2.6"]
     ];
     for (const [cmd, expected] of commands) {
@@ -101,6 +103,10 @@ test.describe("Sinth WebOS browser regression", () => {
     }
     const aptUpdate = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get update", 180000));
     expect(aptUpdate, "apt-get update should fetch Debian package indexes").not.toMatch(/Could not resolve|Temporary failure|Failed to fetch|404 Not Found/);
+    const aptInstall = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get install -y tree && tree --version", 180000));
+    expect(aptInstall, "APT must install a real Debian package").toMatch(/tree v|tree version/i);
+    const aptRemove = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get remove -y tree && dpkg -s tree 2>&1", 180000));
+    expect(aptRemove, "APT must remove a real Debian package").toMatch(/not installed|no packages found/i);
     expect(errors, "terminal runtime errors").toEqual([]);
   });
 });
