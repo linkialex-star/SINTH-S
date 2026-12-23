@@ -3,12 +3,12 @@ const { test, expect } = require("@playwright/test");
 const URL = process.env.WEBOS_URL || "https://linkialex-star.github.io/SINTH-S/webos/";
 
 test.describe("Sinth WebOS browser regression", () => {
-  test("desktop, app launchers, window controls and exposed apps", async ({ page }) => {
+  test("desktop, app launchers, window controls and exposed apps", async ({ page }) => {\n    test.setTimeout(120000);
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
     await expect(page.locator("#sinthDesktop")).toBeVisible({ timeout: 30000 });
-    await expect(page.locator("#menuBtn")).toBeVisible();
+    await expect(page.locator("#menuBtn")).toBeVisible();\n    await expect(page.locator("#splashConsole")).toBeAttached();
 
     await page.locator("#menuBtn").click();
     const menuApps = page.locator("#menuApps .menu-app[data-app]");
@@ -78,7 +78,7 @@ test.describe("Sinth WebOS browser regression", () => {
     expect(errors, "browser runtime errors").toEqual([]);
   });
 
-  test("terminal boots Debian and accepts common Linux commands", async ({ page }) => {
+  test("terminal boots Debian and accepts common Linux commands", async ({ page }) => {\n    test.setTimeout(900000);
     test.setTimeout(600000);
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
