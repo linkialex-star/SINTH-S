@@ -677,6 +677,35 @@
         .hero .letterbox.bottom { bottom: 0; transform-origin: bottom; }
         @keyframes letterbox { from { transform: scaleY(1); } to { transform: scaleY(0); } }
       }
+
+      /* universo Sinth: núcleo no centro, plataformas em órbita */
+      .galaxy-sec { background: #000; color: #f5f5f7; overflow: hidden; }
+      .galaxy-head { max-width: 1024px; margin: 0 auto; padding: clamp(44px,7vh,72px) 22px 0; text-align: center; }
+      .galaxy-head h2 { margin: 0; font-size: clamp(30px,5vw,48px); letter-spacing: -0.02em; font-weight: 700; }
+      .galaxy-head p { margin: 10px auto 0; max-width: 560px; color: #a1a1a6; font-size: clamp(15px,2vw,18px); }
+      .galaxy { position: relative; height: min(78vh, 640px); min-height: 440px; touch-action: none; cursor: grab; outline-offset: -3px; }
+      .galaxy:active { cursor: grabbing; }
+      .galaxy canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .galaxy .orbit { position: absolute; left: 50%; top: 50%; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+      .galaxy .core { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: clamp(120px,22vmin,190px); text-align: center; z-index: 3; pointer-events: none; }
+      .galaxy .core .halo { position: absolute; inset: -38%; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.34), rgba(255,255,255,.08) 45%, transparent 68%); animation: corePulse 5s ease-in-out infinite; }
+      @keyframes corePulse { 0%,100% { transform: scale(1); opacity:.85; } 50% { transform: scale(1.09); opacity:1; } }
+      .galaxy .core img { position: relative; width: 100%; height: auto; display: block; filter: invert(1); border-radius: 18px; }
+      .galaxy .core span { display:block; margin-top: 8px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #a1a1a6; }
+      .planet { position: absolute; left: 50%; top: 50%; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 7px; transform: translate(-50%,-50%); color: #f5f5f7; text-decoration: none; -webkit-tap-highlight-color: transparent; will-change: transform; }
+      .planet:hover { text-decoration: none; }
+      .planet .orb { width: var(--ps,64px); height: var(--ps,64px); border-radius: 50%; display: grid; place-items: center; color: #fff;
+        background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 42%), linear-gradient(145deg, var(--pc), color-mix(in srgb, var(--pc) 45%, #000));
+        box-shadow: 0 10px 34px rgba(0,0,0,.55), 0 0 26px color-mix(in srgb, var(--pc) 55%, transparent), inset -10px -12px 22px rgba(0,0,0,.38);
+        transition: transform .25s ease; }
+      .planet:hover .orb, .planet:focus-visible .orb { transform: scale(1.14); }
+      .planet .orb svg { width: 52%; height: 52%; }
+      .planet .pname { font-size: 12.5px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; text-shadow: 0 1px 8px #000; background: rgba(0,0,0,.42); padding: 2px 9px; border-radius: 999px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+      .galaxy .hint { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; color: #86868b; font-size: 12.5px; z-index: 5; pointer-events: none; padding: 0 16px; }
+      .galaxy .zoomctl { position: absolute; right: 16px; bottom: 44px; z-index: 6; display: flex; flex-direction: column; gap: 8px; }
+      .galaxy .zoomctl button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(22,22,23,.66); color: #f5f5f7; font-size: 19px; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      @media (max-width: 640px) { .galaxy { height: 68vh; min-height: 420px; } .planet .pname { font-size: 11.5px; } }
+      @media (prefers-reduced-motion: reduce) { .galaxy .core .halo { animation: none; } }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -720,9 +749,29 @@
       </div>
     </header>
 
+    <section class="galaxy-sec" aria-label="Universo Sinth">
+      <div class="galaxy-head">
+        <h2>Um universo. Sete planetas.</h2>
+        <p>No centro, o núcleo Sinth. Em órbita, cada plataforma com sua própria marca. Toque num planeta para entrar.</p>
+      </div>
+      <div class="galaxy" id="galaxy" tabindex="0" role="application" aria-label="Galáxia Sinth: arraste para girar, pinça ou roda do mouse para zoom, setas giram, mais e menos dão zoom">
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <div class="core" aria-hidden="true"><span class="halo"></span><img id="core-logo" alt="" /><span>o núcleo</span></div>
+        <a class="planet" href="tv/" style="--pc:#2456d6" data-r="0.36" data-a="-90" data-s="1.08" aria-label="Abrir a Sinth TV"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.8v4.4L14.5 12z" fill="currentColor" stroke="none"/></svg></span><span class="pname">Sinth TV</span></a>
+        <a class="planet" href="vantage/" style="--pc:#0e9488" data-r="0.52" data-a="-38" data-s="0.92" aria-label="Abrir a Sinth Vantage"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9L20 8.7l-4 3.9.9 5.5L12 15.5l-4.9 2.6L8 12.6 4 8.7l5.6-.8z"/></svg></span><span class="pname">Sinth Vantage</span></a>
+        <a class="planet" href="cam/" style="--pc:#6d4fc2" data-r="0.68" data-a="14" data-s="1.0" aria-label="Abrir a Sinth Cam"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z"/></svg></span><span class="pname">Sinth Cam</span></a>
+        <a class="planet" href="radio/" style="--pc:#0b7ea4" data-r="0.44" data-a="66" data-s="1.0" aria-label="Abrir a Sinth Radio"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M8.8 8.8a4.6 4.6 0 000 6.4M15.2 8.8a4.6 4.6 0 010 6.4M6.2 6.2a8.2 8.2 0 000 11.6M17.8 6.2a8.2 8.2 0 010 11.6"/></svg></span><span class="pname">Sinth Radio</span></a>
+        <a class="planet" href="record/" style="--pc:#8a3ffc" data-r="0.60" data-a="118" data-s="0.95" aria-label="Abrir a Sinth Record"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5a8.5 8.5 0 016 3"/></svg></span><span class="pname">Sinth Record</span></a>
+        <a class="planet" href="ia/" style="--pc:#d9480f" data-r="0.76" data-a="170" data-s="0.9" aria-label="Abrir a Sinth IA"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.7 5 5 1.7-5 1.7L12 17l-1.7-5-5-1.7 5-1.7z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="pname">Sinth IA</span></a>
+        <a class="planet" href="webos/" style="--pc:#1971c2" data-r="0.84" data-a="222" data-s="1.02" aria-label="Abrir o Sinth WebOS"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M6.5 7.2h.01M9.5 7.2h.01M7 16.5h6"/></svg></span><span class="pname">Sinth WebOS</span></a>
+        <div class="zoomctl"><button type="button" id="gz-in" aria-label="Aproximar">+</button><button type="button" id="gz-out" aria-label="Afastar">−</button></div>
+        <p class="hint">Arraste para girar · pinça ou roda para zoom · toque num planeta para entrar</p>
+      </div>
+    </section>
+
     <main class="tiles" id="plataformas">
       <article class="tile reveal tile--dark" style="--mod: var(--c-tv)">
-        <h2><span class="mod" aria-hidden="true"></span>Sinth TV</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.8v4.4L14.5 12z" fill="#fff" stroke="none"/></svg></span></span>Sinth TV</h2>
         <p class="tag">Canais gratuitos, direto ao ponto.</p>
         <p class="desc">Assista ao vivo e encontre o canal sem rolar uma lista infinita — guia, favoritos e uma seleção curta.</p>
         <a class="more" href="tv/" aria-label="Abrir a Sinth TV">Abrir a plataforma&nbsp;›</a>
@@ -737,7 +786,7 @@
       </article>
 
       <article class="tile reveal tile--light" style="--mod: var(--c-vantage)">
-        <h2><span class="mod" aria-hidden="true"></span>Sinth Vantage</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9L20 8.7l-4 3.9.9 5.5L12 15.5l-4.9 2.6L8 12.6 4 8.7l5.6-.8z"/></svg></span></span>Sinth Vantage</h2>
         <p class="tag">Brindes de verdade. Sem pegadinha.</p>
         <p class="desc">Amostras e presentes verificados um a um — o que é real, o que pede algo em troca e o que é só isca.</p>
         <a class="more" href="vantage/" aria-label="Abrir a Sinth Vantage">Abrir a plataforma&nbsp;›</a>
@@ -759,7 +808,7 @@
       </article>
 
       <article class="tile reveal tile--dark" style="--mod: var(--c-cam)">
-        <h2><span class="mod" aria-hidden="true"></span>Sinth Cam</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z"/></svg></span></span>Sinth Cam</h2>
         <p class="tag">A Terra, agora.</p>
         <p class="desc">Câmeras públicas ao vivo, perto de casa e pelo mundo — o planeta em tempo real, sem sair da página.</p>
         <a class="more" href="cam/" aria-label="Abrir a Sinth Cam">Abrir a plataforma&nbsp;›</a>
@@ -781,7 +830,7 @@
       </article>
 
       <article class="tile reveal tile--light" style="--mod: var(--c-radio)">
-        <h2><span class="mod" aria-hidden="true"></span>Sinth Radio</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="1.7" fill="#fff" stroke="none"/><path d="M8.8 8.8a4.6 4.6 0 000 6.4M15.2 8.8a4.6 4.6 0 010 6.4M6.2 6.2a8.2 8.2 0 000 11.6M17.8 6.2a8.2 8.2 0 010 11.6"/></svg></span></span>Sinth Radio</h2>
         <p class="tag">O mundo, no ar.</p>
         <p class="desc">Catálogo mundial de rádios ao vivo: ao abrir, uma estação aleatória do planeta toca. Busca, países e gêneros — e as suas faixas, em Lado A e Lado B.</p>
         <a class="more" href="radio/" aria-label="Abrir a Sinth Radio">Abrir a plataforma&nbsp;›</a>
@@ -802,7 +851,7 @@
       </article>
 
       <article class="tile reveal tile--dark" style="--mod: var(--c-record)">
-        <h2><span class="mod" aria-hidden="true"></span>Sinth Record</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5a8.5 8.5 0 016 3"/></svg></span></span>Sinth Record</h2>
         <p class="tag">Descreva. Ouça. Crie.</p>
         <p class="desc">Músicas cantadas a partir da sua letra, do seu estilo e da sua voz — um estúdio dentro da página.</p>
         <a class="more" href="record/" aria-label="Abrir a Sinth Record">Abrir a plataforma&nbsp;›</a>
@@ -818,7 +867,7 @@
 
       <article class="tile reveal tile--light" style="--mod: var(--c-ia)">
         <p class="new">Novo</p>
-        <h2><span class="mod" aria-hidden="true"></span>Sinth IA</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.7 5 5 1.7-5 1.7L12 17l-1.7-5-5-1.7 5-1.7z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span></span>Sinth IA</h2>
         <p class="tag">Pergunte. A Sinth responde.</p>
         <p class="desc">Uma conversa com inteligência artificial dentro do próprio ecossistema — sem sair da página, sem conta nova.</p>
         <a class="more" href="ia/" aria-label="Abrir a Sinth IA">Abrir a plataforma&nbsp;›</a>
@@ -836,7 +885,7 @@
 
       <article class="tile reveal tile--dark" style="--mod: var(--c-webos)">
         <p class="new">Novo</p>
-        <h2><span class="mod" aria-hidden="true"></span>Sinth WebOS</h2>
+        <h2><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mod);vertical-align:-9px;margin-right:11px"><span style="width:19px;height:19px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M6.5 7.2h.01M9.5 7.2h.01M7 16.5h6"/></svg></span></span>Sinth WebOS</h2>
         <p class="tag">Um computador dentro do navegador.</p>
         <p class="desc">Área de trabalho com janelas e programas instalados — o sistema operacional da Sinth, direto na página, sem instalar nada.</p>
         <a class="more" href="webos/" aria-label="Abrir o Sinth WebOS">Abrir a plataforma&nbsp;›</a>
@@ -876,43 +925,43 @@
         <p class="lede reveal">O conjunto inteiro, em uma leitura: o que cada uma faz e para que você abre.</p>
         <div class="rows">
           <a class="row" style="--mod: var(--c-tv)" href="tv/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth TV</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.8v4.4L14.5 12z" fill="#fff" stroke="none"/></svg></span></span>Sinth TV</span>
             <span class="what">Canais de TV gratuitos, ao vivo, com guia e favoritos.</span>
             <span class="use">Para assistir sem caçar o canal.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-vantage)" href="vantage/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth Vantage</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9L20 8.7l-4 3.9.9 5.5L12 15.5l-4.9 2.6L8 12.6 4 8.7l5.6-.8z"/></svg></span></span>Sinth Vantage</span>
             <span class="what">Amostras e brindes verificados, com condição e prazo.</span>
             <span class="use">Para resgatar só o que é real.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-cam)" href="cam/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth Cam</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z"/></svg></span></span>Sinth Cam</span>
             <span class="what">Câmeras públicas ao vivo, perto de casa e pelo mundo.</span>
             <span class="use">Para ver a Terra acontecendo.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-radio)" href="radio/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth Radio</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="1.7" fill="#fff" stroke="none"/><path d="M8.8 8.8a4.6 4.6 0 000 6.4M15.2 8.8a4.6 4.6 0 010 6.4M6.2 6.2a8.2 8.2 0 000 11.6M17.8 6.2a8.2 8.2 0 010 11.6"/></svg></span></span>Sinth Radio</span>
             <span class="what">Suas músicas em programação, Lado A e Lado B.</span>
             <span class="use">Para ouvir o que você criou.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-record)" href="record/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth Record</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5a8.5 8.5 0 016 3"/></svg></span></span>Sinth Record</span>
             <span class="what">Criação de músicas cantadas com letra, estilo e voz.</span>
             <span class="use">Para transformar ideia em faixa.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-ia)" href="ia/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth IA</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.7 5 5 1.7-5 1.7L12 17l-1.7-5-5-1.7 5-1.7z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span></span>Sinth IA</span>
             <span class="what">Conversa com inteligência artificial dentro da Sinth.</span>
             <span class="use">Para perguntar e resolver na hora.</span>
             <span class="open">Abrir&nbsp;›</span>
           </a>
           <a class="row" style="--mod: var(--c-webos)" href="webos/">
-            <span class="name"><span class="mod" aria-hidden="true"></span>Sinth WebOS</span>
+            <span class="name"><span class="mod" aria-hidden="true" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mod);vertical-align:-7px;margin-right:10px"><span style="width:17px;height:17px;display:block"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M6.5 7.2h.01M9.5 7.2h.01M7 16.5h6"/></svg></span></span>Sinth WebOS</span>
             <span class="what">Área de trabalho web com janelas e programas (Beta 1.0).</span>
             <span class="use">Para usar um computador no navegador.</span>
             <span class="open">Abrir&nbsp;›</span>
@@ -969,6 +1018,111 @@
           });
         }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
         Array.prototype.forEach.call(items, function (el) { io.observe(el); });
+      })();
+    </script>
+
+    <script>
+      (function () {
+        var g = document.getElementById("galaxy");
+        if (!g) return;
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var navMark = document.querySelector(".nav .mark");
+        var core = document.getElementById("core-logo");
+        if (navMark && core) core.src = navMark.src;
+        var planets = Array.prototype.slice.call(g.querySelectorAll(".planet"));
+        // órbitas desenhadas
+        [0.36,0.44,0.52,0.60,0.68,0.76,0.84].forEach(function(r){
+          var o=document.createElement("div"); o.className="orbit"; o.dataset.r=r; g.insertBefore(o, g.querySelector(".core"));
+        });
+        var orbits = Array.prototype.slice.call(g.querySelectorAll(".orbit"));
+        var rot = 0, zoom = 1, tilt = 0.42, vel = reduced ? 0 : 0.018, dragging=false, moved=0, lastX=0, lastY=0, pinch=0;
+        var pointers = {};
+        function layout() {
+          var w = g.clientWidth, h = g.clientHeight, base = Math.min(w, h) * 0.5;
+          orbits.forEach(function(o){ var d = base*2*parseFloat(o.dataset.r)*zoom; o.style.width=d+"px"; o.style.height=(d*tilt)+"px"; });
+          planets.forEach(function(p){
+            var r = base * parseFloat(p.dataset.r) * zoom;
+            var a = (parseFloat(p.dataset.a) + rot) * Math.PI/180;
+            var x = Math.cos(a)*r, y = Math.sin(a)*r*tilt;
+            var depth = 0.72 + 0.28*((Math.sin(a)+1)/2);
+            var size = Math.max(44, Math.min(84, base*0.21)) * parseFloat(p.dataset.s) * depth * Math.min(zoom,1.35);
+            p.style.setProperty("--ps", size.toFixed(1)+"px");
+            p.style.transform = "translate(calc(-50% + "+x.toFixed(1)+"px), calc(-50% + "+y.toFixed(1)+"px))";
+            p.style.zIndex = Math.sin(a) > 0 ? 5 : 2;
+            p.style.opacity = (0.78 + 0.22*depth).toFixed(2);
+          });
+        }
+        // estrelas leves em canvas
+        var cv = document.getElementById("stars"), ctx = cv.getContext("2d"), stars=[];
+        function seedStars(){
+          var dpr = Math.min(window.devicePixelRatio||1, 2);
+          cv.width = g.clientWidth*dpr; cv.height = g.clientHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+          stars = []; var n = Math.min(190, Math.floor(g.clientWidth*g.clientHeight/6500));
+          for (var i=0;i<n;i++) stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.3,p:Math.random()*6.28});
+        }
+        function drawStars(t){
+          ctx.clearRect(0,0,g.clientWidth,g.clientHeight);
+          var cx=g.clientWidth/2, cy=g.clientHeight/2;
+          var grad=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(g.clientWidth,g.clientHeight)*0.62);
+          grad.addColorStop(0,"rgba(38,44,84,.55)"); grad.addColorStop(.55,"rgba(10,12,28,.35)"); grad.addColorStop(1,"rgba(0,0,0,0)");
+          ctx.fillStyle=grad; ctx.fillRect(0,0,g.clientWidth,g.clientHeight);
+          stars.forEach(function(s){
+            var tw = reduced ? 0.75 : 0.55+0.45*Math.sin(t/900+s.p);
+            ctx.globalAlpha = tw; ctx.fillStyle="#fff";
+            ctx.beginPath(); ctx.arc(s.x*g.clientWidth, s.y*g.clientHeight, s.r, 0, 6.29); ctx.fill();
+          });
+          ctx.globalAlpha=1;
+        }
+        var last=0;
+        function frame(t){
+          if (!dragging && !reduced) rot += vel * Math.min(50, t-last||16)/16;
+          last=t; layout(); drawStars(t);
+          if (!reduced || dragging) requestAnimationFrame(frame);
+        }
+        function still(){ layout(); drawStars(0); }
+        seedStars(); layout(); drawStars(0);
+        if (!reduced) requestAnimationFrame(frame);
+        var rz; window.addEventListener("resize", function(){ clearTimeout(rz); rz=setTimeout(function(){ seedStars(); still(); },120); });
+        g.addEventListener("pointerdown", function(e){
+          pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+          if (Object.keys(pointers).length===2){ var p=Object.values(pointers); pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y); }
+          dragging=true; moved=0; lastX=e.clientX; lastY=e.clientY;
+        });
+        g.addEventListener("pointermove", function(e){
+          if (!pointers[e.pointerId]) return;
+          pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+          var ids=Object.keys(pointers);
+          if (ids.length===2){
+            var p=Object.values(pointers), d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+            if (pinch>0) zoom=Math.max(0.62,Math.min(1.9,zoom*d/pinch));
+            pinch=d; moved+=4; layout(); drawStars(performance.now()); return;
+          }
+          if (!dragging) return;
+          var dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+          moved+=Math.abs(dx)+Math.abs(dy);
+          rot += dx*0.14; tilt = Math.max(0.24, Math.min(0.72, tilt + dy*0.0016));
+          layout(); drawStars(performance.now());
+        });
+        function endPointer(e){ delete pointers[e.pointerId]; if (!Object.keys(pointers).length){ dragging=false; pinch=0; if(reduced) still(); } }
+        g.addEventListener("pointerup", endPointer);
+        g.addEventListener("pointercancel", endPointer);
+        planets.forEach(function(p){ p.addEventListener("click", function(e){ if (moved>9){ e.preventDefault(); moved=0; } }); });
+        g.addEventListener("wheel", function(e){
+          if (!e.ctrlKey && Math.abs(e.deltaY)<2) return;
+          e.preventDefault();
+          zoom=Math.max(0.62,Math.min(1.9,zoom*(e.deltaY<0?1.09:0.92)));
+          layout(); drawStars(performance.now());
+        }, {passive:false});
+        document.getElementById("gz-in").addEventListener("click", function(){ zoom=Math.min(1.9,zoom*1.18); layout(); });
+        document.getElementById("gz-out").addEventListener("click", function(){ zoom=Math.max(0.62,zoom*0.85); layout(); });
+        g.addEventListener("keydown", function(e){
+          if (e.key==="ArrowLeft"){ rot-=7; }
+          else if (e.key==="ArrowRight"){ rot+=7; }
+          else if (e.key==="+"||e.key==="="){ zoom=Math.min(1.9,zoom*1.15); }
+          else if (e.key==="-"){ zoom=Math.max(0.62,zoom*0.87); }
+          else return;
+          e.preventDefault(); layout(); drawStars(performance.now());
+        });
       })();
     </script>
   </body>
