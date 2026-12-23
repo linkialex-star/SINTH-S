@@ -605,7 +605,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-debian19", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-20", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -722,7 +722,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json?v=20261223-debian19", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
+        fetch("payload/manifest.json?v=20261223-amd64-20", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
