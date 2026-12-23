@@ -1991,11 +1991,11 @@
     for (var i = 0; i < pending.length; i += 12) batches.push(pending.slice(i, i + 12));
     setStatus("Restaurando " + pending.length + " pacotes Debian do backup…");
     var chain = guestRun("sudo apt-get update", 240000).then(function (out) {
-      if (term) term.write("\\r\\n" + out + "\\r\\n");
+      if (term) term.write("\r\n" + out + "\r\n");
       return batches.reduce(function (p, batch) {
         return p.then(function () {
           return guestRun("sudo apt-get install -y --no-install-recommends " + batch.join(" "), 300000)
-            .then(function (result) { if (term) term.write("\\r\\n" + result + "\\r\\n"); });
+            .then(function (result) { if (term) term.write("\r\n" + result + "\r\n"); });
         });
       }, Promise.resolve());
     });
