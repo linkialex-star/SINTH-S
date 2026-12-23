@@ -30,6 +30,23 @@ h1{font-size:clamp(42px,7vw,84px);letter-spacing:-.035em;line-height:1.02;margin
 .actions{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
 .btn{border:1px solid rgba(255,255,255,.25);background:transparent;color:#f5f5f7;border-radius:999px;padding:9px 18px;font-size:14px;cursor:pointer}
 .btn:hover{border-color:#38b6d3;color:#38b6d3}
+.transport{display:flex;align-items:center;gap:14px}
+.tbtn{flex:none;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#f5f5f7;font-size:20px;cursor:pointer;transition:all .2s;display:grid;place-items:center}
+.tbtn:hover:not(:disabled){border-color:#38b6d3;color:#38b6d3;transform:scale(1.06)}
+.tbtn:disabled{opacity:.28;cursor:default}
+.scope-wrap{position:relative}
+.scope-panel{position:absolute;left:0;top:calc(100% + 10px);width:min(340px,86vw);background:rgba(28,28,30,.92);backdrop-filter:saturate(180%) blur(24px);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;z-index:30;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.scope-panel[hidden]{display:none}
+.scope-panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#a1a1a6;margin:2px 0 10px}
+.conts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cont{border:1px solid rgba(255,255,255,.2);background:transparent;color:#f5f5f7;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.cont.on{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.countries{max-height:240px;overflow:auto;display:grid;gap:2px;scrollbar-width:thin}
+.country{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:#f5f5f7;padding:8px 10px;border-radius:12px;font-size:14px;cursor:pointer}
+.country:hover{background:rgba(255,255,255,.08)}
+.country.on{background:rgba(56,182,211,.18)}
+.country .flag{font-size:18px}
+.country .ct{margin-left:auto;color:#a1a1a6;font-size:12px}
 main{max-width:1180px;margin:auto;padding:44px 22px 90px}
 .search{display:flex;gap:10px;flex-wrap:wrap}
 .search input,.search select{font:inherit;font-size:16px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -64,13 +81,24 @@ footer .in{max-width:1180px;margin:auto;padding:26px 22px;display:flex;gap:20px;
 <h1>O mundo,<br>no ar.</h1>
 <p class="sub">Dezenas de milhares de rádios ao vivo de mais de 200 países. Ao abrir, uma estação aleatória do planeta já está sintonizada aqui dentro.</p>
 <div class="player">
+<div class="transport">
+<button class="tbtn" id="prev" aria-label="Voltar à rádio anterior" disabled>⏮</button>
 <button id="bigplay" aria-label="Ouvir a rádio sorteada">▶</button>
+<button class="tbtn" id="next" aria-label="Passar para a próxima rádio aleatória">⏭</button>
+</div>
 <div>
 <p class="live"><i></i><span id="live-label">Sorteando uma estação…</span></p>
 <p class="st-name" id="st-name">—</p>
 <p class="st-meta" id="st-meta"></p>
 <div class="actions">
-<button class="btn" id="shuffle">↻ Outra aleatória</button>
+<div class="scope-wrap">
+<button class="btn" id="scope-btn" aria-haspopup="true" aria-expanded="false">🌍 Aleatório ▾</button>
+<div class="scope-panel" id="scope-panel" hidden>
+<h3>Sintonizar por</h3>
+<div class="conts" id="conts"></div>
+<div class="countries" id="countries"></div>
+</div>
+</div>
 <button class="btn" id="fav-now">☆ Favoritar</button>
 </div>
 </div>
@@ -121,11 +149,16 @@ async function api(path){
 const $=id=>document.getElementById(id);
 const audio=$("audio");
 let current=null,playing=false;
+let history=[],hIndex=-1;
+let scope={type:'world',label:'🌍 Aleatório'};
+let countriesData=[];
 const store=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||"[]"):localStorage.setItem(k,JSON.stringify(v));
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function meta(s){return [s.state,s.country,s.language,(s.tags||"").split(",").slice(0,3).join(" · "),s.bitrate?s.bitrate+" kbps":""].filter(Boolean).join(" · ");}
-function setStation(s,autoplay){
+function setStation(s,autoplay,push=true){
   current=s;
+  if(push){history=history.slice(0,hIndex+1);if(!history.length||history[history.length-1].stationuuid!==s.stationuuid)history.push(s);hIndex=history.length-1;}
+  updateTransport();
   $("st-name").textContent=s.name.trim();
   $("st-meta").textContent=meta(s);
   $("live-label").textContent="Estação sorteada para você";
@@ -139,6 +172,9 @@ async function play(){
 }
 function pause(){audio.pause();playing=false;$("bigplay").textContent="▶";$("live-label").textContent="Pausado";}
 $("bigplay").onclick=()=>{if(!current)return shuffle(true);playing?pause():play();};
+function updateTransport(){$("prev").disabled=hIndex<=0;}
+$("prev").onclick=()=>{if(hIndex>0){hIndex--;setStation(history[hIndex],true,false);}};
+$("next").onclick=()=>{if(hIndex<history.length-1){hIndex++;setStation(history[hIndex],true,false);}else shuffle(true);};
 audio.addEventListener("playing",()=>{playing=true;$("bigplay").textContent="❚❚";$("live-label").textContent="Ao vivo, agora";pushRecent(current);});
 audio.addEventListener("error",()=>{if(current){$("live-label").textContent="Stream indisponível — sorteando outra…";setTimeout(()=>shuffle(playing),900);}});
 const ALEX_TRACKS=["Óbvio","É Tudo Tão Frágil","Tell Me The Truth","Domingo","Pensei Tão Alto","Beba a vida","We are all","Sala Número 309","Lies on the Wire","Normal, Não","Homem Chernobyl","Caí Tão Fundo","Perfeição Óssea","Reguei Pedras"];
@@ -154,7 +190,7 @@ function alexStation(){
   return {stationuuid:"alex-"+title,name:"Estação Secreta Sinth — "+title,country:"Nepomuceno · Brasil",state:"",language:"português",tags:"easter egg · do Alex",bitrate:0,url_resolved:key?alexFiles[key]:"",alex:true};
 }
 async function shuffle(autoplay){
-  if(Math.random()<1/12){ // easter egg: ~1 em 12 sorteios é uma faixa do Alex
+  if(scope.type==='world'&&Math.random()<1/12){ // easter egg: ~1 em 12 sorteios é uma faixa do Alex
     const s=alexStation();setStation(s,false);
     $("live-label").textContent="Você achou a estação secreta";
     if(s.url_resolved){if(autoplay)play();}
@@ -163,12 +199,16 @@ async function shuffle(autoplay){
   }
   $("live-label").textContent="Sorteando uma estação…";
   try{
-    const list=await api("/stations/search?order=random&limit=12&hidebroken=true&has_geo_info=true");
+    let path="/stations/search?order=random&limit=12&hidebroken=true";
+    if(scope.type==='country')path+="&countrycode="+scope.code;
+    else if(scope.type==='continent'){const pool=countriesData.filter(c=>CONTINENTS[scope.code].includes(c.iso_3166_1));const pick=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;if(pick)path+="&countrycode="+pick.iso_3166_1;}
+    else path+="&has_geo_info=true";
+    const list=await api(path);
     const s=list.find(x=>(x.url_resolved||"").startsWith("https://"))||list[0];
     if(s)setStation(s,autoplay);
   }catch(e){$("live-label").textContent="Catálogo indisponível agora";}
 }
-$("shuffle").onclick=()=>shuffle(true);
+
 function isFav(s){return store("sinth-radio-favs").some(f=>f.stationuuid===s.stationuuid);}
 function updateFavBtn(){if(current)$("fav-now").textContent=isFav(current)?"★ Favoritada":"☆ Favoritar";}
 function toggleFav(s){
@@ -204,6 +244,34 @@ async function load(path,title){
   $("list-title").textContent=title;$("grid").innerHTML='<p class="note">Sintonizando o catálogo…</p>';
   try{render(await api(path));}catch(e){$("grid").innerHTML='<p class="note">Catálogo indisponível agora. Tente de novo em instantes.</p>';}
 }
+
+const CONTINENTS={
+"América do Sul":"AR BO BR CL CO EC FK GF GY PE PY SR UY VE".split(" "),
+"América do Norte":"AG AI AW BB BL BM BQ BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PM PR SX TC TT US VC VG VI".split(" "),
+"Europa":"AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK".split(" "),
+"África":"AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW".split(" "),
+"Ásia":"AE AF AM AZ BD BH BN BT CC CN CX GE HK ID IL IN IO IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE".split(" "),
+"Oceania":"AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS".split(" ")};
+const flag=code=>code?String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0))):"🌍";
+function setScope(sc){scope=sc;$("scope-btn").textContent=sc.label+" ▾";$("scope-panel").hidden=true;$("scope-btn").setAttribute("aria-expanded","false");renderScope();shuffle(true);}
+function renderScope(){
+  const conts=$("conts");conts.innerHTML="";
+  const mk=(label,sc)=>{const b=document.createElement("button");b.className="cont"+(scope.label===sc.label?" on":"");b.textContent=label;b.onclick=()=>setScope(sc);conts.appendChild(b);};
+  mk("🌍 Aleatório",{type:"world",label:"🌍 Aleatório"});
+  Object.keys(CONTINENTS).forEach(name=>mk(name,{type:"continent",code:name,label:name}));
+  const box=$("countries");box.innerHTML="";
+  const pool=scope.type==="continent"?countriesData.filter(c=>CONTINENTS[scope.code].includes(c.iso_3166_1)):countriesData;
+  pool.slice(0,240).forEach(c=>{
+    const b=document.createElement("button");b.className="country"+(scope.type==="country"&&scope.code===c.iso_3166_1?" on":"");
+    b.innerHTML=`<span class="flag">${flag(c.iso_3166_1)}</span><span>${esc(c.name)}</span><span class="ct">${c.stationcount.toLocaleString("pt-BR")}</span>`;
+    b.onclick=()=>setScope({type:"country",code:c.iso_3166_1,label:flag(c.iso_3166_1)+" "+c.name});
+    box.appendChild(b);
+  });
+  if(!pool.length)box.innerHTML='<p class="note">Carregando países…</p>';
+}
+$("scope-btn").onclick=e=>{e.stopPropagation();const p=$("scope-panel");p.hidden=!p.hidden;$("scope-btn").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)renderScope();};
+document.addEventListener("click",e=>{if(!e.target.closest(".scope-wrap"))$("scope-panel").hidden=true;});
+
 const GENRES=[["Populares","/stations/topclick/48?hidebroken=true"],["Brasil","/stations/bycountrycodeexact/BR?order=clickcount&reverse=true&limit=48&hidebroken=true"],["Jazz","jazz"],["Rock","rock"],["Pop","pop"],["Clássica","classical"],["Notícias","news"],["MPB","mpb"],["Sertanejo","sertanejo"],["Eletrônica","electronic"],["Chill","chill"],["Anos 80","80s"]];
 const chips=$("chips");
 GENRES.forEach(([label,val],i)=>{
@@ -228,7 +296,7 @@ $("country").onchange=search;$("lang").onchange=search;
   renderSaved();
   try{
     const [countries,languages,stats]=await Promise.all([api("/countries?order=stationcount&reverse=true&hidebroken=true"),api("/languages?order=stationcount&reverse=true&hidebroken=true"),api("/stats")]);
-    countries.filter(c=>c.iso_3166_1).forEach(c=>{const o=document.createElement("option");o.value=c.iso_3166_1;o.textContent=`${c.name} (${c.stationcount.toLocaleString("pt-BR")})`;$("country").appendChild(o);});
+    countriesData=countries.filter(c=>c.iso_3166_1);renderScope();countriesData.forEach(c=>{const o=document.createElement("option");o.value=c.iso_3166_1;o.textContent=`${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString("pt-BR")})`;$("country").appendChild(o);});
     languages.slice(0,120).forEach(l=>{const o=document.createElement("option");o.value=l.name;o.textContent=`${l.name} (${l.stationcount.toLocaleString("pt-BR")})`;$("lang").appendChild(o);});
     $("list-note").textContent=`Catálogo público radio-browser.info: ${stats.stations.toLocaleString("pt-BR")} estações em ${stats.countries} países — streams das próprias emissoras, tocando dentro da página.`;
   }catch(e){}
