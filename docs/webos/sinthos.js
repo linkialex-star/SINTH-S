@@ -224,7 +224,7 @@
   }
 
   /* ---------- kernel Linux real (Sinth OS) ---------- */
-  var emulator = null, term = null, fit = null, booted = false, booting = false, bootFailed = false;
+  var emulator = null, term = null, fit = null, booted = false, booting = false, bootFailed = false, bootWatchdogTimer = null;
   var bootEl, bootMsg, bootBar, bootRetryBtn, statusEl, termEl;
   var linuxScreen = document.createElement("div");
   linuxScreen.className = "sinth-linux-screen";
@@ -787,6 +787,18 @@
       });
       if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
       if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
+      clearTimeout(bootWatchdogTimer);
+      bootWatchdogTimer = setTimeout(function () {
+        if (booted) return;
+        booting = false; bootFailed = true;
+        if (bootRetryBtn) bootRetryBtn.hidden = false;
+        splashConsoleWrite("ERRO: kernel não confirmou o boot após 240 segundos.");
+        progress(0, "O kernel não concluiu a inicialização em 4 minutos. Confira o registro e tente novamente.");
+        setStatus("Boot não confirmado — use Tentar novamente");
+        hideSplash(true);
+        try { if (emulator && typeof emulator.stop === "function") emulator.stop(); } catch (e) {}
+        emulator = null;
+      }, 240000);
       var buf = "";
       emulator.add_listener("serial0-output-byte", function (b) {
         var ch = String.fromCharCode(b);
@@ -802,6 +814,7 @@
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
+            clearTimeout(bootWatchdogTimer); bootWatchdogTimer = null;
             progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
             setTimeout(function () {
