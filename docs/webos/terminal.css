@@ -246,3 +246,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mem-card.done{opacity:.45}
 .store-app input,.store-app select{padding:8px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(220,242,255,.3)}
 .store-app select option{color:#111}
+.vnc-screen{flex:1;min-height:0;background:#050b16;display:grid;place-items:center;overflow:hidden}
+.vnc-screen canvas{max-width:100%;max-height:100%}
+.vnc-hint{max-width:520px;padding:24px;color:#b9d2e8;line-height:1.6;text-align:center}
+.res-row{display:grid;grid-template-columns:170px 1fr auto;gap:12px;align-items:center;margin:10px 0;font-size:13.5px}
+.res-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.res-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4d9fd8,#a8dcff);transition:width .5s ease}
+@media (max-width:640px){.res-row{grid-template-columns:110px 1fr}.res-row b{grid-column:1/-1}}

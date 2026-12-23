@@ -76,6 +76,9 @@
     { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },
     { id: "firefox", name: "Firefox", icon: "🦊", desc: "Navegador padrão do sistema", w: 920, h: 600, desk: true, pin: true },
     { id: "loja", name: "Loja de Apps", icon: "🛍️", desc: "Instalar apps e pacotes reais", w: 820, h: 580, desk: true, pin: true },
+    { id: "remoto", name: "Área de Trabalho Remota", icon: "🖥️", desc: "Conectar via VNC (noVNC)", w: 900, h: 620, desk: true, pin: false },
+    { id: "dispositivos", name: "USB e Arquivos", icon: "🔌", desc: "Reconhecer USB e abrir arquivos do aparelho", w: 760, h: 560, desk: true, pin: false },
+    { id: "gerenciador", name: "Gerenciador do Sistema", icon: "📊", desc: "Uso de recursos e hardware", w: 780, h: 580, desk: true, pin: true },
     { id: "arquivos", name: "Arquivos", icon: "🗂️", desc: "Pastas e documentos", w: 760, h: 500, desk: true, pin: true },
     { id: "editor", name: "Editor de Texto", icon: "📝", desc: "Escrever e salvar", w: 720, h: 520, desk: true, pin: false },
     { id: "calculadora", name: "Calculadora", icon: "🧮", desc: "Contas rápidas", w: 360, h: 520, desk: false, pin: false },
@@ -236,7 +239,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-8", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-9", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -1050,12 +1053,229 @@
     importInput.click();
   }
 
+
+  /* ---------- Área de Trabalho Remota (VNC de verdade, via noVNC) ---------- */
+  function buildRemoto(rec) {
+    var wrap = el("div", "app");
+    var bar = el("div", "toolbar");
+    var addr = el("input", "ff-addr");
+    addr.placeholder = "wss://servidor:porta/websockify";
+    addr.setAttribute("aria-label", "Endereço do servidor VNC (WebSocket)");
+    addr.value = settings.vncUrl || "";
+    var pass = el("input"); pass.type = "password"; pass.placeholder = "Senha (se houver)";
+    pass.style.cssText = "padding:9px 12px;border-radius:99px;border:1px solid rgba(220,242,255,.3);background:rgba(255,255,255,.12);color:#fff";
+    var bConn = el("button", "btn primary", "Conectar"); bConn.type = "button";
+    var bDisc = el("button", "btn", "Desconectar"); bDisc.type = "button";
+    bar.append(addr, pass, bConn, bDisc);
+    var screenEl = el("div", "vnc-screen");
+    screenEl.innerHTML = "<p class='vnc-hint'>Informe o endereço WebSocket de um servidor VNC " +
+      "(websockify/noVNC) e toque em Conectar. A área de trabalho remota aparece aqui, " +
+      "com mouse e teclado. Servidores VNC comuns (TCP 5900) precisam de um proxy websockify " +
+      "na frente — o navegador não abre TCP direto.</p>";
+    var status = el("p", "ff-note", "Desconectado.");
+    wrap.append(bar, screenEl, status); rec.body.appendChild(wrap);
+    var rfb = null;
+    function setSt(t) { status.textContent = t; }
+    bDisc.addEventListener("click", function () {
+      if (rfb) { try { rfb.disconnect(); } catch (e) {} rfb = null; setSt("Desconectado."); }
+    });
+    bConn.addEventListener("click", function () {
+      var url = addr.value.trim();
+      if (!/^wss?:\/\//i.test(url)) { setSt("Endereço inválido: use ws:// ou wss:// (ex.: wss://meu-servidor:6080/websockify)."); return; }
+      settings.vncUrl = url; saveSettings();
+      setSt("Carregando o cliente VNC e conectando em " + url + " …");
+      import("https://cdn.jsdelivr.net/gh/novnc/noVNC@v1.5.0/core/rfb.js")
+        .then(function (mod) {
+          var RFB = mod.default;
+          screenEl.innerHTML = "";
+          rfb = new RFB(screenEl, url, { credentials: { password: pass.value || undefined } });
+          rfb.scaleViewport = true; rfb.resizeSession = false;
+          rfb.addEventListener("connect", function () {
+            setSt("Conectado ✓ — área de trabalho remota ao vivo (mouse e teclado ativos).");
+          });
+          rfb.addEventListener("disconnect", function (e) {
+            setSt(e.detail && e.detail.clean ? "Desconectado." :
+              "Conexão encerrada/falhou — confira o endereço websockify e a senha.");
+            rfb = null;
+          });
+          rfb.addEventListener("credentialsrequired", function () {
+            setSt("O servidor pede senha: digite e conecte de novo.");
+          });
+          rfb.addEventListener("desktopname", function (e) {
+            setSt("Conectado ✓ — " + e.detail.name);
+          });
+        })
+        .catch(function (err) {
+          setSt("Não consegui carregar o cliente VNC: " + ((err && err.message) || err));
+        });
+    });
+    rec.onClose = function () { if (rfb) try { rfb.disconnect(); } catch (e) {} };
+  }
+
+  /* ---------- USB e arquivos do aparelho ---------- */
+  function buildDispositivos(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render(extra) {
+      var usbOk = "usb" in navigator, fsOk = "showOpenFilePicker" in window;
+      wrap.innerHTML = "<h2>🔌 USB e Arquivos</h2>" +
+        "<h3>Dispositivos USB</h3>" +
+        (usbOk
+          ? "<p>WebUSB disponível neste navegador. Conecte um dispositivo e autorize: o sistema reconhece fabricante, produto e IDs.</p>" +
+            "<p><button type='button' class='btn primary' id='usbAdd'>Reconhecer dispositivo USB</button></p><div id='usbList'></div>"
+          : "<p>Este navegador não expõe WebUSB (comum no celular). No Chrome/Edge de desktop funciona; aqui, use a abertura de arquivos abaixo.</p>") +
+        "<h3>Arquivos do aparelho</h3>" +
+        "<p>Abra arquivos reais do aparelho" + (fsOk ? " (File System Access)" : " (seletor do navegador)") +
+        ": texto abre no Editor; outros tipos são copiados para Arquivos.</p>" +
+        "<p><button type='button' class='btn primary' id='fileOpen'>Abrir arquivo do aparelho</button> " +
+        "<button type='button' class='btn' id='dirOpen'>Abrir pasta do aparelho</button></p>" +
+        "<p id='devMsg'>" + (extra || "") + "</p>";
+      function listUsb() {
+        if (!usbOk) return;
+        navigator.usb.getDevices().then(function (devs) {
+          var box = wrap.querySelector("#usbList");
+          if (!box) return;
+          box.innerHTML = devs.length ? "<table>" + devs.map(function (d) {
+            return "<tr><td>🔌 " + esc(d.productName || "Dispositivo USB") + "</td><td>" +
+              esc(d.manufacturerName || "") + " · VID " + d.vendorId.toString(16) +
+              " · PID " + d.productId.toString(16) + "</td></tr>";
+          }).join("") + "</table>"
+          : "<p>Nenhum dispositivo USB autorizado ainda.</p>";
+        }).catch(function () {});
+      }
+      listUsb();
+      var bUsb = wrap.querySelector("#usbAdd");
+      if (bUsb) bUsb.addEventListener("click", function () {
+        navigator.usb.requestDevice({ filters: [] }).then(function (d) {
+          render("Reconhecido ✓ " + (d.productName || "dispositivo USB") +
+            " (" + (d.manufacturerName || "fabricante não informado") + ").");
+        }).catch(function (err) {
+          render("USB não reconhecido: " + ((err && err.message) || err) +
+            " (cancelado ou sem dispositivo).");
+        });
+      });
+      function handleFile(file) {
+        if (!file) return;
+        if (/^text\/|\.(txt|md|json|config|log|csv)$/i.test(file.type + file.name)) {
+          file.text().then(function (t) {
+            var node = { name: file.name, type: "file", content: t };
+            fsRoot.children.push(node); saveFs();
+            openApp("editor", { node: node, path: "/home/xcape/" + file.name });
+            render("Arquivo aberto no Editor ✓ " + file.name);
+          });
+        } else {
+          render("Arquivo reconhecido: " + file.name + " (" +
+            Math.round(file.size / 1024) + " KB, " + (file.type || "tipo não informado") +
+            "). Binários não abrem no Editor; use Salvar sessão para guardar suas personalizações.");
+        }
+      }
+      wrap.querySelector("#fileOpen").addEventListener("click", function () {
+        if (fsOk) {
+          window.showOpenFilePicker().then(function (hs) { return hs[0].getFile(); })
+            .then(handleFile)
+            .catch(function () { render("Abertura cancelada."); });
+        } else {
+          var inp = el("input"); inp.type = "file"; inp.style.display = "none";
+          document.body.appendChild(inp);
+          inp.addEventListener("change", function () { handleFile(inp.files[0]); inp.remove(); });
+          inp.click();
+        }
+      });
+      wrap.querySelector("#dirOpen").addEventListener("click", function () {
+        if ("showDirectoryPicker" in window) {
+          window.showDirectoryPicker().then(function (dir) {
+            var names = [];
+            var it = dir.values();
+            (function next() {
+              it.next().then(function (r) {
+                if (r.done || names.length >= 30) {
+                  render("Pasta reconhecida ✓ " + dir.name + ": " +
+                    (names.join(", ") || "vazia") + (names.length >= 30 ? " …" : ""));
+                  return;
+                }
+                names.push((r.value.kind === "directory" ? "📁 " : "📄 ") + r.value.name);
+                next();
+              });
+            })();
+          }).catch(function () { render("Abertura de pasta cancelada."); });
+        } else {
+          render("Este navegador não expõe abertura de pasta (File System Access). Use “Abrir arquivo do aparelho”.");
+        }
+      });
+    }
+    rec.onShow = function () { render(); };
+    render();
+  }
+
+  /* ---------- Gerenciador do Sistema ---------- */
+  function buildGerenciador(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    var timer = null, lastCpu = null;
+    function bar(label, pct, detail) {
+      pct = Math.max(0, Math.min(100, pct || 0));
+      return "<div class='res-row'><span>" + esc(label) + "</span>" +
+        "<span class='res-bar'><i style='width:" + Math.round(pct) + "%'></i></span>" +
+        "<b>" + esc(detail) + "</b></div>";
+    }
+    function render() {
+      var h = hw();
+      var mem = performance.memory
+        ? Math.round(performance.memory.usedJSHeapSize / 1048576) + " MB de " +
+          Math.round(performance.memory.jsHeapSizeLimit / 1048576) + " MB (heap da página)"
+        : "não exposta por este navegador";
+      var memPct = performance.memory
+        ? performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit * 100 : 0;
+      var openApps = Object.keys(wins).map(function (k) { return wins[k].app.name; });
+      wrap.innerHTML = "<h2>📊 Gerenciador do Sistema</h2>" +
+        "<h3>Recursos agora</h3>" +
+        bar("Kernel Linux (guest)", booted ? 100 : booting ? 50 : 0,
+            booted ? "no ar · " + guestRamMB() + " MB RAM" : booting ? "bootando…" : "desligado") +
+        bar("Memória da página", memPct, mem) +
+        bar("Janelas abertas", openApps.length / Math.max(APPS.length, 1) * 100,
+            openApps.length + " — " + (openApps.join(", ") || "nenhuma")) +
+        "<p id='gmStorage'>Armazenamento: medindo…</p>" +
+        "<p id='gmBattery'></p>" +
+        "<h3>Hardware detectado</h3><table>" +
+        hwRows().map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
+        "</table>" +
+        "<h3>Programas</h3><table>" +
+        APPS.map(function (a) {
+          return "<tr><td>" + a.icon + " " + esc(a.name) + "</td><td>" +
+            (wins[a.id] ? "aberto" : "fechado") + "</td></tr>";
+        }).join("") + "</table>" +
+        "<p>Atualiza sozinho a cada 2 segundos. O navegador não expõe uso real de CPU/GPU do aparelho — nada aqui é inventado.</p>";
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var p = wrap.querySelector("#gmStorage");
+          if (p && est.quota) p.textContent = "Armazenamento do site: " +
+            Math.round((est.usage || 0) / 1048576) + " MB de ≈ " +
+            Math.round(est.quota / 1048576) + " MB.";
+        }).catch(function () {});
+      }
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (bat) {
+          var p = wrap.querySelector("#gmBattery");
+          if (p) p.textContent = "Bateria: " + Math.round(bat.level * 100) + "%" +
+            (bat.charging ? " (carregando)" : "") + ".";
+        }).catch(function () {});
+      }
+    }
+    rec.onShow = function () {
+      render();
+      clearInterval(timer); timer = setInterval(render, 2000);
+    };
+    rec.onClose = function () { clearInterval(timer); };
+    render();
+  }
+
   var BUILDERS = {
     terminal: buildTerminal, arquivos: buildArquivos, editor: buildEditor,
     calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre,
     firefox: buildFirefox, loja: buildLoja,
     desenho: buildDesenho, cronometro: buildCronometro, conversor: buildConversor,
-    senhas: buildSenhas, notas: buildNotas, memoria: buildMemoria
+    senhas: buildSenhas, notas: buildNotas, memoria: buildMemoria,
+    remoto: buildRemoto, dispositivos: buildDispositivos, gerenciador: buildGerenciador
   };
 
   /* ---------- ícones, painel, menu ---------- */

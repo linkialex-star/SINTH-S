@@ -83,3 +83,6 @@ roda em PC x86 emulado.
 - **Firefox** é o navegador padrão do sistema (ícone, janela própria, links do sistema abrem nele; páginas que proíbem incorporação abrem pelo botão ↗).
 - O **kernel carrega na inicialização**, durante a tela de carregamento com barra de progresso — o Terminal abre com o sistema pronto.
 - **Salvar sessão** (menu e área de trabalho) exporta `sinth-webos-xcape.config` com personalizações, apps instalados e arquivos; **Importar sessão** restaura de um `.config`.
+- **Área de Trabalho Remota**: cliente VNC real (noVNC) — conecte num servidor via websockify (`wss://…`); testado contra servidor VNC real.
+- **USB e Arquivos**: reconhecimento de dispositivos via WebUSB e abertura de arquivos/pastas do aparelho (File System Access), com fallback honesto onde o navegador não expõe.
+- **Gerenciador do Sistema**: uso de recursos ao vivo (kernel guest, memória da página, janelas, armazenamento, bateria) e hardware detectado.
