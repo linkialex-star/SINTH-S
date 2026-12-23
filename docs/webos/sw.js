@@ -4,7 +4,7 @@
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
      via relay de rede HTTP/CORS do navegador.
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-v18";
+var CACHE = "sinthos-debian-v19";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
@@ -54,6 +54,12 @@ self.addEventListener("fetch", function (e) {
         });
       })
     );
+    return;
+  }
+
+  /* O manifesto nunca pode ser cache-first: isso mantinha a assinatura Alpine antiga mesmo depois do Debian novo. */
+  if (url.pathname.endsWith("/payload/manifest.json")) {
+    e.respondWith(fetch(e.request, { cache: "no-store" }));
     return;
   }
 
