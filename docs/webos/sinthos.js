@@ -301,92 +301,301 @@
     splashProgress(2, msg || "Carregando o sistema…");
   }
 
-  /* explosão interestelar da abertura: nebulosa, ondas e partículas em
-     profundidade desenhadas em canvas atrás do logo sendo escrito */
-  var splashAnim = null;
+  /* ============================================================
+     Abertura 3D do Sinth WebOS — "a matéria se formando"
+     Uma singularidade explode em WebGL real: milhares de partículas
+     orbitam em profundidade e cristalizam nas letras SINTH / WEB OS,
+     com anéis orbitais atravessando a cena (frente e trás das letras),
+     nebulosa volumétrica em shader e câmera com dolly lento.
+     Sem CDN: WebGL puro, roda liso no celular e degrada com elegância
+     para uma arte 2D se o WebGL não estiver disponível.
+     ============================================================ */
+  var splashAnim = null, splashShownAt = 0, splashHideTimer = null;
   function startSplashCanvas() {
     var cv = $("splashCanvas");
-    if (!cv || !cv.getContext) return;
+    if (!cv) return;
     if (splashAnim) cancelAnimationFrame(splashAnim);
-    var ctx = cv.getContext("2d");
+    splashShownAt = performance.now();
     var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    var W = cv.width = Math.round(innerWidth * dpr);
-    var H = cv.height = Math.round(innerHeight * dpr);
-    var cx = W / 2, cy = H * 0.42;
-    var stars = [], parts = [], i;
-    for (i = 0; i < 420; i++) stars.push({ x: Math.random() * W, y: Math.random() * H,
-      r: (Math.random() * 1.3 + .3) * dpr, tw: Math.random() * 6.28, sp: .4 + Math.random() });
-    for (i = 0; i < 340; i++) {
-      var a = Math.random() * 6.283, v = Math.pow(Math.random(), 1.6);
-      parts.push({ a: a, v: .12 + v * 1.15, life: .55 + Math.random() * .9,
-        warm: Math.random() < .34, w: (Math.random() * 1.6 + .5) * dpr });
+    var gl = null;
+    try {
+      gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" })
+        || cv.getContext("experimental-webgl");
+    } catch (e) { gl = null; }
+    if (!gl) { splashFallback2D(cv); return; }
+    splash.classList.remove("splash-fallback");
+
+    function shader(type, src) {
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
     }
-    var nebs = [
-      { x: .68, y: .30, r: .52, c: "23,112,138", a: .34 },
-      { x: .30, y: .66, r: .46, c: "10,70,84", a: .40 },
-      { x: .52, y: .44, r: .34, c: "143,216,242", a: .16 },
-      { x: .58, y: .52, r: .22, c: "232,201,160", a: .10 }
-    ];
+    function program(vs, fs) {
+      var p = gl.createProgram();
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+
+    var bgProg, ptProg;
+    try {
+      bgProg = program(
+        "attribute vec2 aPos; varying vec2 vUv;" +
+        "void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }",
+        "precision highp float; varying vec2 vUv;" +
+        "uniform float uTime; uniform vec2 uRes;" +
+        "float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }" +
+        "float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);" +
+        " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }" +
+        "float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.03+vec2(17.3,9.1); a*=0.52; } return v; }" +
+        "void main(){" +
+        " vec2 uv=vUv; vec2 c=uv-vec2(0.5,0.54); c.x*=uRes.x/uRes.y;" +
+        " float t=uTime;" +
+        " float drift=t*0.016;" +
+        " float n1=fbm(uv*vec2(3.2,2.1)+vec2(drift,-drift*0.6));" +
+        " float n2=fbm(uv*vec2(6.5,4.2)-vec2(drift*1.7,0.0)+4.7);" +
+        " float neb=smoothstep(0.32,0.95,n1*0.72+n2*0.48);" +
+        " vec3 col=vec3(0.0);" +
+        " col+=vec3(0.008,0.045,0.058)*neb*1.25;" +            /* petróleo profundo */
+        " col+=vec3(0.018,0.115,0.155)*pow(neb,2.6)*1.2;" +      /* teal da nebulosa */
+        " col+=vec3(0.05,0.19,0.25)*pow(smoothstep(0.55,1.0,n2),3.0)*0.5;" +
+        " float d=length(c);" +
+        " float core=exp(-d*d*7.5);" +
+        " float breathe=0.82+0.18*sin(t*0.8);" +
+        " col+=vec3(0.10,0.28,0.36)*core*0.30*breathe*smoothstep(0.2,1.6,t);" + /* núcleo atrás das letras */
+        " col+=vec3(0.55,0.80,0.90)*exp(-d*d*46.0)*0.30*breathe*smoothstep(0.4,2.0,t);" +
+        " float flash=exp(-t*2.6);" +
+        " col+=vec3(0.85,0.95,1.0)*exp(-d*d*3.2)*flash*0.75;" +  /* clarão da singularidade */
+        " col+=vec3(0.9,0.97,1.0)*exp(-abs(c.y)*90.0)*exp(-abs(c.x)*2.4)*flash*0.8;" + /* risca de lente */
+        " float ringR=mix(0.02,1.45,pow(clamp(t/2.4,0.0,1.0),0.62));" +
+        " float shock=exp(-abs(d-ringR)*26.0)*(1.0-clamp(t/2.4,0.0,1.0));" +
+        " col+=vec3(0.45,0.72,0.85)*shock*0.5;" +               /* onda de choque */
+        " float vig=smoothstep(1.25,0.35,d);" +
+        " col*=mix(0.25,1.0,vig);" +
+        " col+=(hash(uv*uRes+fract(t)*7.0)-0.5)*0.012;" +       /* grão de filme */
+        " gl_FragColor=vec4(col,1.0); }"
+      );
+      ptProg = program(
+        "attribute vec3 aStart; attribute vec3 aTarget; attribute vec4 aMisc;" +
+        "uniform float uTime; uniform float uAspect; uniform float uFit; uniform float uDpr;" +
+        "varying vec3 vColor; varying float vAlpha;" +
+        "vec3 rotY(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }" +
+        "vec3 rotX(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); }" +
+        "float easeIO(float x){ return x<0.5?4.0*x*x*x:1.0-pow(-2.0*x+2.0,3.0)/2.0; }" +
+        "float easeOut(float x){ return 1.0-pow(1.0-x,3.0); }" +
+        "void main(){" +
+        " float t=uTime; float kind=aMisc.z; float cm=aMisc.w;" +
+        " vec3 pos=aTarget; float alpha=1.0; float bright=1.0;" +
+        " if(kind<0.5){" + /* letras: explodem do núcleo e cristalizam */
+        "   float p=clamp((t-0.5-aMisc.x)/1.85,0.0,1.0);" +
+        "   float boom=easeOut(clamp(t/0.95,0.0,1.0));" +
+        "   vec3 exploded=rotY(aStart*(0.06+0.94*boom), (1.0-p)*(1.4+cm*1.6));" +
+        "   vec3 home=aTarget+vec3(0.0,sin(t*0.9+aMisc.x*9.0)*0.016,sin(t*0.6+aTarget.x*0.8)*0.05);" +
+        "   pos=mix(exploded,home,easeIO(p));" +
+        "   alpha=smoothstep(0.0,0.22,t)*(0.22+0.30*p);" +
+        "   float sweep=pow(0.5+0.5*sin(t*0.65-aTarget.x*0.55),4.0);" +
+        "   bright=0.52+0.38*sweep*p+1.0*exp(-abs(p-1.0)*7.0)*step(0.001,p);" +
+        " } else if(kind<1.5){" + /* estrelas distantes */
+        "   alpha=(0.25+0.75*pow(0.5+0.5*sin(t*(0.6+cm*1.8)+aMisc.x*40.0),2.0))*smoothstep(0.1,1.4,t);" +
+        "   bright=0.8;" +
+        " } else if(kind<2.5){" + /* anéis orbitais em volta do nome */
+        "   pos=rotY(aTarget,t*(0.10+cm*0.05));" +
+        "   pos=rotX(pos,0.34); pos.y+=0.28;" +
+        "   alpha=smoothstep(1.0,2.6,t)*(0.16+0.40*smoothstep(-6.0,6.0,pos.z));" +
+        "   bright=0.55+0.4*smoothstep(-6.0,6.0,pos.z);" +
+        " } else {" + /* poeira orbital */
+        "   pos=rotY(aTarget,t*(0.03+cm*0.05));" +
+        "   pos.y+=sin(t*0.4+aMisc.x*20.0)*0.08;" +
+        "   alpha=0.28*smoothstep(0.3,1.8,t);" +
+        " }" +
+        " pos=rotY(pos,sin(t*0.13)*0.17);" +
+        " pos=rotX(pos,sin(t*0.09)*0.045);" +
+        " pos*=uFit;" +
+        " float dolly=mix(17.5,12.4,easeOut(clamp(t/3.4,0.0,1.0)))+sin(t*0.22)*0.18;" +
+        " vec3 view=pos-vec3(0.0,0.1,dolly);" +
+        " float f=2.35;" +
+        " gl_Position=vec4(view.x*f/uAspect,view.y*f,0.0,-view.z);" +
+        " gl_PointSize=clamp(aMisc.y*uDpr*(34.0/-view.z),1.0,20.0*uDpr);" +
+        " vec3 cWhite=vec3(0.96,0.99,1.0), cIce=vec3(0.56,0.85,0.95), cTeal=vec3(0.10,0.55,0.66), cAmber=vec3(1.0,0.78,0.48);" +
+        " vec3 col=mix(cWhite,cIce,smoothstep(0.15,0.62,cm));" +
+        " col=mix(col,cTeal,smoothstep(0.62,0.93,cm));" +
+        " col=mix(col,cAmber,step(0.965,cm));" +
+        " vColor=col*bright; vAlpha=alpha;" +
+        "}",
+        "precision highp float; varying vec3 vColor; varying float vAlpha;" +
+        "void main(){" +
+        " vec2 q=gl_PointCoord-0.5; float d=length(q)*2.0;" +
+        " float a=smoothstep(1.0,0.08,d)*vAlpha;" +
+        " float core=smoothstep(0.55,0.0,d);" +
+        " gl_FragColor=vec4(vColor*(0.72+0.75*core),a);" +
+        "}"
+      );
+    } catch (e) { splashFallback2D(cv); return; }
+
+    /* ---- amostragem das letras: o nome nasce da matéria ---- */
+    function sampleLetters() {
+      var c = document.createElement("canvas"); c.width = 1600; c.height = 540;
+      var x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.textBaseline = "alphabetic";
+      function drawSpaced(text, font, cx, baseline, spacing) {
+        x.font = font;
+        var widths = [], total = 0, i, w;
+        for (i = 0; i < text.length; i++) { w = x.measureText(text[i]).width; widths.push(w); total += w + spacing; }
+        total -= spacing;
+        var px = cx - total / 2;
+        for (i = 0; i < text.length; i++) { x.fillText(text[i], px, baseline); px += widths[i] + spacing; }
+      }
+      drawSpaced("SINTH", "600 288px system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif", 800, 308, 34);
+      drawSpaced("WEB OS", "300 96px system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif", 800, 468, 44);
+      var data = x.getImageData(0, 0, 1600, 540).data, pts = [];
+      for (var py = 0; py < 540; py += 3)
+        for (var px2 = 0; px2 < 1600; px2 += 3)
+          if (data[(py * 1600 + px2) * 4 + 3] > 120) pts.push([px2, py]);
+      return pts;
+    }
+
+    var mobile = Math.min(innerWidth, innerHeight) < 700 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    var N_LETTER = mobile ? 9500 : 16000, N_STAR = mobile ? 900 : 1500,
+        N_RING = mobile ? 1100 : 1900, N_DUST = mobile ? 500 : 900;
+    var total = N_LETTER + N_STAR + N_RING + N_DUST;
+    var starts = new Float32Array(total * 3), targets = new Float32Array(total * 3), misc = new Float32Array(total * 4);
+    var idx = 0;
+    function push(sx, sy, sz, tx, ty, tz, delay, size, kind, cm) {
+      starts.set([sx, sy, sz], idx * 3); targets.set([tx, ty, tz], idx * 3);
+      misc.set([delay, size, kind, cm], idx * 4); idx++;
+    }
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function gauss() { return (Math.random() + Math.random() + Math.random()) / 1.5 - 1; }
+
+    var i, a, r;
+    /* estrelas */
+    for (i = 0; i < N_STAR; i++)
+      push(0, 0, 0, rnd(-26, 26), rnd(-14, 14), rnd(-20, -7), Math.random(), rnd(1.4, 3.4), 1, Math.random());
+    /* poeira orbital */
+    for (i = 0; i < N_DUST; i++) {
+      a = rnd(0, 6.283); r = rnd(2.6, 8.6);
+      push(0, 0, 0, Math.cos(a) * r, gauss() * 1.15 + 0.28, Math.sin(a) * r * 0.72,
+        Math.random(), rnd(1.5, 3.2), 3, Math.random());
+    }
+    /* anéis orbitais (dois, em profundidades distintas) */
+    for (i = 0; i < N_RING; i++) {
+      var ringR = (i % 3 === 0) ? 6.85 : 5.95;
+      a = rnd(0, 6.283); r = ringR + gauss() * 0.09;
+      push(0, 0, 0, Math.cos(a) * r, gauss() * 0.035, Math.sin(a) * r,
+        Math.random(), rnd(1.4, 2.7), 2, Math.random());
+    }
+    /* letras */
+    var pts = sampleLetters();
+    for (i = 0; i < N_LETTER; i++) {
+      var p = pts[(Math.random() * pts.length) | 0];
+      var sub = p[1] > 345;
+      var tx = (p[0] / 1600 - 0.5) * 10.6 + gauss() * 0.028;
+      var ty = (0.5 - p[1] / 540) * 3.58 + 0.42 + gauss() * 0.028;
+      var tz = gauss() * (sub ? 0.05 : 0.13);
+      a = rnd(0, 6.283);
+      var el = gauss(), rr = rnd(4.2, 10.5);
+      var sx = Math.cos(a) * rr, sy = el * rr * 0.55 + 0.3, sz = Math.sin(a) * rr * 0.7;
+      var delay = (p[0] / 1600) * 0.85 + Math.random() * 0.3 + (sub ? 0.45 : 0);
+      push(sx, sy, sz, tx, ty, tz, delay, sub ? rnd(1.5, 2.5) : rnd(1.7, 3.1), 0, Math.pow(Math.random(),0.5));
+    }
+
+    function buffer(data) {
+      var b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return b;
+    }
+    var bgBuf = buffer(new Float32Array([-1, -1, 3, -1, -1, 3]));
+    var startBuf = buffer(starts), targetBuf = buffer(targets), miscBuf = buffer(misc);
+
+    var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.6 : 1.9);
+    function resize() {
+      cv.width = Math.round(innerWidth * dpr);
+      cv.height = Math.round(innerHeight * dpr);
+      gl.viewport(0, 0, cv.width, cv.height);
+    }
+    resize();
+    var onResize = function () { if (!splash.classList.contains("done")) resize(); };
+    window.addEventListener("resize", onResize);
+
+    var bgPos = gl.getAttribLocation(bgProg, "aPos");
+    var bgTime = gl.getUniformLocation(bgProg, "uTime"), bgRes = gl.getUniformLocation(bgProg, "uRes");
+    var ptStart = gl.getAttribLocation(ptProg, "aStart"), ptTarget = gl.getAttribLocation(ptProg, "aTarget"),
+        ptMisc = gl.getAttribLocation(ptProg, "aMisc");
+    var ptTime = gl.getUniformLocation(ptProg, "uTime"), ptAspect = gl.getUniformLocation(ptProg, "uAspect"),
+        ptFit = gl.getUniformLocation(ptProg, "uFit"), ptDpr = gl.getUniformLocation(ptProg, "uDpr");
+
     var t0 = performance.now();
     function frame(now) {
-      var t = (now - t0) / 1000;
-      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-      /* nebulosa expandindo devagar a partir da explosão */
-      var grow = Math.min(1, .25 + t * .38);
-      nebs.forEach(function (n, k) {
-        var drift = Math.sin(t * .12 + k * 1.7) * 14 * dpr;
-        var g = ctx.createRadialGradient(W * n.x + drift, H * n.y, 0, W * n.x + drift, H * n.y, W * n.r * grow);
-        g.addColorStop(0, "rgba(" + n.c + "," + (n.a * Math.min(1, t * 1.4)) + ")");
-        g.addColorStop(1, "rgba(" + n.c + ",0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      });
-      /* estrelas com cintilação */
-      stars.forEach(function (s) {
-        var o = .35 + .65 * Math.abs(Math.sin(t * s.sp + s.tw));
-        ctx.fillStyle = "rgba(230,246,253," + (o * Math.min(1, t * 2)) + ")";
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
-      });
-      /* clarão central */
-      if (t < 1.5) {
-        var fr = Math.max(W, H) * (.05 + t * .5);
-        var fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
-        var fa = Math.max(0, .95 - t * .72);
-        fg.addColorStop(0, "rgba(255,255,255," + fa + ")");
-        fg.addColorStop(.25, "rgba(205,238,251," + fa * .55 + ")");
-        fg.addColorStop(.6, "rgba(143,216,242," + fa * .18 + ")");
-        fg.addColorStop(1, "rgba(143,216,242,0)");
-        ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
-      }
-      /* ondas de choque */
-      [0, .38, .85].forEach(function (delay, k) {
-        var wt = t - delay;
-        if (wt <= 0 || wt > 2.6) return;
-        var rr = Math.pow(wt / 2.6, .62) * Math.max(W, H) * .72;
-        ctx.strokeStyle = "rgba(205,238,251," + (.5 * (1 - wt / 2.6)) + ")";
-        ctx.lineWidth = (2.2 - k * .5) * dpr;
-        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
-      });
-      /* partículas em profundidade com rastro */
-      ctx.lineCap = "round";
-      parts.forEach(function (p) {
-        var lt = t / p.life;
-        if (lt > 1) return;
-        var dist = Math.pow(lt, .72) * Math.max(W, H) * .58 * p.v;
-        var x = cx + Math.cos(p.a) * dist, y = cy + Math.sin(p.a) * dist * .82;
-        var tail = 26 * dpr * p.v * (1 - lt * .6);
-        var tx = x - Math.cos(p.a) * tail, ty = y - Math.sin(p.a) * tail * .82;
-        var o = Math.sin(Math.min(1, lt) * 3.1416);
-        ctx.strokeStyle = p.warm ? "rgba(255,214,160," + o * .9 + ")" : "rgba(190,232,250," + o * .9 + ")";
-        ctx.lineWidth = p.w;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-      });
-      if (!splash.classList.contains("done") && !reduced)
+      var t = reduced ? 7.5 : (now - t0) / 1000;
+      var aspect = cv.width / cv.height;
+      var fit = Math.max(0.52, Math.min(1, aspect / 1.45));
+      gl.disable(gl.BLEND);
+      gl.useProgram(bgProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+      gl.enableVertexAttribArray(bgPos);
+      gl.vertexAttribPointer(bgPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(bgTime, t);
+      gl.uniform2f(bgRes, cv.width, cv.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disableVertexAttribArray(bgPos);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.useProgram(ptProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, startBuf);
+      gl.enableVertexAttribArray(ptStart); gl.vertexAttribPointer(ptStart, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, targetBuf);
+      gl.enableVertexAttribArray(ptTarget); gl.vertexAttribPointer(ptTarget, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, miscBuf);
+      gl.enableVertexAttribArray(ptMisc); gl.vertexAttribPointer(ptMisc, 4, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(ptTime, t);
+      gl.uniform1f(ptAspect, aspect);
+      gl.uniform1f(ptFit, fit);
+      gl.uniform1f(ptDpr, dpr);
+      gl.drawArrays(gl.POINTS, 0, total);
+      gl.disableVertexAttribArray(ptStart);
+      gl.disableVertexAttribArray(ptTarget);
+      gl.disableVertexAttribArray(ptMisc);
+
+      if (!splash.classList.contains("done") && !reduced && !document.hidden)
+        splashAnim = requestAnimationFrame(frame);
+      else if (!splash.classList.contains("done") && !reduced)
         splashAnim = requestAnimationFrame(frame);
     }
-    if (reduced) frame(t0 + 2600); else splashAnim = requestAnimationFrame(frame);
+    splashAnim = requestAnimationFrame(frame);
   }
-  function hideSplash() { if (splash) splash.classList.add("done"); }
+
+  /* fallback elegante sem WebGL: espaço 2D + nome em luz */
+  function splashFallback2D(cv) {
+    splash.classList.add("splash-fallback");
+    var ctx = cv.getContext && cv.getContext("2d");
+    if (!ctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+    var g = ctx.createRadialGradient(W / 2, H * 0.44, 0, W / 2, H * 0.44, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "#0a3542"); g.addColorStop(0.45, "#04141b"); g.addColorStop(1, "#000");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < 520; i++) {
+      ctx.fillStyle = "rgba(220,242,252," + (0.25 + Math.random() * 0.75) + ")";
+      ctx.beginPath();
+      ctx.arc(Math.random() * W, Math.random() * H, (Math.random() * 1.3 + 0.3) * dpr, 0, 6.283);
+      ctx.fill();
+    }
+  }
+
+  function hideSplash(force) {
+    if (!splash) return;
+    var wait = force ? 0 : Math.max(0, 4400 - (performance.now() - splashShownAt));
+    clearTimeout(splashHideTimer);
+    splashHideTimer = setTimeout(function () {
+      splash.classList.add("done");
+      setTimeout(function () { if (splashAnim) cancelAnimationFrame(splashAnim); }, 700);
+    }, wait);
+  }
+
   function progress(pct, msg) {
     if (bootBar) bootBar.style.width = Math.round(pct) + "%";
     if (bootMsg && msg) bootMsg.textContent = msg;
@@ -394,7 +603,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-13", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-14", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -582,7 +791,7 @@
     }).catch(function (err) {
       booting = false;
       progress(0, "Falha ao baixar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — toque para fechar e reabra o Terminal.");
-      if (splash) splash.onclick = function () { hideSplash(); splash.onclick = null; };
+      if (splash) splash.onclick = function () { hideSplash(true); splash.onclick = null; };
       setTimeout(hideSplash, 3500);
       setStatus("Erro de download — reabra o Terminal");
     });

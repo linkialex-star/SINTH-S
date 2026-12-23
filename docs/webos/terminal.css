@@ -357,7 +357,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:640px){.brand{top:10px;left:10px}.session-switcher{top:47px;right:8px}.desk-icons{top:91px}}
 
 .win.focused .win-title{color:#17466b}
-/* menu Iniciar atual mantido (vidro escuro), como o Alex pediu */
+/* menu Iniciar atual mantido (vidro escuro), como pedido */
 .menu{bottom:62px}
 
 /* ===== identidade Sinth: azul petróleo, preto, azul claro, branco, cinza =====
@@ -597,3 +597,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .panel-tray{flex:0 0 auto}
 .menu-btn{flex:0 0 auto}
 @media (max-width:640px){.panel-pins .pin:nth-child(n+5){display:none}.tray-clock{font-size:11.5px}}
+
+/* ===== abertura 3D v14: arte WebGL em tela cheia, UI mínima ===== */
+.boot-splash{justify-content:flex-end;gap:10px;padding:0 24px max(34px,env(safe-area-inset-bottom))}
+.boot-splash .splash-stage{display:none}
+.boot-splash.splash-fallback{justify-content:center}
+.boot-splash.splash-fallback .splash-stage{display:flex}
+.splash-vignette{display:none}
+.splash-slogan{position:relative;z-index:2;margin:0 0 6px;font-size:11px;font-weight:300;
+ letter-spacing:.52em;text-indent:.52em;text-transform:uppercase;color:rgba(205,238,251,.0);
+ animation:sloganIn 1.8s ease-out 2.9s both}
+@keyframes sloganIn{from{opacity:0;color:rgba(205,238,251,0);transform:translateY(8px)}
+ to{opacity:1;color:rgba(205,238,251,.72);transform:none}}
+.splash-bar{width:min(300px,68vw);height:2px;background:rgba(255,255,255,.14)}
+.splash-bar>div{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.8);transition:width .4s ease}
+.splash-msg{font-size:12px;letter-spacing:.14em;color:rgba(244,248,250,.66)}
+.splash-pct{font-size:10.5px;color:rgba(205,238,251,.5)}
+.splash-svc{opacity:.75}
+@media (prefers-reduced-motion:reduce){.splash-slogan{animation:none;color:rgba(205,238,251,.72)}}
+.splash-slogan{white-space:nowrap}
+@media (max-width:640px){.splash-slogan{font-size:9.5px;letter-spacing:.34em;text-indent:.34em}}
