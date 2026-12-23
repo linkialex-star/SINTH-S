@@ -2803,9 +2803,9 @@
       run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xinit dbus-x11 xterm mesa-utils; echo __SINTH_CINNAMON_STATUS:$?", 1200000)
         .then(function (out) {
           install.disabled = false;
-          var ok = /Setting up cinnamon|cinnamon-core|0 upgraded, [1-9][0-9]* newly installed/i.test(out);
-          setMsg(ok ? "Pacotes solicitados ao APT. Use Iniciar Cinnamon; consulte o Terminal para confirmar o resultado." :
-            "Instalação terminou ou falhou; confira a saída completa no Terminal.");
+          var ok = /__SINTH_CINNAMON_STATUS:0/.test(out);
+          setMsg(ok ? "APT confirmou a instalação dos componentes. Use Iniciar Cinnamon para tentar abrir a sessão gráfica." :
+            "APT não confirmou sucesso. Consulte a saída completa no Terminal.");
           logEvent("cinnamon-apt", "instalação de Cinnamon solicitada");
         });
     });
