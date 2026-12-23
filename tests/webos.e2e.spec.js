@@ -72,13 +72,13 @@ test.describe("Sinth WebOS browser regression", () => {
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator('#deskIcons [data-app="terminal"]').click();
-    await expect(page.locator("#termStatus")).toContainText("Debian 12", { timeout: 600000 });
+    await expect(page.locator("#termStatus")).toContainText("Debian 13", { timeout: 600000 });
     // Run commands through the guest serial capture API, not by matching echoed keystrokes.
     await expect.poll(async () => page.evaluate(() => window.__SINTH_TEST__?.state().booted), { timeout: 600000 }).toBe(true);
     const commands = [
       ["whoami", "xcape"],
       ["id", "uid=1000"],
-      ["cat /etc/os-release", "Debian GNU/Linux 12"],
+      ["cat /etc/os-release", "Debian GNU/Linux 13"],
       ["uname -a", "Linux"],
       ["pwd", "/home/xcape"],
       ["ls -la /", "etc"],
@@ -92,7 +92,7 @@ test.describe("Sinth WebOS browser regression", () => {
       ["df -h /", "Filesystem"],
       ["free -h", "Mem:"],
       ["sudo -n true && echo SUDO_OK", "SUDO_OK"],
-      ["dpkg --print-architecture", "i386"],
+      ["dpkg --print-architecture", "amd64"],
       ["apt --version", "apt 2.6"]
     ];
     for (const [cmd, expected] of commands) {
