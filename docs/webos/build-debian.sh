@@ -7,7 +7,7 @@ OUT="$ROOT/payload"
 mkdir -p "$FS" "$OUT"
 sudo apt-get update
 sudo apt-get install -y debootstrap cpio gzip xz-utils
-sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,git,vim-tiny,python3,python3-venv,make,gcc,g++,pkg-config,unzip,zip,tar,xz-utils,bzip2,rsync,openssh-client,sqlite3,netcat-openbsd,linux-image-amd64 trixie "$FS" https://deb.debian.org/debian
+sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,adduser,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,git,vim-tiny,python3,python3-venv,make,gcc,g++,pkg-config,unzip,zip,tar,xz-utils,bzip2,rsync,openssh-client,sqlite3,netcat-openbsd,linux-image-amd64 trixie "$FS" https://deb.debian.org/debian
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
 sudo chroot "$FS" /bin/bash -c '
 set -e
@@ -23,8 +23,8 @@ deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-
 deb https://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 EOF
 apt-get update
-apt-get install -y --no-install-recommends linux-image-amd64 bash-completion sudo iproute2 isc-dhcp-client ca-certificates curl wget git nano htop less procps psmisc net-tools bind9-dnsutils file findutils grep sed gawk coreutils util-linux kmod lsof strace python3 python3-venv make gcc g++ pkg-config unzip zip tar xz-utils bzip2 rsync openssh-client sqlite3 netcat-openbsd
-useradd -m -u 1000 -s /bin/bash xcape || true
+apt-get install -y --no-install-recommends linux-image-amd64 bash-completion sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget git nano htop less procps psmisc net-tools bind9-dnsutils file findutils grep sed gawk coreutils util-linux kmod lsof strace python3 python3-venv make gcc g++ pkg-config unzip zip tar xz-utils bzip2 rsync openssh-client sqlite3 netcat-openbsd
+adduser --uid 1000 --disabled-password --gecos "" xcape || true
 echo "xcape ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/xcape
 chmod 0440 /etc/sudoers.d/xcape
 mkdir -p /home/xcape/.config
