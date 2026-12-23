@@ -135,6 +135,25 @@ function sameCampaign(a: { company: string; title: string }, b: { company: strin
   return inter / Math.min(ta.size, tb.size) >= 0.5;
 }
 
+
+// Regra do Alex (23/12/2026): link de resgate tem que ir DIRETO para a
+// página oficial da marca/campanha. Blog, agregador, cuponeiro e afiliado
+// nunca entram na lista — sem página oficial verificada, a oferta sai.
+const BLOCKED_HOSTS = [
+  "portalg.com.br","clubeag.com","ellasmagazine.com.br","querobolsa.com.br",
+  "cadastrarnapromocao.com.br","ganhandopromocoes.com.br","pegapromocao.com.br",
+  "promocoesnainternet.com.br","participarpromocao.com.br","amostrasgratisepromocoes.com.br",
+  "amostrasepromocoes.com.br","clubeamostrasgratis.com","blogspot.com","home.blog",
+  "panoramamt.com.br","auroracultural.com","antenadigital.com.br","ncnews.com.br",
+  "livemarketing.com.br","justmi.jor.br","adotar.com.br","pelando.com.br",
+];
+function isAggregatorUrl(raw: string): boolean {
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./, "").toLowerCase();
+    return BLOCKED_HOSTS.some((b) => host === b || host.endsWith(`.${b}`));
+  } catch { return true; }
+}
+
 const classifiedSchema = z.object({
   items: z.array(
     z.object({
@@ -198,6 +217,7 @@ Score de confiança 0-100: 90-100 empresa conhecida, sem compra, mecânica e pra
 - deadline: data final de inscrição/resgate em AAAA-MM-DD, ou null se a fonte não informa. Nunca invente.
 - region: abrangência (ex.: "Todo o Brasil", "Lojas participantes", "São Paulo").
 - Nunca invente empresa, prazo ou mecânica que não estejam no trecho.
+- Se a fonte for blog, agregador, cuponeiro ou afiliado (não a página oficial da marca/campanha), marque isOffer=false: o link de resgate precisa ser direto da marca.
 
 Resultados:
 ${listing}`,
@@ -290,6 +310,8 @@ async function sweep(ctx: Ctx): Promise<{ offers: (Classified & { candidate: Can
   const offers: (Classified & { candidate: Candidate })[] = [];
   for (const item of classifiedArrays.flat()) {
     if (!item.isOffer) continue;
+    // Sem link direto oficial da marca, não entra (blog/agregador fora).
+    if (isAggregatorUrl(capped[item.sourceIndex]?.url ?? "")) continue;
     const candidate = capped[item.sourceIndex];
     if (!candidate) continue;
     offers.push({ ...applyGuardrails(item, today), candidate });
