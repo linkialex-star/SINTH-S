@@ -223,8 +223,8 @@
   }
 
   /* ---------- kernel Linux real (Sinth OS) ---------- */
-  var emulator = null, term = null, fit = null, booted = false, booting = false;
-  var bootEl, bootMsg, bootBar, statusEl, termEl;
+  var emulator = null, term = null, fit = null, booted = false, booting = false, bootFailed = false;
+  var bootEl, bootMsg, bootBar, bootRetryBtn, statusEl, termEl;
   var linuxScreen = document.createElement("div");
   linuxScreen.className = "sinth-linux-screen";
   linuxScreen.style.cssText = "width:100%;height:100%;min-height:320px;background:#02060d;overflow:auto;display:flex;align-items:center;justify-content:center;";
@@ -738,13 +738,14 @@
     new ResizeObserver(function () { try { fit.fit(); } catch (e) {} }).observe(termEl);
   }
   function boot() {
-    if (booted || booting) return;
+    if (booted || booting || bootFailed) return;
     if (!hw().wasm) {
       progress(0, "Este navegador não tem WebAssembly — o kernel não consegue bootar aqui.");
       setStatus("Sem WebAssembly neste navegador");
       return;
     }
     booting = true;
+    if (bootRetryBtn) bootRetryBtn.hidden = true;
     showSplash("Ligando o Sinth OS…");
     bootEl.classList.remove("done");
     progress(2, "Preparando o Sinth OS…");
@@ -819,10 +820,10 @@
       });
     }).catch(function (err) {
       booting = false;
-      progress(0, "Falha ao baixar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — toque para fechar e reabra o Terminal.");
+      progress(0, "Falha ao iniciar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — confira o registro e toque em Tentar novamente.");
       if (splash) splash.onclick = function () { hideSplash(true); splash.onclick = null; };
       setTimeout(hideSplash, 3500);
-      setStatus("Erro de download — reabra o Terminal");
+      setStatus("Falha ao iniciar — use Tentar novamente");
     });
   }
 
@@ -835,11 +836,14 @@
     bootEl.innerHTML = '<div class="boot-logo" aria-hidden="true">&gt;_</div>' +
       '<p id="bootMsg">Ligando o Sinth OS…</p>' +
       '<div class="boot-bar"><div id="bootBarFill"></div></div>' +
-      '<p class="boot-note">Primeira vez baixa o kernel x86-64 e a imagem Debian 13; o tempo depende da conexão e do aparelho.</p>';
+      '<p class="boot-note">Primeira inicialização: kernel Linux e Debian 13. O registro lateral mostra as etapas reais.</p>' +
+      '<button type="button" class="boot-retry" id="bootRetry" hidden>Tentar novamente</button>';
     termBox.append(termEl, bootEl);
     wrap.appendChild(termBox);
     bootMsg = bootEl.querySelector("#bootMsg");
     bootBar = bootEl.querySelector("#bootBarFill");
+    bootRetryBtn = bootEl.querySelector("#bootRetry");
+    bootRetryBtn.addEventListener("click", function () { bootFailed = false; bootRetryBtn.hidden = true; boot(); });
 
     /* teclas extras para toque: o teclado do celular não tem Ctrl/Tab/setas */
     if (hw().touch) {
