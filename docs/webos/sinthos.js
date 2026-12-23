@@ -1881,7 +1881,7 @@
         var q = query.trim().replace(/[^a-zA-Z0-9+._ -]/g, "").slice(0,60);
         if (!q) { debStatus = "Digite o nome de um programa ou uma palavra-chave."; render(); return; }
         debStatus = "Consultando o catálogo APT do Debian…"; render();
-        var cmd = "apt-cache search " + q.split(/\s+/).map(function (s) { return "'" + s.replace(/'/g, "'\\''") + "'"; }).join(" ") + " | head -50";
+        var cmd = "apt-cache search '" + q.trim().replace(/\s+/g, ".*") + "' | head -50";
         openApp("terminal");
         var started = Date.now();
         (function wait() {
