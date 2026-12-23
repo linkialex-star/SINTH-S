@@ -9,8 +9,8 @@ Página do Sinth WebOS no site Sinth: desktop original embutido de [sinth-core/x
 ## Sinth OS — terminal com kernel Linux real (atualização de 23/12/2026)
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
-Edition)**, distro própria e leve, estilo Termux, rodando sobre um **kernel
-Linux real (7.3.10-0-virt)** num PC x86 emulado em WebAssembly (v86) dentro
+Edition)**, ambiente **Debian GNU/Linux 13 (trixie), i386**, instalado com debootstrap minbase e rodando sobre o kernel
+Linux real (7.3.10-0-virt) num PC x86 emulado em WebAssembly (v86) dentro
 do navegador. Não é shell simulado: o que se digita vai para a serial do
 kernel.
 
@@ -19,24 +19,18 @@ kernel.
   (https://linkialex-star.github.io/SINTH-S/webos/) e na cópia deste
   repositório em [`sinth-os/`](sinth-os/index.html). O
   [desktop original](desktop.html) segue intacto ao lado.
-- **Sistema:** base Alpine, usuário `xcape@sinth`, bash, sudo sem senha,
+- **Sistema:** base Debian 13, usuário `xcape@sinth`, bash, sudo sem senha,
   MOTD em português, `neofetch`/`sinthfetch`, `help`. Ferramentas Linux
   esperadas pré-instaladas (89 pacotes): coreutils/busybox, nano, curl,
   iproute2, procps, htop, jq, less, tar/xz/zip/unzip, make, util-linux.
-- **Pacotes:** `pkg` estilo Termux e `sudo apt update` / `apt install` de
-  verdade, instalando pacotes reais (.apk assinados) do repositório Sinth
-  curado (34 pacotes: git, openssh, tmux, tree, strace, rsync, wget,
-  sqlite, lua, socat…), servido pela própria página via service worker. A
-  camada `apt` traduz a sintaxe para o gerenciador real (apk) — declarado
-  no `apt --help`, não disfarçado.
+- **Pacotes:** `apt` e `dpkg` nativos do Debian. `sudo apt update`, `sudo apt install`, `sudo apt remove` e `sudo apt upgrade` usam os repositórios oficiais Debian; não há tradução para `apt/dpkg`.
 - **Desktop com comportamento Linux:** janela arrastável,
   minimizar/maximizar/fechar, foco captura o teclado, **Ctrl+Alt+T** abre o
   terminal, **Alt+Tab** alterna, **Super** abre, Alt+F4/F10, Ctrl+C
   interrompe (SIGINT), **Ctrl+Shift+C/V** copia/cola, seleção com mouse.
 - **Evidência de teste** (mesma imagem publicada, emulador em Node):
   `uname` → `Linux sinth 7.3.10-0-virt … i686`;
-  `sudo apt update` → `OK: 123 distinct packages available`;
-  `pkg install tree` instalou e rodou.
+  `sudo apt update` e `apt install` serão validados no guest após o novo initramfs.
 
 ### Limites honestos
 
@@ -44,7 +38,7 @@ kernel.
   cache via service worker; o boot leva alguns segundos.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
   persistência ainda. Emulador x86 32-bit, 512 MB de RAM.
-- A rede online do guest passa pelo navegador (CORS): o repositório Sinth
+- A rede online do guest passa pelo navegador (CORS): o repositórios oficiais Debian
   sempre funciona; sites externos podem falhar conforme o destino.
 - Nada é instalado no aparelho do visitante. Nenhuma senha ou chave
   privada faz parte desta publicação — a chave de assinatura do
@@ -79,7 +73,7 @@ para celular. Limite: o navegador não entrega USB/disco/GPU reais — o Linux
 roda em PC x86 emulado.
 
 ## Atualização 2026-12-23 — Loja, Firefox, boot e sessão
-- **Loja de Apps** funcional: apps do desktop instaláveis (Desenho, Cronômetro, Conversor, Gerador de Senhas, Notas Adesivas, Jogo da Memória) e pacotes do sistema instalados no Linux real pelo repositório Sinth.
+- **Loja de Apps** funcional: apps do desktop instaláveis (Desenho, Cronômetro, Conversor, Gerador de Senhas, Notas Adesivas, Jogo da Memória) e pacotes do sistema instalados no Linux real pelo repositórios oficiais Debian.
 - **Firefox** é o navegador padrão do sistema (ícone, janela própria, links do sistema abrem nele; páginas que proíbem incorporação abrem pelo botão ↗).
 - O **kernel carrega na inicialização**, durante a tela de carregamento com barra de progresso — o Terminal abre com o sistema pronto.
 - **Salvar sessão** (menu e área de trabalho) exporta `sinth-webos-xcape.config` com personalizações, apps instalados e arquivos; **Importar sessão** restaura de um `.config`.
@@ -92,12 +86,12 @@ roda em PC x86 emulado.
 - **Usuários e permissões**: app **Usuários** lê `id`, `/etc/passwd` e grupos do guest; criar/remover usuário e dar/tirar sudo (grupo `wheel`) de verdade (vale na sessão; recarregar reinicia o guest).
 - **Rede**: app **Rede** com conectividade do navegador, teste real de IP público e DNS, e rede do guest (`ip addr`, rotas, `/etc/resolv.conf`); ícone de rede do painel abre o app.
 - **Logs do Sistema**: eventos do desktop, boot/kernel (serial) e `dmesg` do guest, com filtros e download `.txt`.
-- **Atualizações**: verificar e aplicar pelo repositório Sinth (`sudo apt update` + `apk upgrade`) no Linux real.
+- **Atualizações**: verificar e aplicar pelo repositórios oficiais Debian (`sudo apt update` + `apt upgrade`) no Linux real.
 - **Identidade visual Sinth**: paleta azul petróleo, preto, azul claro, branco e cinza, cantos quadrados, barra de tarefas fina com **Iniciar**, papel de parede próprio “Sinth WebOS”, tela de login elaborada em vidro petróleo e seletor de sessão Petróleo/Grafite/Gelo — sem citações a outros sistemas.
 - **Login/sessão**: tela de login do usuário **xcape** ao ligar, com opção “entrar direto na próxima vez” (também em Configurações); bloquear/desbloquear mantém o Linux rodando atrás. Sudo sem senha — nenhuma senha inventada.
 - **Dispositivos**: USB (WebUSB), arquivos/pastas do aparelho, câmera/microfone/saída de áudio enumerados, armazenamento e bateria — limites do navegador declarados.
 - **Manual do sistema**: app **Help** navegável com busca (15 tópicos) e o mesmo manual no Terminal — `help`, `help <topico>`, `man <topico>` (páginas em `/usr/share/sinth/manual.txt`, instaladas no guest na inicialização a partir de `manual.txt`/`sinth-help.sh` desta pasta).
-- **Loja de Apps**: busca de apps e pacotes, categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão) com **10 sugestões instaláveis em cada uma** — novos mini-apps funcionais (Tarefas, Pomodoro, Relógio Mundial, Contador de Palavras, Paleta de Cores, Piano, Metrônomo, Dados, Emojis, Base64/URL, Formatador JSON, Hash SHA-256, UUID, Pedra-Papel-Tesoura, Adivinhe o Número, Teste de Reação) e pacotes do sistema pelo repositório Sinth.
+- **Loja de Apps**: busca de apps e pacotes, categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão) com **10 sugestões instaláveis em cada uma** — novos mini-apps funcionais (Tarefas, Pomodoro, Relógio Mundial, Contador de Palavras, Paleta de Cores, Piano, Metrônomo, Dados, Emojis, Base64/URL, Formatador JSON, Hash SHA-256, UUID, Pedra-Papel-Tesoura, Adivinhe o Número, Teste de Reação) e pacotes do sistema pelo repositórios oficiais Debian.
 
 ## Atualização 2026-12-23 — tema único Petróleo, espaço e loading cinematográfico
 - **Tema único Petróleo**: seletor Grafite/Gelo removido; sessões antigas migram sozinhas. **Barra de tarefas fina** (34px, 36px no celular) com Iniciar, sem esticar em tema antigo salvo.
