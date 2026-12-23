@@ -74,7 +74,8 @@
 
   /* ---------- programas ---------- */
   var APPS = [
-    { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },\n    { id: "cinnamon", name: "Desktop Cinnamon", icon: "🖥️", desc: "Sessão Linux Cinnamon real (experimental)", w: 980, h: 680, desk: true, pin: true },
+    { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },
+    { id: "cinnamon", name: "Desktop Cinnamon", icon: "🖥️", desc: "Sessão Linux Cinnamon real (experimental)", w: 980, h: 680, desk: true, pin: true },
     { id: "firefox", name: "Firefox", icon: "🦊", desc: "Navegador padrão do sistema", w: 920, h: 600, desk: true, pin: true },
     { id: "loja", name: "Loja de Apps", icon: "🛍️", desc: "Instalar apps e pacotes reais", w: 820, h: 580, desk: true, pin: true },
     { id: "remoto", name: "Área de Trabalho Remota", icon: "🖥️", desc: "Conectar via VNC (noVNC)", w: 900, h: 620, desk: true, pin: false },
@@ -223,6 +224,16 @@
   /* ---------- kernel Linux real (Sinth OS) ---------- */
   var emulator = null, term = null, fit = null, booted = false, booting = false;
   var bootEl, bootMsg, bootBar, statusEl, termEl;
+  var linuxScreen = document.createElement("div");
+  linuxScreen.className = "sinth-linux-screen";
+  linuxScreen.style.cssText = "width:100%;height:100%;min-height:320px;background:#02060d;overflow:auto;display:flex;align-items:center;justify-content:center;";
+  var linuxScreenText = document.createElement("div");
+  linuxScreenText.style.cssText = "white-space:pre;font:14px monospace;line-height:14px;color:#d9ecff;";
+  var linuxScreenCanvas = document.createElement("canvas");
+  linuxScreenCanvas.style.cssText = "display:none;max-width:100%;max-height:100%;object-fit:contain;";
+  linuxScreen.append(linuxScreenText, linuxScreenCanvas);
+  winLayer.appendChild(linuxScreen);
+  linuxScreen.style.display = "none";
   /* logs do sistema: eventos do desktop + serial do guest (boot/kernel) */
   var sysLog = [], guestLog = [], serialLine = "";
   function logEvent(src, msg) {
@@ -744,6 +755,7 @@
         vga_memory_size: (h.mobile ? 8 : 16) * 1024 * 1024,
         bios: { url: BIOS_BASE + "seabios.bin" },
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
+        screen_container: linuxScreen,
         acpi: true,
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
@@ -2773,7 +2785,6 @@
     function setMsg(msg) { status.textContent = msg; }
     function run(command, timeout) {
       if (!booted || !emulator) { setMsg("Abra o Terminal e aguarde o Debian terminar de iniciar."); return Promise.resolve(false); }
-      openApp("terminal");
       return guestRun(command, timeout || 900000).then(function (out) {
         if (term) term.write("\r\n" + out + "\r\n");
         setMsg(out.slice(-1800) || "Comando concluído.");
@@ -2811,7 +2822,7 @@
       run("pkill -TERM -f cinnamon-session || true; pkill -TERM Xorg || true; pkill -TERM -f 'startx' || true", 30000)
         .then(function () { setMsg("Solicitado encerramento da sessão gráfica."); });
     });
-    rec.onShow = function () { linuxScreen.style.display = "flex"; };
+    rec.onShow = function () { linuxScreen.style.display = "flex"; boot(); };
     rec.onClose = function () {
       if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(false);
       if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(false);
