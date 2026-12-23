@@ -41,7 +41,7 @@
         { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
-      { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 12 (bookworm) · kernel Linux\nUsuário: xcape\n" }
+      { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 13 (trixie), amd64 · kernel Linux\nUsuário: xcape\n" }
     ] };
     saveFs();
   }
@@ -829,7 +829,7 @@
       wrap.appendChild(keys);
     }
     var status = el("div", "term-status",
-      '<span id="termStatus"><b>Sinth WebOS · Debian 12</b> · ligando…</span>' +
+      '<span id="termStatus"><b>Sinth WebOS · Debian 13 amd64</b> · ligando…</span>' +
       '<span class="hint">Ctrl+Alt+T terminal · Alt+Tab alterna · Ctrl+Shift+C/V copia/cola</span>');
     wrap.appendChild(status);
     statusEl = status.querySelector("#termStatus");
@@ -989,8 +989,8 @@
     var h = hw();
     return [
       ["Sistema", "Sinth WebOS (Debian Edition)"],
-      ["Kernel", "Linux real, PC x86 emulado (v86/WebAssembly)"],
-      ["Distro", "Debian GNU/Linux 12 (bookworm), i386 — minbase"],
+      ["Kernel", "Linux real x86-64, PC amd64 emulado (v86_64/WebAssembly)"],
+      ["Distro", "Debian GNU/Linux 13 (trixie), amd64 — minbase"],
       ["Memória do guest", guestRamMB() + " MB" + (settings.ram === "auto" ? " (automática)" : " (escolhida)")],
       ["Processadores do aparelho", h.cores ? h.cores + " núcleos lógicos" : "não informado pelo navegador"],
       ["Memória do aparelho", h.deviceMemoryGB ? "≈ " + h.deviceMemoryGB + " GB" : "não informada pelo navegador"],
@@ -2532,7 +2532,7 @@
   /* ---------- Manual do sistema: app Help + help/man no Terminal ---------- */
   var MANUAL = [
     ["inicio", "Primeiros passos",
-     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux boota na inicialização com Debian GNU/Linux 12 (bookworm), " +
+     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux boota na inicialização com Debian GNU/Linux 13 (trixie), " +
      "a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho " +
      "abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.\n" +
      "Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. " +
@@ -2585,8 +2585,8 @@
      "Cliente VNC real (noVNC): informe o endereço ws:// ou wss:// de um websockify e a senha, se houver; mouse e teclado funcionam na tela remota. " +
      "VNC TCP puro (porta 5900) precisa de websockify na frente, pois o navegador não abre TCP direto."],
     ["limites", "Limites honestos",
-     "O Linux roda num PC x86 emulado (v86/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. " +
-     "Primeiro boot baixa ~22 MB e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). " +
+     "O Linux roda num PC x86-64 emulado (v86_64/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. " +
+     "Primeiro boot baixa a imagem Debian 13 amd64 e o kernel x86-64 e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). " +
      "Nada aqui finge ser o que não é: o que não funciona, o sistema declara."]
   ];
   function manualText(topic) {
