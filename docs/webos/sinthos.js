@@ -123,6 +123,7 @@
     var w = Math.min(app.w, layerW - 12), h = Math.min(app.h, layerH - 12);
     if (layerW < 640) { w = layerW - 8; h = layerH - 8; }
     var root = el("div", "win");
+    root.dataset.app = id;
     root.style.width = w + "px"; root.style.height = h + "px";
     root.style.left = Math.max(4, (layerW - w) / 2 + (cascade % 5) * 28 - 56) + "px";
     root.style.top = Math.max(4, (layerH - h) / 2 + (cascade % 5) * 22 - 44) + "px";
@@ -2665,7 +2666,7 @@
     }).forEach(function (app) {
       var b = el("button", "menu-app",
         '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
-      b.type = "button"; b.title = app.desc;
+      b.type = "button"; b.dataset.app = app.id; b.title = app.desc;
       b.addEventListener("click", function () { toggleMenu(false); openApp(app.id); });
       box.appendChild(b);
     });
