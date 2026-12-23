@@ -58,3 +58,22 @@ kernel.
 - Antes, o terminal do desktop era um shell virtual demonstrativo,
   restrito ao workspace — substituído em função pelo Sinth OS, sem apagar
   o desktop original.
+
+## Desktop estilo Linux Mint (atualização de 23/12/2026, madrugada)
+
+A página virou o próprio sistema em tela cheia: **desktop estilo Linux Mint
+(Cinnamon)** em programação web — área de trabalho com ícones, painel inferior
+só do sistema (Menu, programas fixados, janelas abertas, rede, tela cheia e
+relógio com calendário), menu principal com busca e energia
+(bloquear/reiniciar/desligar) e janelas que arrastam, redimensionam,
+minimizam, maximizam e fecham. **Sem barra para outros projetos Sinth.**
+
+Programas funcionais: **Terminal** (kernel Linux real, `sudo apt update`
+funcionando), **Arquivos** e **Editor de Texto** (guardados neste navegador),
+**Calculadora**, **Configurações** (papel de parede, memória do guest, tela
+cheia, hardware detectado) e **Sobre o Sistema** (kernel, hardware e limites
+honestos). Atalhos: `Ctrl+Alt+T`, `Super`, `Alt+Tab`, `Alt+F4`, `Alt+F10`.
+Hardware: RAM do guest adaptada ao aparelho (256–768 MB), detecção de
+núcleos/memória/toque/rede/bateria/armazenamento e teclas extras no Terminal
+para celular. Limite: o navegador não entrega USB/disco/GPU reais — o Linux
+roda em PC x86 emulado.

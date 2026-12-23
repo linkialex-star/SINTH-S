@@ -1,43 +1,223 @@
-/* Sinth OS — Linux real no navegador (kernel 7.3 + distro Sinth, base Alpine).
-   Emulador v86 (x86 -> WebAssembly). Nada aqui é terminal simulado:
-   o que você digita vai para a serial de um kernel Linux de verdade. */
+/* Sinth WebOS — desktop estilo Linux Mint (Cinnamon) em programação web,
+   com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
+   WebAssembly), distro Sinth OS leve estilo Termux sobre base Alpine.
+   Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
+   O painel é só do sistema — sem barra para outros projetos. */
 (function () {
   "use strict";
   var V86_BASE = "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/";
   var BIOS_BASE = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/";
   var desktop = document.getElementById("sinthDesktop");
-  var win = document.getElementById("termWin");
-  var bar = document.getElementById("winBar");
-  var termEl = document.getElementById("xterm");
-  var bootEl = document.getElementById("bootOverlay");
-  var bootMsg = document.getElementById("bootMsg");
-  var bootBar = document.getElementById("bootBarFill");
-  var statusEl = document.getElementById("termStatus");
-  var emulator = null, term = null, fit = null, booted = false, booting = false;
+  var winLayer = document.getElementById("winLayer");
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
 
+  /* ---------- configurações e arquivos (guardados no navegador) ---------- */
+  var settings = { wallpaper: "wp-verde", ram: "auto" };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
+  function saveSettings() { try { localStorage.setItem("sinthos-settings", JSON.stringify(settings)); } catch (e) {} }
+  desktop.className = "desktop " + settings.wallpaper;
+
+  var FS_KEY = "sinthos-fs-v1";
+  var fsRoot;
+  try { fsRoot = JSON.parse(localStorage.getItem(FS_KEY)); } catch (e) {}
+  if (!fsRoot || fsRoot.type !== "dir") {
+    fsRoot = { name: "xcape", type: "dir", children: [
+      { name: "Documentos", type: "dir", children: [
+        { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop estilo Linux Mint rodando no navegador.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
+      ] },
+      { name: "Notas", type: "dir", children: [] },
+      { name: "leia-me.txt", type: "file", content: "Sinth OS 1.0 (WebOS Edition)\nKernel Linux 7.3 · distro leve estilo Termux\nUsuário: xcape\n" }
+    ] };
+    saveFs();
+  }
+  function saveFs() { try { localStorage.setItem(FS_KEY, JSON.stringify(fsRoot)); } catch (e) {} }
+
+  /* ---------- hardware do PC, dentro do que o navegador expõe ---------- */
+  function hw() {
+    var dm = navigator.deviceMemory || 0;
+    var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || "");
+    return {
+      mobile: mobile,
+      cores: navigator.hardwareConcurrency || 0,
+      deviceMemoryGB: dm,
+      touch: ("ontouchstart" in window) || navigator.maxTouchPoints > 0,
+      screen: screen.width + "×" + screen.height + " @" + (window.devicePixelRatio || 1) + "x",
+      online: navigator.onLine,
+      wasm: typeof WebAssembly !== "undefined",
+      fullscreen: !!document.documentElement.requestFullscreen
+    };
+  }
+  function guestRamMB() {
+    if (settings.ram !== "auto") return parseInt(settings.ram, 10);
+    var h = hw();
+    if (h.deviceMemoryGB && h.deviceMemoryGB <= 2) return 256;
+    if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 320 : 384;
+    if (h.deviceMemoryGB >= 8 && h.cores >= 8) return 768;
+    return 512;
+  }
+
+  /* ---------- programas ---------- */
+  var APPS = [
+    { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },
+    { id: "arquivos", name: "Arquivos", icon: "🗂️", desc: "Pastas e documentos", w: 760, h: 500, desk: true, pin: true },
+    { id: "editor", name: "Editor de Texto", icon: "📝", desc: "Escrever e salvar", w: 720, h: 520, desk: true, pin: false },
+    { id: "calculadora", name: "Calculadora", icon: "🧮", desc: "Contas rápidas", w: 360, h: 520, desk: false, pin: false },
+    { id: "configuracoes", name: "Configurações", icon: "⚙️", desc: "Papel de parede, memória, tela", w: 720, h: 560, desk: true, pin: true },
+    { id: "sobre", name: "Sobre o Sistema", icon: "💻", desc: "Kernel, hardware e limites", w: 680, h: 560, desk: true, pin: false }
+  ];
+  function appById(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+
+  /* ---------- gerenciador de janelas ---------- */
+  var wins = {};       /* id -> {root, task, app} */
+  var zTop = 10, cascade = 0, focusedId = null;
+  function focusWin(id) {
+    focusedId = id;
+    Object.keys(wins).forEach(function (k) {
+      wins[k].root.classList.toggle("focused", k === id);
+      wins[k].task.classList.toggle("active", k === id && !wins[k].root.classList.contains("hidden"));
+    });
+    if (wins[id]) wins[id].root.style.zIndex = ++zTop;
+  }
+  function refreshPins() {
+    document.querySelectorAll(".pin").forEach(function (p) {
+      p.classList.toggle("running", !!wins[p.dataset.app]);
+    });
+  }
+  function openApp(id, opts) {
+    opts = opts || {};
+    var app = appById(id);
+    if (wins[id]) {
+      wins[id].root.classList.remove("hidden");
+      wins[id].task.classList.remove("hidden");
+      focusWin(id);
+      if (wins[id].onShow) wins[id].onShow(opts);
+      return wins[id];
+    }
+    var layerW = winLayer.clientWidth, layerH = winLayer.clientHeight;
+    var w = Math.min(app.w, layerW - 12), h = Math.min(app.h, layerH - 12);
+    if (layerW < 640) { w = layerW - 8; h = layerH - 8; }
+    var root = el("div", "win");
+    root.style.width = w + "px"; root.style.height = h + "px";
+    root.style.left = Math.max(4, (layerW - w) / 2 + (cascade % 5) * 28 - 56) + "px";
+    root.style.top = Math.max(4, (layerH - h) / 2 + (cascade % 5) * 22 - 44) + "px";
+    cascade++;
+    var bar = el("div", "win-bar");
+    bar.innerHTML = '<span class="win-ico">' + app.icon + '</span>' +
+      '<span class="win-title">' + esc(opts.title || app.name) + "</span>";
+    var btns = el("span", "win-btns");
+    var bMin = el("button", "", "−"); bMin.title = "Minimizar"; bMin.setAttribute("aria-label", "Minimizar");
+    var bMax = el("button", "", "▢"); bMax.title = "Maximizar"; bMax.setAttribute("aria-label", "Maximizar");
+    var bClose = el("button", "close", "✕"); bClose.title = "Fechar"; bClose.setAttribute("aria-label", "Fechar");
+    btns.append(bMin, bMax, bClose); bar.appendChild(btns);
+    var body = el("div", "win-body");
+    var grip = el("div", "resize-handle");
+    root.append(bar, body, grip);
+    winLayer.appendChild(root);
+
+    var task = el("button", "task", app.icon + "<span>" + esc(app.name) + "</span>");
+    task.type = "button";
+    $("panelTasks").appendChild(task);
+    var rec = { root: root, task: task, app: app, bar: bar, body: body };
+    wins[id] = rec;
+
+    task.addEventListener("click", function () {
+      if (root.classList.contains("hidden")) { root.classList.remove("hidden"); focusWin(id); }
+      else if (focusedId === id) { root.classList.add("hidden"); task.classList.remove("active"); }
+      else focusWin(id);
+      if (rec.onShow && !root.classList.contains("hidden")) rec.onShow({});
+    });
+    bMin.addEventListener("click", function () {
+      root.classList.add("hidden"); task.classList.remove("active");
+    });
+    function toggleMax() {
+      root.classList.toggle("max");
+      setTimeout(function () { if (rec.onResize) rec.onResize(); }, 60);
+    }
+    bMax.addEventListener("click", toggleMax);
+    bar.addEventListener("dblclick", function (e) { if (!e.target.closest(".win-btns")) toggleMax(); });
+    bClose.addEventListener("click", function () { closeApp(id); });
+    root.addEventListener("pointerdown", function () { focusWin(id); }, true);
+
+    /* arrastar pela barra de título */
+    var drag = null;
+    bar.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".win-btns") || root.classList.contains("max")) return;
+      drag = { dx: e.clientX - root.offsetLeft, dy: e.clientY - root.offsetTop };
+      bar.setPointerCapture(e.pointerId);
+    });
+    bar.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var x = Math.min(Math.max(e.clientX - drag.dx, -root.offsetWidth + 90), winLayer.clientWidth - 60);
+      var y = Math.min(Math.max(e.clientY - drag.dy, 0), winLayer.clientHeight - 38);
+      root.style.left = x + "px"; root.style.top = y + "px";
+    });
+    bar.addEventListener("pointerup", function () { drag = null; });
+
+    /* redimensionar pelo canto */
+    var rez = null;
+    grip.addEventListener("pointerdown", function (e) {
+      if (root.classList.contains("max")) return;
+      rez = { x: e.clientX, y: e.clientY, w: root.offsetWidth, h: root.offsetHeight };
+      grip.setPointerCapture(e.pointerId); e.stopPropagation();
+    });
+    grip.addEventListener("pointermove", function (e) {
+      if (!rez) return;
+      root.style.width = Math.max(280, rez.w + e.clientX - rez.x) + "px";
+      root.style.height = Math.max(200, rez.h + e.clientY - rez.y) + "px";
+      if (rec.onResize) rec.onResize();
+    });
+    grip.addEventListener("pointerup", function () { rez = null; });
+
+    BUILDERS[id](rec, opts);
+    focusWin(id); refreshPins();
+    if (rec.onShow) rec.onShow(opts);
+    return rec;
+  }
+  function closeApp(id) {
+    var rec = wins[id];
+    if (!rec) return;
+    if (id === "terminal" && emulator) {
+      /* fechar a janela não mata o kernel: a sessão segue viva e reabre
+         do mesmo ponto (declarado em Sobre o Sistema). */
+      rec.root.classList.add("hidden");
+      rec.task.classList.add("hidden");
+      rec.task.classList.remove("active");
+      return;
+    }
+    if (rec.onClose) rec.onClose();
+    rec.root.remove(); rec.task.remove();
+    delete wins[id];
+    var rest = Object.keys(wins).filter(function (k) { return !wins[k].root.classList.contains("hidden"); });
+    if (rest.length) focusWin(rest[rest.length - 1]); else focusedId = null;
+    refreshPins();
+  }
+
+  /* ---------- kernel Linux real (Sinth OS) ---------- */
+  var emulator = null, term = null, fit = null, booted = false, booting = false;
+  var bootEl, bootMsg, bootBar, statusEl, termEl;
   function setStatus(t) { if (statusEl) statusEl.textContent = t; }
   function progress(pct, msg) {
     if (bootBar) bootBar.style.width = Math.round(pct) + "%";
     if (bootMsg && msg) bootMsg.textContent = msg;
   }
-
-  /* ---------- service worker: SÓ cache (nunca caminho crítico) ----------
-     Correção 2026-12-23: o apt dependia do SW controlar a página; no
-     celular ele pode demorar/não controlar, e o pedido do guest caía no
-     404 do GitHub Pages. Agora o repositório é servido pela própria
-     página (installRepoRelay abaixo) e o SW só acelera o cache. */
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-3", { updateViaCache: "none" })
-      .then(function () { return true; })
-      .catch(function () { return false; });
+    return navigator.serviceWorker.register("sw.js?v=20261223-4", { updateViaCache: "none" })
+      .then(function () { return true; }).catch(function () { return false; });
   }
-
-  /* ---------- repositório de pacotes servido pela página ----------
-     O guest pede http(s)://dl-cdn.alpinelinux.org/sinth/main/x86/<arq>;
-     o relay de rede do v86 transforma em fetch("repo-proxy?url=...").
-     Interceptamos esse fetch aqui e respondemos com os .apk reais de
-     repo-data/ — sem depender de service worker. */
+  /* repositório de pacotes servido pela própria página (nunca só pelo SW:
+     foi essa a causa do apt falhar no celular) */
   var repoCache = {};
   function installRepoRelay() {
     if (window.__sinthRepoRelay) return;
@@ -51,7 +231,6 @@
       var target = decodeURIComponent(url.slice(at + marker.length));
       var m = target.match(/dl-cdn\.alpinelinux\.org\/sinth\/main\/x86\/([^/?#]+)$/);
       if (!m) {
-        /* rede online do guest: direto; CORS pode barrar conforme o site */
         return origFetch(target, init).catch(function () {
           return origFetch("https://api.codetabs.com/v1/proxy/?quest=" +
             encodeURIComponent(target), init);
@@ -60,46 +239,26 @@
       var file = m[1];
       if (!repoCache[file]) {
         repoCache[file] = origFetch("repo-data/" + file + ".b64.txt")
-          .then(function (r) {
-            if (!r.ok) throw new Error("repo HTTP " + r.status);
-            return r.text();
-          })
+          .then(function (r) { if (!r.ok) throw new Error("repo HTTP " + r.status); return r.text(); })
           .then(function (t) { return b64ToBuffer(t.trim()); });
       }
       return repoCache[file].then(function (buf) {
-        return new Response(buf.slice(0), {
-          status: 200,
-          headers: { "Content-Type": "application/octet-stream" }
-        });
+        return new Response(buf.slice(0), { status: 200, headers: { "Content-Type": "application/octet-stream" } });
       }).catch(function (err) {
         delete repoCache[file];
         return new Response("repo error: " + err.message, { status: 502 });
       });
     };
   }
-
-  /* ---------- RAM adaptativa: celular recebe menos, desktop mais ---------- */
-  function guestRamMB() {
-    var dm = navigator.deviceMemory || 0; /* GB, Chrome/Android */
-    var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || "");
-    if (dm && dm <= 2) return 256;
-    if (mobile) return dm && dm <= 4 ? 320 : 384;
-    return 512;
-  }
-
-  /* ---------- payload em chunks base64 (kernel + initramfs) ---------- */
   function b64ToBuffer(b64) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes.buffer;
   }
   function loadPart(manifest, key, label, from, to) {
-    /* 3 chunks por vez, decodificando cada um direto no buffer final:
-       nao segura 28 MB de texto base64 nem abre 20 conexoes no celular. */
     var part = manifest[key];
     var out = new Uint8Array(part.size);
-    var done = 0, next = 0, offset = 0;
-    var offsets = part.chunks.map(function () { return 0; });
+    var done = 0, next = 0, offsets = part.chunks.map(function () { return 0; });
     return new Promise(function (resolve, reject) {
       function worker() {
         if (next >= part.chunks.length) return Promise.resolve();
@@ -110,15 +269,8 @@
         }).then(function (t) {
           var bin = atob(t.trim());
           offsets[i] = bin.length;
-          var pos = 0;
-          for (var j = 0; j < i; j++) pos += offsets[j];
-          /* chunks fora de ordem: guarda e monta no fim se preciso */
-          if (pos + bin.length <= out.length && offsets.slice(0, i).every(function (v) { return v > 0; })) {
-            for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
-          } else {
-            part._pending = part._pending || {};
-            part._pending[i] = bin;
-          }
+          part._pending = part._pending || {};
+          part._pending[i] = bin;
           done++;
           progress(from + (to - from) * done / part.chunks.length,
             label + " (" + done + "/" + part.chunks.length + ")");
@@ -126,20 +278,17 @@
         });
       }
       Promise.all([worker(), worker(), worker()]).then(function () {
-        if (part._pending) {
-          var pos = 0;
-          for (var i = 0; i < part.chunks.length; i++) {
-            var bin = part._pending[i];
-            if (bin) for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
-            pos += offsets[i];
-          }
-          delete part._pending;
+        var pos = 0;
+        for (var i = 0; i < part.chunks.length; i++) {
+          var bin = part._pending && part._pending[i];
+          if (bin) for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
+          pos += offsets[i];
         }
+        delete part._pending;
         resolve(out.buffer);
       }, reject);
     });
   }
-
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
@@ -147,7 +296,6 @@
       document.head.appendChild(s);
     });
   }
-
   function makeTerm() {
     term = new window.Terminal({
       cursorBlink: true, fontSize: 14, lineHeight: 1.25,
@@ -160,10 +308,7 @@
     term.loadAddon(fit);
     term.open(termEl);
     fit.fit();
-    term.onData(function (data) {
-      if (emulator) emulator.serial0_send(data);
-    });
-    /* Ctrl+Shift+C/V copiam/colam; Ctrl+C sozinho é SIGINT, como no Linux */
+    term.onData(function (data) { if (emulator) emulator.serial0_send(data); });
     term.attachCustomKeyEventHandler(function (e) {
       if (e.type !== "keydown") return true;
       if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) {
@@ -181,9 +326,13 @@
     });
     new ResizeObserver(function () { try { fit.fit(); } catch (e) {} }).observe(termEl);
   }
-
   function boot() {
     if (booted || booting) return;
+    if (!hw().wasm) {
+      progress(0, "Este navegador não tem WebAssembly — o kernel não consegue bootar aqui.");
+      setStatus("Sem WebAssembly neste navegador");
+      return;
+    }
     booting = true;
     bootEl.classList.remove("done");
     progress(2, "Preparando o Sinth OS…");
@@ -204,17 +353,17 @@
     }).then(function (img) {
       progress(95, "Ligando a máquina…");
       if (!term) makeTerm();
+      var h = hw();
       emulator = new window.V86({
         wasm_path: V86_BASE + "v86.wasm",
         memory_size: guestRamMB() * 1024 * 1024,
-        vga_memory_size: 8 * 1024 * 1024,
+        vga_memory_size: (h.mobile ? 8 : 16) * 1024 * 1024,
         bios: { url: BIOS_BASE + "seabios.bin" },
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init",
-        net_device: { type: "ne2k", relay_url: "fetch",
-                      cors_proxy: "repo-proxy?url=" },
+        net_device: { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
         autostart: true
       });
       var buf = "";
@@ -237,77 +386,451 @@
       });
     }).catch(function (err) {
       booting = false;
-      progress(0, "Falha ao baixar o sistema: " + err.message + " — toque no Terminal para tentar de novo.");
-      setStatus("Erro de download — toque no Terminal para tentar de novo");
+      progress(0, "Falha ao baixar o sistema: " + err.message + " — feche e abra o Terminal para tentar de novo.");
+      setStatus("Erro de download — reabra o Terminal");
     });
   }
 
-  /* ---------- janela: foco, arrastar, minimizar/maximizar/fechar ---------- */
-  function focusWin() {
-    win.classList.remove("hidden");
-    win.classList.add("focused");
-    document.getElementById("dockTerminal").classList.add("running");
-    if (term) setTimeout(function () { term.focus(); }, 30);
-  }
-  function openTerminal() { focusWin(); boot(); }
-  document.getElementById("deskTerminal").addEventListener("click", openTerminal);
-  document.getElementById("dockTerminal").addEventListener("click", openTerminal);
-  document.getElementById("winClose").addEventListener("click", function () {
-    win.classList.add("hidden");
-    document.getElementById("dockTerminal").classList.remove("running");
-  });
-  document.getElementById("winMin").addEventListener("click", function () {
-    win.classList.add("hidden");
-  });
-  document.getElementById("winMax").addEventListener("click", function () {
-    win.classList.toggle("max");
-    setTimeout(function () { if (fit) fit.fit(); }, 280);
-  });
-  win.addEventListener("pointerdown", function () { win.classList.add("focused"); });
-  desktop.addEventListener("pointerdown", function (e) {
-    if (!win.contains(e.target)) win.classList.remove("focused");
-  });
-  var drag = null;
-  bar.addEventListener("pointerdown", function (e) {
-    if (e.target.closest(".win-btns") || win.classList.contains("max")) return;
-    var r = win.getBoundingClientRect(), d = desktop.getBoundingClientRect();
-    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, d: d };
-    win.style.transform = "none";
-    win.style.left = (r.left - d.left) + "px";
-    win.style.top = (r.top - d.top) + "px";
-    bar.setPointerCapture(e.pointerId);
-  });
-  bar.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    var x = e.clientX - drag.d.left - drag.dx;
-    var y = Math.max(0, e.clientY - drag.d.top - drag.dy);
-    win.style.left = x + "px"; win.style.top = y + "px";
-  });
-  bar.addEventListener("pointerup", function () { drag = null; });
+  function buildTerminal(rec) {
+    var wrap = el("div", "app");
+    var termBox = el("div", "term");
+    termEl = el("div"); termEl.id = "xterm";
+    termEl.setAttribute("aria-label", "Terminal do Sinth OS");
+    bootEl = el("div", "boot-overlay");
+    bootEl.innerHTML = '<div class="boot-logo" aria-hidden="true">&gt;_</div>' +
+      '<p id="bootMsg">Ligando o Sinth OS…</p>' +
+      '<div class="boot-bar"><div id="bootBarFill"></div></div>' +
+      '<p class="boot-note">Primeira vez baixa o sistema (~22 MB) e guarda em cache. O boot do kernel leva alguns segundos.</p>';
+    termBox.append(termEl, bootEl);
+    wrap.appendChild(termBox);
+    bootMsg = bootEl.querySelector("#bootMsg");
+    bootBar = bootEl.querySelector("#bootBarFill");
 
-  /* ---------- atalhos padrão Linux (janela focada captura) ---------- */
-  document.addEventListener("keydown", function (e) {
-    var inDesktop = desktop.contains(document.activeElement) ||
-                    win.classList.contains("focused");
-    if (e.ctrlKey && e.altKey && (e.key === "t" || e.key === "T")) {
-      e.preventDefault(); openTerminal(); return;
+    /* teclas extras para toque: o teclado do celular não tem Ctrl/Tab/setas */
+    if (hw().touch) {
+      var keys = el("div", "term-keys");
+      var ctrlOn = false;
+      [["Esc", "\x1b"], ["Tab", "\t"], ["Ctrl", null], ["↑", "\x1b[A"], ["↓", "\x1b[B"],
+       ["←", "\x1b[D"], ["→", "\x1b[C"], ["|", "|"], ["~", "~"], ["/", "/"], ["-", "-"]]
+      .forEach(function (k) {
+        var b = el("button", "", esc(k[0])); b.type = "button";
+        b.addEventListener("click", function () {
+          if (k[0] === "Ctrl") { ctrlOn = !ctrlOn; b.classList.toggle("on", ctrlOn); return; }
+          if (!emulator) return;
+          var data = k[1];
+          if (ctrlOn && data.length === 1) {
+            data = String.fromCharCode(data.toUpperCase().charCodeAt(0) & 31);
+            ctrlOn = false; keys.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+          }
+          emulator.serial0_send(data);
+          if (term) term.focus();
+        });
+        keys.appendChild(b);
+      });
+      wrap.appendChild(keys);
     }
-    if (!inDesktop) return;
-    if (e.altKey && e.key === "Tab") {
-      e.preventDefault();
-      if (win.classList.contains("hidden")) focusWin();
-      else win.classList.add("hidden");
-      return;
+    var status = el("div", "term-status",
+      '<span id="termStatus"><b>Sinth OS</b> · ligando…</span>' +
+      '<span class="hint">Ctrl+Alt+T terminal · Alt+Tab alterna · Ctrl+Shift+C/V copia/cola</span>');
+    wrap.appendChild(status);
+    statusEl = status.querySelector("#termStatus");
+    rec.body.appendChild(wrap);
+    rec.onResize = function () { if (fit) try { fit.fit(); } catch (e) {} };
+    rec.onShow = function () {
+      boot();
+      setTimeout(function () { if (fit) try { fit.fit(); } catch (e) {} if (term) term.focus(); }, 60);
+    };
+  }
+
+  /* ---------- Arquivos + Editor (guardados neste navegador) ---------- */
+  var editorState = { node: null, path: "" };
+  function buildArquivos(rec) {
+    var wrap = el("div", "app");
+    var bar = el("div", "toolbar");
+    var bUp = el("button", "", "↑ Voltar"); bUp.type = "button";
+    var bNewDir = el("button", "", "＋ Pasta"); bNewDir.type = "button";
+    var bNewFile = el("button", "", "＋ Arquivo"); bNewFile.type = "button";
+    var bDel = el("button", "", "🗑 Excluir"); bDel.type = "button";
+    var pathEl = el("span", "path");
+    bar.append(bUp, bNewDir, bNewFile, bDel, pathEl);
+    var grid = el("div", "file-grid");
+    wrap.append(bar, grid);
+    rec.body.appendChild(wrap);
+
+    var stack = [fsRoot], selected = null;
+    function cur() { return stack[stack.length - 1]; }
+    function render() {
+      pathEl.textContent = "/home/" + stack.map(function (n) { return n.name; }).join("/");
+      grid.innerHTML = ""; selected = null;
+      cur().children.slice().sort(function (a, b) {
+        return a.type === b.type ? a.name.localeCompare(b.name) : a.type === "dir" ? -1 : 1;
+      }).forEach(function (node) {
+        var item = el("button", "file-item",
+          '<span class="glyph">' + (node.type === "dir" ? "📁" : "📄") + "</span><span>" + esc(node.name) + "</span>");
+        item.type = "button";
+        item.addEventListener("click", function () {
+          grid.querySelectorAll(".file-item").forEach(function (x) { x.classList.remove("sel"); });
+          item.classList.add("sel"); selected = node;
+        });
+        item.addEventListener("dblclick", function () { openNode(node); });
+        var lastTap = 0;
+        item.addEventListener("pointerup", function () {
+          var now = Date.now();
+          if (now - lastTap < 350) openNode(node);
+          lastTap = now;
+        });
+        grid.appendChild(item);
+      });
+      if (!cur().children.length)
+        grid.appendChild(el("p", "", "Pasta vazia. Use ＋ Pasta ou ＋ Arquivo."));
+    }
+    function openNode(node) {
+      if (node.type === "dir") { stack.push(node); render(); }
+      else openApp("editor", { node: node, path: pathEl.textContent + "/" + node.name });
+    }
+    bUp.addEventListener("click", function () { if (stack.length > 1) { stack.pop(); render(); } });
+    function uniqueName(base) {
+      var name = base, i = 2;
+      while (cur().children.some(function (n) { return n.name === name; })) name = base + " " + (i++);
+      return name;
+    }
+    bNewDir.addEventListener("click", function () {
+      var name = prompt("Nome da pasta:", uniqueName("Nova pasta"));
+      if (!name) return;
+      cur().children.push({ name: name, type: "dir", children: [] }); saveFs(); render();
+    });
+    bNewFile.addEventListener("click", function () {
+      var name = prompt("Nome do arquivo:", uniqueName("novo.txt"));
+      if (!name) return;
+      var node = { name: name, type: "file", content: "" };
+      cur().children.push(node); saveFs(); render(); openNode(node);
+    });
+    bDel.addEventListener("click", function () {
+      if (!selected) { alert("Selecione um item primeiro."); return; }
+      if (!confirm("Excluir “" + selected.name + "”?")) return;
+      cur().children = cur().children.filter(function (n) { return n !== selected; });
+      saveFs(); render();
+    });
+    rec.onShow = render;
+    render();
+  }
+  function buildEditor(rec, opts) {
+    var wrap = el("div", "app");
+    var bar = el("div", "toolbar");
+    var bSave = el("button", "", "💾 Salvar"); bSave.type = "button";
+    var bDown = el("button", "", "⬇ Baixar"); bDown.type = "button";
+    var pathEl = el("span", "path");
+    bar.append(bSave, bDown, pathEl);
+    var area = el("textarea", "editor");
+    area.placeholder = "Escreva aqui…";
+    area.setAttribute("aria-label", "Editor de texto");
+    wrap.append(bar, area);
+    rec.body.appendChild(wrap);
+    function load(o) {
+      if (o && o.node) { editorState = { node: o.node, path: o.path || o.node.name }; }
+      if (!editorState.node) {
+        editorState = { node: { name: "sem-titulo.txt", type: "file", content: "" }, path: "sem-titulo.txt (novo)" };
+      }
+      area.value = editorState.node.content || "";
+      pathEl.textContent = editorState.path;
+      rec.bar.querySelector(".win-title").textContent = "Editor — " + editorState.node.name;
+    }
+    bSave.addEventListener("click", function () {
+      editorState.node.content = area.value;
+      if (fsRoot.children.indexOf(editorState.node) < 0 &&
+          !JSON.stringify(fsRoot).includes(JSON.stringify(editorState.node.name))) {
+        fsRoot.children.push(editorState.node);
+      }
+      saveFs();
+      pathEl.textContent = editorState.path + " · salvo ✓";
+    });
+    bDown.addEventListener("click", function () {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([area.value], { type: "text/plain;charset=utf-8" }));
+      a.download = editorState.node.name;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+    rec.onShow = load;
+    load(opts);
+  }
+
+  function buildCalculadora(rec) {
+    var wrap = el("div", "calc");
+    var disp = el("div", "calc-display", "0");
+    var grid = el("div", "calc-grid");
+    wrap.append(disp, grid);
+    rec.body.appendChild(wrap);
+    var expr = "";
+    function show() { disp.textContent = expr || "0"; }
+    ["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−",
+     "1", "2", "3", "+", "±", "0", ",", "="].forEach(function (k) {
+      var b = el("button", /[÷×−+%]/.test(k) ? "op" : k === "=" ? "eq" : "", k);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        if (k === "C") expr = "";
+        else if (k === "⌫") expr = expr.slice(0, -1);
+        else if (k === "±") expr = expr.startsWith("-") ? expr.slice(1) : "-" + expr;
+        else if (k === "=") {
+          try {
+            var js = expr.replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+            if (!/^[0-9+\-*/.%() ]+$/.test(js)) throw new Error("inválido");
+            var val = Function('"use strict";return(' + js + ")")();
+            expr = String(Math.round(val * 1e10) / 1e10).replace(".", ",");
+          } catch (e) { expr = "Erro"; }
+        } else expr = (expr === "Erro" ? "" : expr) + k;
+        show();
+      });
+      grid.appendChild(b);
+    });
+    show();
+  }
+
+  function hwRows() {
+    var h = hw();
+    return [
+      ["Sistema", "Sinth OS 1.0 (WebOS Edition)"],
+      ["Kernel", "Linux 7.3 real, em PC x86 emulado (v86/WebAssembly)"],
+      ["Distro", "Sinth OS leve estilo Termux, base Alpine"],
+      ["Memória do guest", guestRamMB() + " MB" + (settings.ram === "auto" ? " (automática)" : " (escolhida)")],
+      ["Processadores do aparelho", h.cores ? h.cores + " núcleos lógicos" : "não informado pelo navegador"],
+      ["Memória do aparelho", h.deviceMemoryGB ? "≈ " + h.deviceMemoryGB + " GB" : "não informada pelo navegador"],
+      ["Tela", h.screen],
+      ["Toque", h.touch ? "sim — teclas extras no Terminal" : "não detectado"],
+      ["Rede", h.online ? "online" : "offline agora"],
+      ["WebAssembly", h.wasm ? "sim — o kernel boota aqui" : "não — sem boot neste navegador"]
+    ];
+  }
+  function buildConfiguracoes(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render() {
+      var wps = [["wp-verde", "Verde Mint"], ["wp-azul", "Azul"], ["wp-grafite", "Grafite"], ["wp-roxo", "Roxo"]];
+      var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"]];
+      wrap.innerHTML = "<h2>Configurações</h2>" +
+        "<h3>Papel de parede</h3><div class='wp-row'>" +
+        wps.map(function (w) {
+          return "<button type='button' class='wp-swatch " + w[0] + (settings.wallpaper === w[0] ? " sel" : "") +
+            "' data-wp='" + w[0] + "'>" + w[1] + "</button>";
+        }).join("") + "</div>" +
+        "<h3>Memória do Linux (guest)</h3><p>Vale no próximo boot do Terminal. Automática lê a memória e os núcleos do aparelho: celular recebe menos, PC forte recebe mais.</p>" +
+        "<div class='seg'>" + rams.map(function (r) {
+          return "<button type='button' data-ram='" + r[0] + "'" +
+            (String(settings.ram) === r[0] ? " class='on'" : "") + ">" + r[1] + "</button>";
+        }).join("") + "</div>" +
+        "<h3>Tela</h3><p><button type='button' id='cfgFull' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>⛶ Alternar tela cheia</button></p>" +
+        "<h3>Hardware detectado</h3><table>" +
+        hwRows().map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
+        "</table><p id='cfgStorage'></p>";
+      wrap.querySelectorAll("[data-wp]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.wallpaper = b.dataset.wp; saveSettings();
+          desktop.className = "desktop " + settings.wallpaper; render();
+        });
+      });
+      wrap.querySelectorAll("[data-ram]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.ram = b.dataset.ram; saveSettings(); render();
+        });
+      });
+      wrap.querySelector("#cfgFull").addEventListener("click", toggleFullscreen);
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var p = wrap.querySelector("#cfgStorage");
+          if (p && est.quota) p.textContent = "Armazenamento do navegador para este site: " +
+            Math.round((est.usage || 0) / 1048576) + " MB usados de ≈ " +
+            Math.round(est.quota / 1048576) + " MB (cache do sistema e seus arquivos).";
+        }).catch(function () {});
+      }
+    }
+    rec.onShow = render;
+    render();
+  }
+  function buildSobre(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render() {
+      wrap.innerHTML = "<h2>Sinth WebOS</h2>" +
+        "<p>Desktop estilo Linux Mint em programação web, com <b>Linux de verdade</b> dentro: " +
+        "o Terminal boota um kernel Linux real, com bash, sudo e pacotes reais " +
+        "(<b>pkg</b> e <b>sudo apt update</b>). Usuário: <b>xcape</b>.</p>" +
+        "<h3>Este computador</h3><table>" +
+        hwRows().map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
+        "</table><p id='sobreBattery'></p>" +
+        "<h3>Limites honestos</h3>" +
+        "<p>• O navegador não entrega o hardware de verdade: o Linux roda num PC x86 emulado (WebAssembly), " +
+        "com RAM adaptada ao aparelho, rede pelo navegador (sites externos podem barrar por CORS) e sem acesso a USB, disco ou GPU reais.</p>" +
+        "<p>• A sessão do Linux vive na memória: recarregar a página reinicia o sistema. " +
+        "Fechar a janela do Terminal não mata o kernel — reabrir volta à mesma sessão.</p>" +
+        "<p>• Os arquivos do programa Arquivos ficam guardados neste navegador, separados do sistema de arquivos do guest.</p>" +
+        "<p>• Primeiro boot baixa o sistema (~22 MB) e guarda em cache; depois abre rápido.</p>";
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (bat) {
+          var p = wrap.querySelector("#sobreBattery");
+          if (p) p.textContent = "Bateria do aparelho: " + Math.round(bat.level * 100) + "%" +
+            (bat.charging ? " (carregando)" : "") + ".";
+        }).catch(function () {});
+      }
+    }
+    rec.onShow = render;
+    render();
+  }
+
+  var BUILDERS = {
+    terminal: buildTerminal, arquivos: buildArquivos, editor: buildEditor,
+    calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre
+  };
+
+  /* ---------- ícones, painel, menu ---------- */
+  APPS.filter(function (a) { return a.desk; }).forEach(function (app) {
+    var b = el("button", "desk-icon",
+      '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
+    b.type = "button";
+    b.addEventListener("click", function () { openApp(app.id); });
+    $("deskIcons").appendChild(b);
+  });
+  APPS.filter(function (a) { return a.pin; }).forEach(function (app) {
+    var b = el("button", "pin", app.icon + '<span class="dot"></span>');
+    b.type = "button"; b.title = app.name; b.dataset.app = app.id;
+    b.setAttribute("aria-label", app.name);
+    b.addEventListener("click", function () { openApp(app.id); });
+    $("panelPins").appendChild(b);
+  });
+
+  var menu = $("mainMenu"), menuBtn = $("menuBtn");
+  function renderMenuApps(filter) {
+    var box = $("menuApps"); box.innerHTML = "";
+    APPS.filter(function (a) {
+      return !filter || (a.name + " " + a.desc).toLowerCase().includes(filter.toLowerCase());
+    }).forEach(function (app) {
+      var b = el("button", "menu-app",
+        '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
+      b.type = "button"; b.title = app.desc;
+      b.addEventListener("click", function () { toggleMenu(false); openApp(app.id); });
+      box.appendChild(b);
+    });
+    if (!box.children.length) box.appendChild(el("p", "menu-note", "Nenhum programa encontrado."));
+  }
+  function toggleMenu(show) {
+    var open = show != null ? show : menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    if (open) { renderMenuApps($("menuSearch").value); $("menuSearch").focus(); }
+  }
+  menuBtn.addEventListener("click", function (e) { e.stopPropagation(); toggleMenu(); });
+  $("menuSearch").addEventListener("input", function () { renderMenuApps(this.value); });
+  $("menuSearch").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      var first = $("menuApps").querySelector(".menu-app");
+      if (first) first.click();
+    }
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== menuBtn)
+      toggleMenu(false);
+    var cal = $("calendar");
+    if (!cal.classList.contains("hidden") && !cal.contains(e.target) && !$("trayClock").contains(e.target))
+      cal.classList.add("hidden");
+  });
+
+  /* energia: bloquear, reiniciar, desligar */
+  var lock = $("lockScreen");
+  function showLock(mode) {
+    lock.classList.remove("hidden");
+    lock.classList.toggle("off", mode === "off");
+    $("lockClock").textContent = mode === "off" ? "" :
+      new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    $("lockBtn").textContent = mode === "off" ? "Ligar" : "Entrar";
+    $("lockNote").textContent = mode === "off"
+      ? "Sinth WebOS desligado. Ligar recarrega o sistema."
+      : "Tela bloqueada. O Linux segue rodando atrás.";
+    lock.dataset.mode = mode;
+  }
+  document.querySelectorAll("[data-power]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      toggleMenu(false);
+      if (b.dataset.power === "lock") showLock("lock");
+      else if (b.dataset.power === "restart") location.reload();
+      else {
+        if (emulator && emulator.stop) try { emulator.stop(); } catch (e) {}
+        showLock("off");
+      }
+    });
+  });
+  $("lockBtn").addEventListener("click", function () {
+    if (lock.dataset.mode === "off") location.reload();
+    else lock.classList.add("hidden");
+  });
+
+  /* relógio, calendário, rede, tela cheia */
+  function tickClock() {
+    var now = new Date();
+    $("trayClock").innerHTML =
+      now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "<br>" +
+      now.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    if (!lock.classList.contains("hidden") && lock.dataset.mode !== "off")
+      $("lockClock").textContent = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  tickClock(); setInterval(tickClock, 15000);
+  $("trayClock").addEventListener("click", function () {
+    var cal = $("calendar");
+    if (!cal.classList.contains("hidden")) { cal.classList.add("hidden"); return; }
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    var first = new Date(y, m, 1), start = first.getDay();
+    var days = new Date(y, m + 1, 0).getDate(), prev = new Date(y, m, 0).getDate();
+    var html = "<h3>" + now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) + "</h3>" +
+      "<p class='cal-sub'>" + now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + "</p>" +
+      "<div class='cal-grid'>" + ["D", "S", "T", "Q", "Q", "S", "S"].map(function (d) { return "<b>" + d + "</b>"; }).join("");
+    for (var i = start - 1; i >= 0; i--) html += "<span class='dim'>" + (prev - i) + "</span>";
+    for (var d = 1; d <= days; d++)
+      html += "<span" + (d === now.getDate() ? " class='today'" : "") + ">" + d + "</span>";
+    cal.innerHTML = html + "</div>";
+    cal.classList.remove("hidden");
+  });
+  function paintNet() {
+    var on = navigator.onLine;
+    $("trayNet").textContent = on ? "🛜" : "🚫";
+    $("trayNet").title = on ? "Rede: online (clique para detalhes)" : "Rede: offline";
+  }
+  paintNet();
+  window.addEventListener("online", paintNet);
+  window.addEventListener("offline", paintNet);
+  $("trayNet").addEventListener("click", function () { openApp("sobre"); });
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  $("trayFull").addEventListener("click", toggleFullscreen);
+
+  /* atalhos padrão Linux */
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey && e.altKey && (e.key === "t" || e.key === "T")) {
+      e.preventDefault(); openApp("terminal"); return;
     }
     if (e.key === "Meta" || e.key === "Super") {
-      e.preventDefault(); openTerminal(); return;
+      e.preventDefault(); toggleMenu(); return;
     }
-    if (e.altKey && e.key === "F4") {
-      e.preventDefault(); win.classList.add("hidden"); return;
+    if (e.altKey && e.key === "Tab") {
+      e.preventDefault();
+      var ids = Object.keys(wins);
+      if (!ids.length) return;
+      var i = ids.indexOf(focusedId);
+      var next = ids[(i + 1) % ids.length];
+      wins[next].root.classList.remove("hidden");
+      wins[next].task.classList.remove("hidden");
+      focusWin(next);
+      if (wins[next].onShow) wins[next].onShow({});
+      return;
     }
-    if (e.altKey && e.key === "F10") {
-      e.preventDefault(); win.classList.toggle("max");
-      setTimeout(function () { if (fit) fit.fit(); }, 280);
+    if (e.altKey && e.key === "F4" && focusedId) { e.preventDefault(); closeApp(focusedId); return; }
+    if (e.altKey && e.key === "F10" && focusedId && wins[focusedId]) {
+      e.preventDefault();
+      wins[focusedId].root.classList.toggle("max");
+      if (wins[focusedId].onResize) setTimeout(wins[focusedId].onResize, 60);
     }
+    if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); }
   }, true);
+
+  /* abertura: desktop limpo, Terminal pronto para ligar */
+  ensureSW();
 })();
