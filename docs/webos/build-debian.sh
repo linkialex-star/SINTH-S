@@ -96,7 +96,7 @@ for p in out.glob("initramfs-*.txt"):
 manifest_path = out / "manifest.json"
 manifest = json.loads(manifest_path.read_text())
 manifest["initramfs"] = {
-    "size": len(pathlib.Path(sys.argv[1]).read_bytes()) * 3 // 4,
+    "size": len(__import__("base64").b64decode(src)),
     "sha256": hashlib.sha256(__import__("base64").b64decode(src)).hexdigest(),
     "chunks": names
 }
