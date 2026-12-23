@@ -2289,7 +2289,7 @@
         "<tr><td>Rede do guest (ne2k via navegador)</td><td>" + (navigator.onLine ? "✅ navegador online" : "🚫 navegador offline") + "</td></tr>" +
         "<tr><td>Repositórios oficiais Debian</td><td>apt/dpkg configurados no guest</td></tr>" +
         "<tr><td>Área de trabalho (vidro petróleo)</td><td>✅ rodando</td></tr>" +
-        "<tr><td>Firefox (navegador padrão)</td><td>✅ instalado</td></tr>" +
+        "<tr><td>Navegador WebOS</td><td>webview do navegador anfitrião</td></tr>" +
         "</table>" +
         "<p><button type='button' class='btn primary' id='svcRefresh'>Atualizar estado do guest</button></p>" +
         "<h3>Processos e init do guest (ao vivo)</h3><div id='svcOut'>" +
