@@ -104,3 +104,14 @@ roda em PC x86 emulado.
 ## Migração para 64 bits — Debian 13 Trixie
 
 O terminal agora usa a arquitetura **amd64/x86-64**, com Debian 13 Trixie (stable) e kernel Linux amd64 empacotado pelo próprio Debian. O motor v86 original não executa kernels de 64 bits; por isso a compilação foi migrada para o projeto v86_64, que mantém a API JavaScript compatível e adiciona long mode x86-64. O emulador e BIOS são compilados/empacotados no workflow do projeto. A loja mantém apps WebOS e instala pacotes Debian reais com apt/dpkg no guest. Os aplicativos gráficos nativos do Debian exigem um servidor gráfico no guest; o desktop WebOS não transforma automaticamente um pacote CLI em uma janela gráfica.
+
+
+## Próxima fase — Cinnamon real, loja Linux e recuperação de sessão
+
+**Status em 23/12/2026:** o desktop atual é um shell próprio com identidade Sinth; ainda não executa uma sessão Cinnamon real. Não confundir semelhança visual com integração do ambiente Cinnamon.
+
+O plano de execução, cronograma de 24 a 30/12, critérios de aceite, arquitetura, limites de hardware e diário técnico estão em [ROADMAP-CINNAMON.md](ROADMAP-CINNAMON.md). A meta é integrar Cinnamon Shell/Muffin/GTK/D-Bus ao mesmo Debian 13 amd64 usado pelo Terminal, preservar integralmente a identidade visual Sinth, instalar pacotes via APT/dpkg e oferecer applets Cinnamon reais. A loja deverá distinguir pacotes Linux, applets e aplicativos WebOS, sem camuflar um tipo como outro.
+
+**Persistência:** a próxima fase também prevê um arquivo de sessão versionado para recuperar configurações, arquivos do usuário, pacotes e applets instalados. A restauração deverá reinstalar pacotes pelos repositórios e validar o backup antes de alterar o sistema.
+
+**Hardware:** a página usa o processador do aparelho para executar WebAssembly, mas o Linux guest continua emulado. O navegador só libera hardware por APIs e permissões específicas; aceleração GPU nativa e acesso irrestrito a dispositivos não serão anunciados sem implementação e teste reais.
