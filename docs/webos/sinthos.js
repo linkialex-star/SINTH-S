@@ -66,10 +66,9 @@
   function guestRamMB() {
     if (settings.ram !== "auto") return Math.max(512, parseInt(settings.ram, 10) || 512);
     var h = hw();
-    // Debian rootfs is ~322 MB unpacked; leave enough room for kernel and userspace.
-    if (h.mobile) return 512;
-    if (h.deviceMemoryGB && h.deviceMemoryGB <= 2) return 512;
-    return 768;
+    // Start with a conservative 512 MB profile to reduce browser/WASM allocation
+    // pressure during VM creation. 768 MB and 1 GB remain selectable for Cinnamon.
+    return 512;
   }
 
   /* ---------- programas ---------- */
@@ -768,7 +767,8 @@
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
-      progress(94, "Criando a máquina virtual x86-64…");
+      progress(94, "Alocando 512 MB para a máquina virtual x86-64 · imagem Debian " +
+        (img.initramfs.byteLength / 1048576).toFixed(1) + " MB…");
       if (!term) makeTerm();
       var h = hw();
       emulator = new window.V86({
@@ -830,7 +830,7 @@
         }
       });
       emulator.add_listener("emulator-ready", function () {
-        progress(96, "Emulador pronto · aguardando kernel e Debian…");
+        progress(96, "Máquina virtual criada · iniciando kernel Debian 13…");
       });
     }).catch(function (err) {
       booting = false;
