@@ -12,7 +12,7 @@ sudo apt-get install -y debootstrap cpio gzip xz-utils
 
 sudo debootstrap --arch=i386 --foreign --variant=minbase \
   --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,locales,dialog,whiptail,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,pciutils,usbutils,lsof,strace,git,vim-tiny,man-db,manpages \
-  trixie "$FS" https://deb.debian.org/debian
+  bookworm "$FS" https://deb.debian.org/debian
 
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
 
@@ -24,9 +24,9 @@ cat > /etc/hosts <<EOF
 127.0.1.1 sinth
 EOF
 cat > /etc/apt/sources.list <<EOF
-deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
-deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
-deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 EOF
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bash-completion
@@ -66,7 +66,7 @@ if command -v dhclient >/dev/null 2>&1; then
   timeout 8 dhclient -1 eth0 >/dev/null 2>&1 || true
 fi
 echo
-echo "Debian GNU/Linux 13 (trixie) — Sinth WebOS"
+echo "Debian GNU/Linux 12 (bookworm) — Sinth WebOS"
 echo "Kernel Linux real · ambiente Debian i386 · usuário xcape"
 echo "SINTH-OS-BOOT-OK"
 exec setsid -c /bin/su - xcape </dev/ttyS0 >/dev/ttyS0 2>&1
@@ -98,7 +98,7 @@ manifest["initramfs"] = {
     "sha256": hashlib.sha256(__import__("base64").b64decode(src)).hexdigest(),
     "chunks": names
 }
-manifest["distribution"] = "Debian GNU/Linux 13 (trixie)"
+manifest["distribution"] = "Debian GNU/Linux 12 (bookworm)"
 manifest["architecture"] = "i386"
 manifest["rootfs"] = "debootstrap minbase + apt/dpkg"
 manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
