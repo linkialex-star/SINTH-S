@@ -23,7 +23,7 @@ Sinth IA) continua no serviço completo e está rotulado em cada página.
 | Pasta | Projeto | O que é |
 |---|---|---|
 | `apps/sinth-home` | Página Sinth | Capa editorial do ecossistema, com as seis ferramentas |
-| `apps/sinth-tv` | Sinth TV | 108 canais gratuitos em português tocando dentro da tela |
+| `apps/sinth-tv` | Sinth TV | 161 canais gratuitos em português tocando dentro da tela |
 | `apps/sinth-vantage` | Sinth Vantage | Radar de amostras e brindes grátis verificados (anti-click-bait) |
 | `apps/sinth-cam` | Sinth Cam | Globo de câmeras públicas ao vivo do mundo todo |
 | `apps/sinth-radio` | Sinth Radio | Rádio com as músicas do Alex e estreias da Sinth Record |
