@@ -107,6 +107,10 @@ test.describe("Sinth WebOS browser regression", () => {
     expect(aptInstall, "APT must install a real Debian package").toMatch(/tree v|tree version/i);
     const aptRemove = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get remove -y tree && dpkg -s tree 2>&1", 180000));
     expect(aptRemove, "APT must remove a real Debian package").toMatch(/not installed|no packages found/i);
+    const helpOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("help", 60000));
+    expect(helpOutput, "Debian bash help command").toContain("Manual do Sinth WebOS");
+    const manOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("man apt", 60000));
+    expect(manOutput, "Debian man command").toContain("sudo apt update");
     expect(errors, "terminal runtime errors").toEqual([]);
   });
 });
