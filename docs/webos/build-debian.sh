@@ -95,7 +95,7 @@ manifest = {
   "kernel": split(kernel_b64, "kernel"),
   "initramfs": split(initrd_b64, "debian-initramfs")
 }
-(out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+(out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 print(json.dumps({k: (v if not isinstance(v,dict) else {"size":v["size"],"chunks":len(v["chunks"])}) for k,v in manifest.items()}, indent=2))
 PY
 git config user.name "github-actions[bot]"
