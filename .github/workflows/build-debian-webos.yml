@@ -55,6 +55,8 @@ jobs:
           cp _build/v86_64/build/v86.wasm docs/webos/vendor/v86_64/build/
           cp _build/v86_64/bios/seabios.bin docs/webos/vendor/v86_64/bios/
           cp _build/v86_64/bios/vgabios.bin docs/webos/vendor/v86_64/bios/
+          cp _build/v86_64/LICENSE docs/webos/vendor/v86_64/
+          cp _build/v86_64/LICENSE.MIT docs/webos/vendor/v86_64/
           printf '%s\n' 'v86_64 from portlandhodl/v86_64 (BSD-2-Clause); built from master in CI.' > docs/webos/vendor/v86_64/ORIGIN.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
