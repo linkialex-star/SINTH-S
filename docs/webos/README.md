@@ -10,7 +10,7 @@ Página do Sinth WebOS no site Sinth: desktop original embutido de [sinth-core/x
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
 Edition)**, ambiente **Debian GNU/Linux 13 (trixie), amd64**, instalado com debootstrap minbase e rodando sobre o kernel
-Linux real (7.3.10-0-virt) num PC x86 emulado em WebAssembly (v86_64) dentro
+kernel Linux amd64 empacotado pelo Debian num PC x86-64 emulado em WebAssembly (v86_64) dentro
 do navegador. Não é shell simulado: o que se digita vai para a serial do
 kernel.
 
@@ -29,7 +29,7 @@ kernel.
   terminal, **Alt+Tab** alterna, **Super** abre, Alt+F4/F10, Ctrl+C
   interrompe (SIGINT), **Ctrl+Shift+C/V** copia/cola, seleção com mouse.
 - **Evidência de teste** (mesma imagem publicada, emulador em Node):
-  `uname` → `Linux sinth 7.3.10-0-virt … x86_64`;
+  `uname -m` → `x86_64`; `dpkg --print-architecture` → `amd64` (validação automatizada em andamento);
   `sudo apt update` e `apt install` serão validados no guest após o novo initramfs.
 
 ### Limites honestos
