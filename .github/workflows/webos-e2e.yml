@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 90); do
-            if curl -fsSL "https://linkialex-star.github.io/SINTH-S/webos/?check=$RANDOM" | grep -q "sinthos.js?v=20261223-debian17"; then
+            if curl -fsSL "https://linkialex-star.github.io/SINTH-S/webos/?check=$RANDOM" | grep -q "sinthos.js?v=20261223-debian18"; then
               echo "Latest Debian WebOS assets are published."
               exit 0
             fi
