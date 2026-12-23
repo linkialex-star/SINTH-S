@@ -2628,6 +2628,11 @@
   if (new URLSearchParams(location.search).has("e2e")) {
     window.__SINTH_TEST__ = {
       apps: APPS.map(function (a) { return { id: a.id, name: a.name }; }),
+      storeApps: STORE_APPS.map(function (a) { return { id: a.id, name: a.name }; }),
+      installStoreApp: function (id) {
+        if (settings.installed.indexOf(id) < 0) settings.installed.push(id);
+        saveSettings(); syncInstalledApps(); renderDeskIcons(); renderPins();
+      },
       openApp: openApp,
       runCommand: guestRun,
       state: function () { return { booted: booted, booting: booting, status: statusEl ? statusEl.textContent : "" }; }
