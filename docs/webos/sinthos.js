@@ -619,24 +619,12 @@
       var at = url.indexOf(marker);
       if (at < 0) return origFetch(input, init);
       var target = decodeURIComponent(url.slice(at + marker.length));
-      var m = target.match(/dl-cdn\.alpinelinux\.org\/sinth\/main\/x86\/([^/?#]+)$/);
-      if (!m) {
-        return origFetch(target, init).catch(function () {
-          return origFetch("https://api.codetabs.com/v1/proxy/?quest=" +
-            encodeURIComponent(target), init);
-        });
-      }
-      var file = m[1];
-      if (!repoCache[file]) {
-        repoCache[file] = origFetch("repo-data/" + file + ".b64.txt")
-          .then(function (r) { if (!r.ok) throw new Error("repo HTTP " + r.status); return r.text(); })
-          .then(function (t) { return b64ToBuffer(t.trim()); });
-      }
-      return repoCache[file].then(function (buf) {
-        return new Response(buf.slice(0), { status: 200, headers: { "Content-Type": "application/octet-stream" } });
-      }).catch(function (err) {
-        delete repoCache[file];
-        return new Response("repo error: " + err.message, { status: 502 });
+      return origFetch(target, init).catch(function () {
+        return origFetch("https://api.codetabs.com/v1/proxy/?quest=" +
+          encodeURIComponent(target), init);
+      }).catch(function () {
+        return origFetch("https://api.allorigins.win/raw?url=" +
+          encodeURIComponent(target), init);
       });
     };
   }
