@@ -24,6 +24,11 @@ test.describe("Sinth WebOS browser regression", () => {
       await expect(win).toBeVisible({ timeout: 15000 });
       await expect(win.locator(".win-title")).toBeVisible();
       await expect(win.locator(".win-body")).not.toBeEmpty();
+      if (id === "cinnamon") {
+        await expect(win.locator(".sinth-linux-screen canvas")).toHaveCount(1);
+        await expect(win.getByRole("button", { name: "Instalar Cinnamon real pelo APT" })).toBeVisible();
+        await expect(win.getByRole("button", { name: "Iniciar Cinnamon" })).toBeVisible();
+      }
 
       await win.getByRole("button", { name: "Minimizar" }).click();
       await expect(win).toHaveClass(/hidden/);
@@ -68,6 +73,8 @@ test.describe("Sinth WebOS browser regression", () => {
     await expect(storeWin).toBeVisible();
     await storeWin.locator("#storeSearch").fill("tree");
     await expect(storeWin.locator('[data-pkginst="tree"]')).toBeVisible();
+    await storeWin.locator("#storeSearch").fill("cinnamon-core");
+    await expect(storeWin.locator('[data-pkginst="cinnamon-core"]')).toBeVisible();
     expect(errors, "browser runtime errors").toEqual([]);
   });
 
