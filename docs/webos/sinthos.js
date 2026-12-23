@@ -2434,7 +2434,7 @@
     function render(out, msg) {
       wrap.innerHTML = "<h2>🔄 Atualizações</h2>" +
         "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositórios oficiais Debian</b> " +
-        "(repositórios oficiais Debian via <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
+        "(atualizados com <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
         "publicando uma nova versão da página — o cache troca sozinho na próxima abertura.</p>" +
         guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
         "<p><button type='button' class='btn primary' id='updCheck'>Verificar atualizações</button> " +
