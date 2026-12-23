@@ -2863,6 +2863,8 @@
         saveSettings(); syncInstalledApps(); renderDeskIcons(); renderPins();
       },
       openApp: openApp,
+      exportSession: exportSession,
+      importSession: importSession,
       runCommand: guestRun,
       state: function () { return { booted: booted, booting: booting, status: statusEl ? statusEl.textContent : "" }; }
     };
