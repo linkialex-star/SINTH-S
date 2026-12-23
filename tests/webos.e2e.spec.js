@@ -14,6 +14,7 @@ test.describe("Sinth WebOS browser regression", () => {
     const menuApps = page.locator("#menuApps .menu-app[data-app]");
     const ids = await menuApps.evaluateAll(nodes => [...new Set(nodes.map(n => n.dataset.app))]);
     expect(ids.length).toBeGreaterThanOrEqual(17);
+    await page.locator("#menuBtn").click(); // close menu before the launch loop
 
     // Launch every application exposed in the Start menu.
     for (const id of ids) {
@@ -56,33 +57,38 @@ test.describe("Sinth WebOS browser regression", () => {
     test.setTimeout(600000);
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator('#deskIcons [data-app="terminal"]').click();
     await expect(page.locator("#termStatus")).toContainText("Debian 12", { timeout: 600000 });
     await expect(page.locator("#bootMsg")).toHaveCount(0, { timeout: 30000 }).catch(() => {});
-    // The serial console is the real guest shell; type into xterm and verify its output.
-    const input = page.locator(".xterm-helper-textarea");
-    await input.click();
+    // Run commands through the guest serial capture API, not by matching echoed keystrokes.
+    await expect.poll(async () => page.evaluate(() => window.__SINTH_TEST__?.state().booted), { timeout: 600000 }).toBe(true);
     const commands = [
       ["whoami", "xcape"],
       ["id", "uid=1000"],
       ["cat /etc/os-release", "Debian GNU/Linux 12"],
       ["uname -a", "Linux"],
       ["pwd", "/home/xcape"],
-      ["ls /", "etc"],
+      ["ls -la /", "etc"],
       ["echo SINTH_TERMINAL_OK", "SINTH_TERMINAL_OK"],
       ["mkdir -p /tmp/sinth-test && touch /tmp/sinth-test/file && test -f /tmp/sinth-test/file && echo FS_OK", "FS_OK"],
+      ["cp /tmp/sinth-test/file /tmp/sinth-test/copy && mv /tmp/sinth-test/copy /tmp/sinth-test/moved && test -f /tmp/sinth-test/moved && echo COPY_MOVE_OK", "COPY_MOVE_OK"],
+      ["grep root /etc/passwd", "root:"],
+      ["find /tmp/sinth-test -maxdepth 1 -type f", "file"],
       ["ip addr show lo", "127.0.0.1"],
       ["ps", "PID"],
+      ["df -h /", "/dev"],
+      ["free -h", "Mem:"],
       ["sudo -n true && echo SUDO_OK", "SUDO_OK"],
       ["dpkg --print-architecture", "i386"],
-      ["apt --version", "apt"]
+      ["apt --version", "apt 2.6"]
     ];
     for (const [cmd, expected] of commands) {
-      await input.fill(cmd);
-      await input.press("Enter");
-      await expect(page.locator(".xterm-screen")).toContainText(expected, { timeout: 45000 });
+      const output = await page.evaluate(async cmd => await window.__SINTH_TEST__.runCommand(cmd, 45000), cmd);
+      expect(output, `command: ${cmd}`).toContain(expected);
     }
+    const aptUpdate = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get update", 180000));
+    expect(aptUpdate, "apt-get update should fetch Debian package indexes").not.toMatch(/Could not resolve|Temporary failure|Failed to fetch|404 Not Found/);
     expect(errors, "terminal runtime errors").toEqual([]);
   });
 });
