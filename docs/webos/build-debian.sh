@@ -55,7 +55,7 @@ while IFS= read -r mod; do
   sudo mkdir -p "$KEEP/$(dirname "$rel")"
   sudo cp -a "$mod" "$KEEP/$rel"
   FOUND=$((FOUND + 1))
-done < <(sudo find "$MODROOT" -type f \\( -name 'ne2k-pci.ko*' -o -name '8390.ko*' \\))
+done < <(sudo find "$MODROOT" -type f \( -name 'ne2k-pci.ko*' -o -name '8390.ko*' \))
 if [ "$FOUND" -ge 2 ]; then
   for meta in modules.builtin modules.builtin.modinfo modules.order; do
     [ ! -f "$MODROOT/$meta" ] || sudo cp -a "$MODROOT/$meta" "$KEEP/"
