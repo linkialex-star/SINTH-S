@@ -159,9 +159,11 @@ footer .in{max-width:1180px;margin:auto;padding:26px 22px;display:flex;gap:20px;
 <script>
 const MIRRORS=["https://de1.api.radio-browser.info","https://de2.api.radio-browser.info","https://nl1.api.radio-browser.info","https://at1.api.radio-browser.info"];
 let mirror=0;
-async function api(path){
+async function api(path,fresh=false){
   for(let i=0;i<MIRRORS.length;i++){
-    try{const r=await fetch(MIRRORS[(mirror+i)%MIRRORS.length]+"/json"+path);if(r.ok){mirror=(mirror+i)%MIRRORS.length;return await r.json();}}catch(e){}
+    // fresh: sorteio nunca pode vir do cache do navegador, senão a lista
+    // "aleatória" se repete e o passar cai na mesma estação.
+    try{const r=await fetch(MIRRORS[(mirror+i)%MIRRORS.length]+"/json"+path,fresh?{cache:"no-store"}:undefined);if(r.ok){mirror=(mirror+i)%MIRRORS.length;return await r.json();}}catch(e){}
   }
   throw new Error("catálogo indisponível");
 }
@@ -169,14 +171,25 @@ const $=id=>document.getElementById(id);
 const audio=$("audio");
 let current=null,playing=false;
 let history=[],hIndex=-1;
+let played=[]; // últimas estações tocadas (para o sorteio não repetir)
+let shuffleSeq=0;
 let scope={type:'world',label:'🌍 Aleatório'};
 let countriesData=[];
 const store=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||"[]"):localStorage.setItem(k,JSON.stringify(v));
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function meta(s){return [s.state,s.country,s.language,(s.tags||"").split(",").slice(0,3).join(" · "),s.bitrate?s.bitrate+" kbps":""].filter(Boolean).join(" · ");}
+const normName=s=>(s&&s.name||"").trim().toLowerCase();
+const stationUrl=s=>((s&&(s.url_resolved||s.url))||"").trim().toLowerCase();
+function sameStation(a,b){
+  if(!a||!b)return false;
+  return (a.stationuuid&&a.stationuuid===b.stationuuid)
+    ||(stationUrl(a)&&stationUrl(a)===stationUrl(b))
+    ||(normName(a)&&normName(a)===normName(b));
+}
 function setStation(s,autoplay,push=true){
   current=s;
-  if(push){history=history.slice(0,hIndex+1);if(!history.length||history[history.length-1].stationuuid!==s.stationuuid)history.push(s);hIndex=history.length-1;}
+  played=played.filter(p=>!sameStation(p,s));played.push(s);played=played.slice(-12);
+  if(push){history=history.slice(0,hIndex+1);if(!history.length||!sameStation(history[history.length-1],s))history.push(s);hIndex=history.length-1;}
   updateTransport();
   $("st-name").textContent=s.name.trim();
   $("st-meta").textContent=meta(s);
@@ -191,11 +204,11 @@ async function play(){
 }
 function pause(){audio.pause();playing=false;$("bigplay").textContent="▶";$("live-label").textContent="Pausado";}
 $("bigplay").onclick=()=>{if(!current)return shuffle(true);playing?pause():play();};
-function updateTransport(){$("prev").disabled=hIndex<=0;}
-$("prev").onclick=()=>{if(hIndex>0){hIndex--;setStation(history[hIndex],true,false);}};
-$("next").onclick=()=>{if(hIndex<history.length-1){hIndex++;setStation(history[hIndex],true,false);}else shuffle(true);};
+function updateTransport(){$("prev").disabled=!history.slice(0,hIndex).some(s=>!sameStation(s,current));}
+$("prev").onclick=()=>{let i=hIndex-1;while(i>0&&sameStation(history[i],current))i--;if(i>=0&&!sameStation(history[i],current)){hIndex=i;setStation(history[hIndex],true,false);}};
+$("next").onclick=()=>{let i=hIndex+1;while(i<history.length&&sameStation(history[i],current))i++;if(i<history.length){hIndex=i;setStation(history[hIndex],true,false);}else shuffle(true);};
 audio.addEventListener("playing",()=>{playing=true;$("bigplay").textContent="❚❚";$("live-label").textContent="Ao vivo, agora";pushRecent(current);});
-audio.addEventListener("error",()=>{if(current){$("live-label").textContent="Stream indisponível — sorteando outra…";setTimeout(()=>shuffle(playing),900);}});
+audio.addEventListener("error",()=>{const failed=current;if(failed&&failed.url_resolved){$("live-label").textContent="Stream indisponível — sorteando outra…";setTimeout(()=>{if(current===failed)shuffle(playing);},900);}});
 const XCAPE_TRACKS=["Óbvio","É Tudo Tão Frágil","Tell Me The Truth","Domingo","Pensei Tão Alto","Beba a vida","We are all","Sala Número 309","Lies on the Wire","Normal, Não","Homem Chernobyl","Caí Tão Fundo","Perfeição Óssea","Reguei Pedras"];
 const xcapeFiles={};
 document.addEventListener("change",e=>{
@@ -204,11 +217,34 @@ document.addEventListener("change",e=>{
   $("xcape-files-note").textContent=e.target.files.length+" arquivo(s) prontos para o easter egg.";
 });
 function xcapeStation(){
-  const title=XCAPE_TRACKS[Math.floor(Math.random()*XCAPE_TRACKS.length)];
+  const recentTitles=new Set(played.filter(p=>p.xcape).map(p=>p.stationuuid));
+  let pool=XCAPE_TRACKS.filter(t=>!recentTitles.has("xcape-"+t));
+  if(!pool.length)pool=XCAPE_TRACKS.filter(t=>!current||current.stationuuid!=="xcape-"+t);
+  const title=pool[Math.floor(Math.random()*pool.length)];
   const key=Object.keys(xcapeFiles).find(k=>k.includes(title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(" ")[0]));
-  return {stationuuid:"xcape-"+title,name:"Estação Secreta Sinth — "+title,country:"Nepomuceno · Brasil",state:"",language:"português",tags:"easter egg · do xcape",bitrate:0,url_resolved:key?xcapeFiles[key]:"",xcape:true};
+  return {stationuuid:"xcape-"+title,name:"Estação Secreta Sinth — "+title,country:"Brasil",state:"",language:"português",tags:"easter egg · do xcape",bitrate:0,url_resolved:key?xcapeFiles[key]:"",xcape:true};
+}
+function pickCandidate(list){
+  // Candidatas HTTPS, sem duplicatas (uuid, stream ou nome) e fora das
+  // últimas tocadas — a atual nunca entra. Sorteia entre todas, nunca
+  // pega simplesmente a primeira da lista.
+  const recent=played.slice(-8);
+  const seen=new Set(),pool=[];
+  for(const s of list||[]){
+    if(!(s.url_resolved||"").startsWith("https://"))continue;
+    const key=s.stationuuid+"|"+stationUrl(s)+"|"+normName(s);
+    if(seen.has(key))continue;seen.add(key);
+    if(recent.some(p=>sameStation(p,s)))continue;
+    pool.push(s);
+  }
+  if(pool.length)return pool[Math.floor(Math.random()*pool.length)];
+  // Escopo pequeno (país com poucas estações): relaxa as recentes,
+  // mas a estação atual continua proibida.
+  const fallback=(list||[]).filter(s=>(s.url_resolved||"").startsWith("https://")&&!sameStation(current,s));
+  return fallback.length?fallback[Math.floor(Math.random()*fallback.length)]:null;
 }
 async function shuffle(autoplay){
+  const seq=++shuffleSeq;
   if(scope.type==='world'&&Math.random()<1/12){ // easter egg: ~1 em 12 sorteios é uma faixa do xcape
     const s=xcapeStation();setStation(s,false);
     $("live-label").textContent="Você achou a estação secreta";
@@ -218,14 +254,21 @@ async function shuffle(autoplay){
   }
   $("live-label").textContent="Sorteando uma estação…";
   try{
-    let path="/stations/search?order=random&limit=12&hidebroken=true";
-    if(scope.type==='country')path+="&countrycode="+scope.code;
-    else if(scope.type==='continent'){const pool=countriesData.filter(c=>CONTINENTS[scope.code].includes(c.iso_3166_1));const pick=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;if(pick)path+="&countrycode="+pick.iso_3166_1;}
-    else path+="&has_geo_info=true";
-    const list=await api(path);
-    const s=list.find(x=>(x.url_resolved||"").startsWith("https://"))||list[0];
-    if(s)setStation(s,autoplay);
-  }catch(e){$("live-label").textContent="Catálogo indisponível agora";}
+    for(let attempt=0;attempt<4;attempt++){
+      let path="/stations/search?order=random&hidebroken=true&limit="+(scope.type==='country'?100:40);
+      if(scope.type==='country')path+="&countrycode="+scope.code;
+      else if(scope.type==='genre')path+="&tag="+encodeURIComponent(scope.code);
+      else if(scope.type==='continent'){const pool=countriesData.filter(c=>CONTINENTS[scope.code].includes(c.iso_3166_1));const pick=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;if(pick)path+="&countrycode="+pick.iso_3166_1;}
+      else path+="&has_geo_info=true";
+      const list=await api(path,true); // sem cache: lista nova a cada pulo
+      if(seq!==shuffleSeq)return; // um pulo mais novo já assumiu
+      const s=pickCandidate(list);
+      if(s){setStation(s,autoplay);return;}
+      // Lista só tinha a atual/recentes: tenta de novo (outro país do
+      // continente, outra página aleatória) em vez de repetir a estação.
+    }
+    $("live-label").textContent=current?"Só há esta estação neste escopo agora":"Catálogo indisponível agora";
+  }catch(e){if(seq===shuffleSeq)$("live-label").textContent="Catálogo indisponível agora";}
 }
 
 function isFav(s){return store("sinth-radio-favs").some(f=>f.stationuuid===s.stationuuid);}
