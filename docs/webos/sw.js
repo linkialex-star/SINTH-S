@@ -4,7 +4,7 @@
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
      e aqui servimos os .apk reais guardados em repo-data/ (base64).
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-v14";
+var CACHE = "sinthos-debian-v15";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
@@ -32,18 +32,7 @@ self.addEventListener("fetch", function (e) {
   /* pedidos do guest via cors_proxy do v86: repo-proxy?url=<encodado> */
   if (url.pathname.endsWith("/repo-proxy")) {
     var target = url.searchParams.get("url") || "";
-    var m = target.match(/dl-cdn\.alpinelinux\.org\/sinth\/main\/x86\/([^/?#]+)$/);
-    if (m) {
-      e.respondWith(
-        fetch("repo-data/" + m[1] + ".b64.txt")
-          .then(function (r) {
-            if (!r.ok) return new Response("not found", { status: 404 });
-            return r.text().then(b64Response);
-          })
-          .catch(function () { return new Response("repo error", { status: 502 }); })
-      );
-      return;
-    }
+    /* Debian: encaminha os repositórios oficiais pelo relay CORS do navegador. */
     /* rede online do guest: direto (CORS pode barrar) e proxies públicos */
     e.respondWith(
       fetch(target).catch(function () {
