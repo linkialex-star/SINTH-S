@@ -775,7 +775,7 @@
             }, 550);
             setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
-            setTimeout(installManualInGuest, 6000);
+            setTimeout(installManualInGuest, 6000);\n            setTimeout(restorePendingPackages, 10000);
           }
         }
       });
@@ -1950,21 +1950,67 @@
     render();
   }
   /* ---------- sessão do usuário: salvar / importar (.config) ---------- */
+  function safePackageList(items) {
+    if (!Array.isArray(items)) return [];
+    return Array.from(new Set(items.filter(function (name) {
+      return typeof name === "string" && /^[a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?$/.test(name);
+    }))).slice(0, 250);
+  }
   function exportSession() {
-    var data = {
-      formato: "sinth-webos-sessao", versao: 1,
-      exportadoEm: new Date().toISOString(), usuario: "xcape",
-      settings: settings, arquivos: fsRoot,
-      notas: (function () { try { return JSON.parse(localStorage.getItem("sinthos-notes") || "[]"); } catch (e) { return []; } })()
-    };
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)],
-      { type: "application/json;charset=utf-8" }));
-    a.download = "sinth-webos-xcape.config";
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    var collect = booted && emulator
+      ? guestRun("apt-mark showmanual | sort -u | head -250", 90000).catch(function () { return []; })
+      : Promise.resolve([]);
+    collect.then(function (out) {
+      var packages = safePackageList(String(out || "").split(/\r?\n/));
+      if (!packages.length) packages = safePackageList(settings.pkgInstalled || []);
+      var data = {
+        formato: "sinth-webos-sessao", versao: 2,
+        exportadoEm: new Date().toISOString(), usuario: "xcape",
+        settings: settings, arquivos: fsRoot, pacotesDebian: packages,
+        origemPacotes: booted ? "apt-mark showmanual" : "lista local disponível; guest desligado",
+        notas: (function () { try { return JSON.parse(localStorage.getItem("sinthos-notes") || "[]"); } catch (e) { return []; } })()
+      };
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)],
+        { type: "application/json;charset=utf-8" }));
+      a.download = "sinth-webos-xcape.config";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      logEvent("backup", "sessão exportada com " + packages.length + " pacotes Debian manuais");
+    }).catch(function (err) {
+      alert("Não foi possível consultar os pacotes do Linux: " + err.message);
+    });
   }
   var importInput = null;
+  function restorePendingPackages() {
+    var pending = safePackageList(settings.restorePackagesPending || []);
+    if (!pending.length || !booted || !emulator) return Promise.resolve(false);
+    settings.restorePackagesPending = [];
+    saveSettings();
+    var batches = [];
+    for (var i = 0; i < pending.length; i += 12) batches.push(pending.slice(i, i + 12));
+    setStatus("Restaurando " + pending.length + " pacotes Debian do backup…");
+    var chain = guestRun("sudo apt-get update", 240000).then(function (out) {
+      if (term) term.write("\\r\\n" + out + "\\r\\n");
+      return batches.reduce(function (p, batch) {
+        return p.then(function () {
+          return guestRun("sudo apt-get install -y --no-install-recommends " + batch.join(" "), 300000)
+            .then(function (result) { if (term) term.write("\\r\\n" + result + "\\r\\n"); });
+        });
+      }, Promise.resolve());
+    });
+    return chain.then(function () {
+      settings.pkgInstalled = pending.slice(); saveSettings();
+      setStatus("Pacotes do backup restaurados.");
+      logEvent("backup", pending.length + " pacotes Debian reinstalados");
+      return true;
+    }).catch(function (err) {
+      settings.restorePackagesPending = pending; saveSettings();
+      setStatus("Restauração de pacotes incompleta: " + err.message);
+      logEvent("backup", "falha ao restaurar pacotes: " + err.message);
+      return false;
+    });
+  }
   function importSession() {
     if (!importInput) {
       importInput = el("input"); importInput.type = "file";
@@ -1976,18 +2022,27 @@
         importInput.value = "";
         if (!f) return;
         f.text().then(function (t) {
+          if (f.size > 20 * 1024 * 1024) throw new Error("backup maior que o limite de 20 MB");
           var data = JSON.parse(t);
-          if (!data || data.formato !== "sinth-webos-sessao")
-            throw new Error("arquivo não é uma sessão do Sinth WebOS");
+          if (!data || data.formato !== "sinth-webos-sessao" || ![1, 2].includes(data.versao))
+            throw new Error("arquivo ou versão de sessão não reconhecida");
+          var packages = safePackageList(data.pacotesDebian || []);
+          if (packages.length && !confirm("O backup contém " + packages.length +
+              " pacotes Debian. Deseja reinstalá-los pelo APT? Isso pode consumir dados e tempo.")) packages = [];
           if (data.settings) { Object.assign(settings, data.settings);
-            settings.wallpaper = "wp-espaco"; settings.session = "petroleo"; saveSettings(); }
+            settings.wallpaper = "wp-espaco"; settings.session = "petroleo"; }
+          settings.restorePackagesPending = packages;
           if (data.arquivos && data.arquivos.type === "dir") { fsRoot = data.arquivos; saveFs(); }
           if (Array.isArray(data.notas)) {
             try { localStorage.setItem("sinthos-notes", JSON.stringify(data.notas)); } catch (e) {}
           }
+          saveSettings();
           desktop.className = "desktop " + settings.wallpaper;
           syncInstalledApps(); renderDeskIcons(); renderPins();
-          alert("Sessão importada: personalizações, apps instalados e arquivos restaurados.");
+          if (packages.length && booted) restorePendingPackages();
+          alert("Configurações, arquivos e notas recuperados. " +
+            (packages.length ? packages.length + " pacotes serão reinstalados no Debian." :
+              "Nenhum pacote Debian será reinstalado."));
         }).catch(function (err) {
           alert("Não consegui importar: " + ((err && err.message) || err));
         });
