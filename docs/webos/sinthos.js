@@ -2828,7 +2828,7 @@
       run("pkill -TERM -f cinnamon-session || true; pkill -TERM Xorg || true; pkill -TERM -f 'startx' || true", 30000)
         .then(function () { setMsg("Solicitado encerramento da sessão gráfica."); });
     });
-    rec.onShow = function () { linuxScreen.style.display = "flex"; boot(); };
+    rec.onShow = function () { linuxScreen.style.display = "flex"; };
     rec.onClose = function () {
       if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(false);
       if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(false);
