@@ -7,7 +7,7 @@ OUT="$ROOT/payload"
 mkdir -p "$FS" "$OUT"
 sudo apt-get update
 sudo apt-get install -y debootstrap cpio gzip xz-utils
-sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,adduser,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,git,vim-tiny,python3,python3-venv,make,gcc,g++,pkg-config,unzip,zip,tar,xz-utils,bzip2,rsync,openssh-client,sqlite3,netcat-openbsd,linux-image-amd64 trixie "$FS" https://deb.debian.org/debian
+sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,adduser,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,vim-tiny,unzip,zip,tar,xz-utils,bzip2,rsync,openssh-client,sqlite3,netcat-openbsd,linux-image-amd64 trixie "$FS" https://deb.debian.org/debian
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
 sudo chroot "$FS" /bin/bash -c '
 set -e
@@ -23,7 +23,7 @@ deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-
 deb https://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 EOF
 apt-get update
-apt-get install -y --no-install-recommends linux-image-amd64 bash-completion sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget git nano htop less procps psmisc net-tools bind9-dnsutils file findutils grep sed gawk coreutils util-linux kmod lsof strace python3 python3-venv make gcc g++ pkg-config unzip zip tar xz-utils bzip2 rsync openssh-client sqlite3 netcat-openbsd
+apt-get install -y --no-install-recommends linux-image-amd64 bash-completion sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget nano htop less procps psmisc net-tools bind9-dnsutils file findutils grep sed gawk coreutils util-linux kmod lsof strace unzip zip tar xz-utils bzip2 rsync openssh-client sqlite3 netcat-openbsd
 adduser --uid 1000 --disabled-password --gecos "" xcape || true
 echo "xcape ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/xcape
 chmod 0440 /etc/sudoers.d/xcape
@@ -42,6 +42,29 @@ rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/cache/man/* /var/
 KERNEL="$(sudo find "$FS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -1)"
 test -n "$KERNEL"
 KVER="${KERNEL##*/vmlinuz-}"
+# Keep only the NE2000 PCI driver and its dependencies; v86_64 emulates this NIC.
+sudo chroot "$FS" depmod -a "$KVER"
+MODLIST="$(sudo chroot "$FS" /sbin/modprobe --show-depends ne2k-pci 2>/dev/null | awk '$1=="insmod"{print $2}' | sort -u)"
+if [ -n "$MODLIST" ]; then
+  MODROOT="$FS/lib/modules/$KVER"
+  KEEP="$WORK/keep-modules"
+  sudo rm -rf "$KEEP"
+  sudo mkdir -p "$KEEP"
+  while IFS= read -r mod; do
+    [ -n "$mod" ] || continue
+    sudo mkdir -p "$KEEP/$(dirname "${mod#/lib/modules/$KVER/}")"
+    sudo cp -a "$FS$mod" "$KEEP/${mod#/lib/modules/$KVER/}"
+  done <<< "$MODLIST"
+  for meta in modules.dep modules.alias modules.softdep modules.symbols modules.symbols.bin modules.builtin modules.builtin.modinfo modules.order; do
+    [ ! -f "$MODROOT/$meta" ] || sudo cp -a "$MODROOT/$meta" "$KEEP/"
+  done
+  sudo rm -rf "$MODROOT"
+  sudo mkdir -p "$MODROOT"
+  sudo cp -a "$KEEP/." "$MODROOT/"
+  sudo rm -rf "$KEEP"
+fi
+echo "Rootfs size by top-level directory before packing:"
+sudo du -x -h -d 1 "$FS" | sort -h | tail -20
 sudo tee "$FS/init" >/dev/null <<'INIT'
 #!/bin/bash
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
