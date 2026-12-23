@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sinth WebOS — Desktop Linux no navegador</title>
 <meta name="description" content="Sinth WebOS: desktop estilo Linux Mint com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
-<link rel="stylesheet" href="terminal.css?v=20261223-4" />
+<link rel="stylesheet" href="terminal.css?v=20261223-5" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
@@ -50,6 +50,15 @@
   <!-- calendário do relógio -->
   <div class="calendar hidden" id="calendar" role="dialog" aria-label="Calendário"></div>
 
+  <!-- tela de carregamento do sistema: animação + barra de progresso do boot real -->
+  <div class="boot-splash" id="bootSplash" role="status" aria-label="Carregando o Sinth WebOS">
+    <div class="splash-mark" aria-hidden="true"><span>S</span><i class="splash-ring"></i></div>
+    <div class="splash-name">sinth <b>WebOS</b></div>
+    <div class="splash-bar"><div id="splashBarFill"></div></div>
+    <p class="splash-msg" id="splashMsg">Carregando o sistema…</p>
+    <p class="splash-pct" id="splashPct"></p>
+  </div>
+
   <!-- tela de bloqueio / desligado -->
   <div class="lock hidden" id="lockScreen">
     <div class="lock-clock" id="lockClock"></div>
@@ -61,6 +70,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js?v=20261223-4" defer></script>
+<script src="sinthos.js?v=20261223-5" defer></script>
 </body>
 </html>

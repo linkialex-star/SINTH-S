@@ -207,13 +207,27 @@
   var emulator = null, term = null, fit = null, booted = false, booting = false;
   var bootEl, bootMsg, bootBar, statusEl, termEl;
   function setStatus(t) { if (statusEl) statusEl.textContent = t; }
+  var splash = $("bootSplash");
+  function splashProgress(pct, msg) {
+    var fill = $("splashBarFill"), m = $("splashMsg"), p = $("splashPct");
+    if (fill) fill.style.width = Math.round(pct) + "%";
+    if (m && msg) m.textContent = msg;
+    if (p) p.textContent = Math.round(pct) + "%";
+  }
+  function showSplash(msg) {
+    if (!splash) return;
+    splash.classList.remove("done");
+    splashProgress(2, msg || "Carregando o sistema…");
+  }
+  function hideSplash() { if (splash) splash.classList.add("done"); }
   function progress(pct, msg) {
     if (bootBar) bootBar.style.width = Math.round(pct) + "%";
     if (bootMsg && msg) bootMsg.textContent = msg;
+    splashProgress(pct, msg);
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-4", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-5", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -334,6 +348,7 @@
       return;
     }
     booting = true;
+    showSplash("Ligando o Sinth OS…");
     bootEl.classList.remove("done");
     progress(2, "Preparando o Sinth OS…");
     installRepoRelay();
@@ -375,7 +390,7 @@
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
-            setTimeout(function () { bootEl.classList.add("done"); }, 350);
+            setTimeout(function () { bootEl.classList.add("done"); hideSplash(); }, 550);
             setStatus("Sinth OS 1.0 · kernel Linux 7.3 · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
           }
@@ -386,7 +401,8 @@
       });
     }).catch(function (err) {
       booting = false;
-      progress(0, "Falha ao baixar o sistema: " + err.message + " — feche e abra o Terminal para tentar de novo.");
+      progress(0, "Falha ao baixar o sistema: " + err.message + " — toque para fechar e reabra o Terminal.");
+      if (splash) splash.onclick = function () { hideSplash(); splash.onclick = null; };
       setStatus("Erro de download — reabra o Terminal");
     });
   }
@@ -831,6 +847,11 @@
     if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); }
   }, true);
 
-  /* abertura: desktop limpo, Terminal pronto para ligar */
+  /* abertura: animação de carregamento enquanto o desktop monta, depois some */
+  splashProgress(70, "Carregando o sistema…");
+  requestAnimationFrame(function () {
+    splashProgress(100, "Sinth WebOS pronto.");
+    setTimeout(hideSplash, 450);
+  });
   ensureSW();
 })();
