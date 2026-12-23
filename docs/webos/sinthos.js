@@ -1,4 +1,4 @@
-/* Sinth WebOS — desktop minimalista e futurista em aero glass (preto,
+/* Sinth WebOS — desktop elegante em vidro petróleo (preto,
    branco, azul claro e cinza), em programação web,
    com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
    WebAssembly), distro Sinth OS leve estilo Termux sobre base Alpine.
@@ -24,7 +24,7 @@
   }
 
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
-  var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "vista" };
+  var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "petroleo" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
   if (["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"].indexOf(settings.wallpaper) < 0)
@@ -785,7 +785,7 @@
     rec.body.appendChild(wrap);
     function render() {
       wrap.innerHTML = "<h2>Sinth WebOS</h2>" +
-        "<p>Desktop minimalista e futurista em aero glass, em programação web, com <b>Linux de verdade</b> dentro: " +
+        "<p>Desktop elegante e tecnológico em vidro petróleo, em programação web, com <b>Linux de verdade</b> dentro: " +
         "o Terminal boota um kernel Linux real, com bash, sudo e pacotes reais " +
         "(<b>pkg</b> e <b>sudo apt update</b>). Usuário: <b>xcape</b>.</p>" +
         "<h3>Este computador</h3><table>" +
@@ -1930,7 +1930,7 @@
         "<tr><td>Shell (bash, usuário xcape)</td><td>" + (booted ? "✅ pronto no Terminal" : "aguardando") + "</td></tr>" +
         "<tr><td>Rede do guest (ne2k via navegador)</td><td>" + (navigator.onLine ? "✅ navegador online" : "🚫 navegador offline") + "</td></tr>" +
         "<tr><td>Repositório de pacotes Sinth</td><td>✅ servido pela própria página</td></tr>" +
-        "<tr><td>Área de trabalho (aero glass)</td><td>✅ rodando</td></tr>" +
+        "<tr><td>Área de trabalho (vidro petróleo)</td><td>✅ rodando</td></tr>" +
         "<tr><td>Firefox (navegador padrão)</td><td>✅ instalado</td></tr>" +
         "</table>" +
         "<p><button type='button' class='btn primary' id='svcRefresh'>Atualizar estado do guest</button></p>" +
@@ -2425,6 +2425,9 @@
     lock.classList.toggle("off", mode === "off");
     $("lockClock").textContent = mode === "off" ? "" :
       new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    var ld = $("lockDate");
+    if (ld) ld.textContent = mode === "off" ? "" :
+      new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     $("lockBtn").textContent = mode === "off" ? "Ligar" : "Entrar";
     $("lockNote").textContent = mode === "off"
       ? "Sinth WebOS desligado. Ligar recarrega o sistema."
@@ -2637,9 +2640,11 @@
     if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); hideCtx(); }
   }, true);
 
-  /* aparência original do Xcape: Windows com Aero do Vista (XP/7 opcionais) */
+  /* aparências Sinth: Petróleo, Grafite e Gelo (seletor de sessão) */
   function applySession(name) {
-    if (["vista", "xp", "7"].indexOf(name) < 0) name = "vista";
+    if (name && name.length === 5) name = "petroleo"; /* migra sessões antigas */
+    else if (name && name.length <= 2) name = name.length === 2 ? "grafite" : "gelo";
+    if (["petroleo", "grafite", "gelo"].indexOf(name) < 0) name = "petroleo";
     settings.session = name; saveSettings();
     desktop.dataset.session = name;
     document.querySelectorAll("[data-session-btn]").forEach(function (b) {
@@ -2652,7 +2657,7 @@
       logEvent("sessao", "aparência: " + b.textContent);
     });
   });
-  applySession(settings.session || "vista");
+  applySession(settings.session || "petroleo");
 
   /* abertura: o kernel carrega na inicialização, durante a tela de
      carregamento — o Terminal abre depois já com o sistema pronto */

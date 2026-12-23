@@ -1,5 +1,5 @@
 /* Sinth WebOS — preto, branco, azul claro e cinza. Minimalista e futurista,
-   aero glass (iPhone/Vista): vidro translúcido, brilho e profundidade.
+   vidro translúcido, brilho e profundidade.
    Desktop funcional estilo Linux; painel só do sistema. */
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;font-family:"Ubuntu","Noto Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;background:#04070c;color:#eef4fb;-webkit-font-smoothing:antialiased}
@@ -137,7 +137,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .calc-grid button.eq{background:#7ec8ff;color:#04101d;font-weight:800}
 
 
-/* menu de contexto (botão direito / pressionar e segurar): vidro aero */
+/* menu de contexto (botão direito / pressionar e segurar) */
 .ctx-menu{position:absolute;z-index:90;min-width:238px;padding:6px;border-radius:14px;
   background:linear-gradient(165deg,rgba(70,98,132,.72),rgba(12,26,44,.82));
   -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
@@ -261,8 +261,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lock-auto{display:flex;gap:8px;align-items:center;color:#c9d9ea;font-size:13.5px;cursor:pointer}
 .log-pre{background:rgba(3,10,20,.72);border:1px solid rgba(160,210,255,.18);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;color:#d9ecff;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
 
-/* ===== aparência original do Xcape: Windows com Aero do Vista =====
-   (desktop.html do sinth-core/xcape: azul, vidro Aero, janelas claras,
+/* ===== camada anterior de aparência =====
+   (azul, vidro, janelas claras,
    barra de tarefas azul, botão iniciar em orbe, menu iniciar claro) */
 .desktop{font-family:"Segoe UI","Ubuntu","Noto Sans",Arial,sans-serif}
 .desktop.wp-espaco,.desktop.wp-azul{background:
@@ -340,22 +340,171 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ctx-head{color:#67839a}
 .ctx-key{color:#65839b}
 .lock{background:radial-gradient(ellipse at 78% 18%,rgba(216,246,255,.9),transparent 32%),linear-gradient(150deg,#063d6e,#0b6db3 45%,#1b91c9 75%,#7fd0ee)}
-/* sessão XP (original) */
-.desktop[data-session="xp"].wp-espaco,.desktop[data-session="xp"].wp-azul{
+/* sessão Grafite */
+.desktop[data-session="grafite"].wp-espaco,.desktop[data-session="grafite"].wp-azul{
  background:linear-gradient(180deg,#0879ce 0%,#54b8f2 52%,#c5ecff 70%,#75c94b 71%,#278e32 100%)}
-.desktop[data-session="xp"] .win{border:2px solid #2d73b9;border-radius:7px;background:#f7fbff}
-.desktop[data-session="xp"] .win-bar{height:34px;flex-basis:34px;background:linear-gradient(#4b9ce8,#1764bd 48%,#0b55a8 50%,#3b8de0);border-bottom:1px solid #064b9c}
-.desktop[data-session="xp"] .win-title{color:#fff;text-shadow:0 1px #174b87}
-.desktop[data-session="xp"] .panel{height:48px;background:linear-gradient(#3c9be5,#1768b8 48%,#06468f)}
-.desktop[data-session="xp"] .menu-btn{border-radius:0 20px 20px 0;background:linear-gradient(#9be56a,#38a51e 55%,#16741b)}
-/* sessão 7 Aero (original) */
-.desktop[data-session="7"] .panel{height:58px}
-.desktop[data-session="7"] .menu-btn{width:52px;padding:0;justify-content:center;border-radius:50%;
+.desktop[data-session="grafite"] .win{border:2px solid #2d73b9;border-radius:7px;background:#f7fbff}
+.desktop[data-session="grafite"] .win-bar{height:34px;flex-basis:34px;background:linear-gradient(#4b9ce8,#1764bd 48%,#0b55a8 50%,#3b8de0);border-bottom:1px solid #064b9c}
+.desktop[data-session="grafite"] .win-title{color:#fff;text-shadow:0 1px #174b87}
+.desktop[data-session="grafite"] .panel{height:48px;background:linear-gradient(#3c9be5,#1768b8 48%,#06468f)}
+.desktop[data-session="grafite"] .menu-btn{border-radius:0 20px 20px 0;background:linear-gradient(#9be56a,#38a51e 55%,#16741b)}
+/* sessão Gelo */
+.desktop[data-session="gelo"] .panel{height:58px}
+.desktop[data-session="gelo"] .menu-btn{width:52px;padding:0;justify-content:center;border-radius:50%;
  background:radial-gradient(circle at 35% 28%,#eaffff,#42b8f3 42%,#07529a 78%);
  border:2px solid #d8f7ff;box-shadow:0 0 0 2px #174d79,0 0 16px #b8eeff,inset 0 1px 5px #fff}
-.desktop[data-session="7"] .menu-label{display:none}
+.desktop[data-session="gelo"] .menu-label{display:none}
 @media (max-width:640px){.brand{top:10px;left:10px}.session-switcher{top:47px;right:8px}.desk-icons{top:91px}}
 
 .win.focused .win-title{color:#17466b}
 /* menu Iniciar atual mantido (vidro escuro), como o Alex pediu */
 .menu{bottom:62px}
+
+/* ===== identidade Sinth: azul petróleo, preto, azul claro, branco, cinza =====
+   Coesão total, cantos quadrados, barra de tarefas fina com Iniciar.
+   Papel de parede próprio "Sinth WebOS", elegante e tecnológico. */
+:root{--petro:#06303c;--petro2:#0a4654;--ink:#04090c;--sky:#8fd8f2;--sky2:#cdeefb;--paper:#f4f8fa;--gray:#8b98a1;--line:rgba(143,216,242,.32)}
+.desktop{color:var(--paper)}
+.desktop *{border-radius:0!important}
+.desktop .avatar{border-radius:0!important}
+.desktop.wp-espaco,.desktop.wp-azul,.desktop[data-session="petroleo"].wp-espaco,.desktop[data-session="petroleo"].wp-azul{background:
+ radial-gradient(900px 560px at 82% 8%,rgba(143,216,242,.34),transparent 62%),
+ radial-gradient(760px 520px at 6% 96%,rgba(10,70,84,.85),transparent 66%),
+ linear-gradient(155deg,#0a4654 0%,#06303c 42%,#04141b 78%,#02070a 100%)}
+.desktop.wp-grafite,.desktop[data-session="grafite"].wp-espaco,.desktop[data-session="grafite"].wp-azul{background:
+ radial-gradient(860px 540px at 84% 10%,rgba(143,216,242,.20),transparent 62%),
+ linear-gradient(155deg,#2c3439,#141a1e 52%,#05080a)}
+.desktop.wp-gelo,.desktop[data-session="gelo"].wp-espaco,.desktop[data-session="gelo"].wp-azul{background:
+ radial-gradient(900px 560px at 82% 8%,rgba(255,255,255,.55),transparent 62%),
+ linear-gradient(155deg,#9fc6d4,#4d7d8f 52%,#12333f)}
+.desktop::before{content:"Sinth WebOS";position:absolute;right:34px;bottom:64px;z-index:0;pointer-events:none;
+ font-size:clamp(34px,6vw,72px);font-weight:800;font-style:italic;letter-spacing:.01em;color:transparent;
+ background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(143,216,242,.10) 58%,rgba(255,255,255,.02));
+ -webkit-background-clip:text;background-clip:text;text-shadow:none}
+.desktop::after{content:"ONE CORE · INFINITE DIRECTIONS";position:absolute;right:38px;bottom:50px;z-index:0;pointer-events:none;
+ font-size:10px;font-weight:700;letter-spacing:.34em;color:rgba(205,238,251,.42)}
+.brand{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+.brand-mark{background:linear-gradient(160deg,var(--sky2),#2e7d99);color:#04222c;border:1px solid rgba(255,255,255,.75)}
+.session-switcher{background:rgba(4,20,27,.55);border:1px solid var(--line)}
+.session-switcher button{color:var(--sky2)}
+.session-switcher button[aria-pressed="true"]{background:var(--sky);color:#04222c}
+.desk-icon{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+.desk-icon:hover,.desk-icon:focus-visible{background:rgba(143,216,242,.18);border-color:var(--line)}
+.win{background:linear-gradient(165deg,rgba(16,58,70,.86),rgba(5,20,27,.92));border:1px solid var(--line);
+ color:var(--paper);box-shadow:0 22px 56px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.28)}
+.win.focused{box-shadow:0 22px 60px rgba(0,0,0,.68),0 0 0 1px rgba(143,216,242,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+.win-bar{height:34px;flex-basis:34px;background:linear-gradient(rgba(255,255,255,.16),rgba(143,216,242,.06) 52%,rgba(0,0,0,.14));border-bottom:1px solid rgba(143,216,242,.22)}
+.win-title{color:var(--sky2);text-shadow:none}
+.win.focused .win-title{color:#fff}
+.win-btns button{width:38px;height:26px;border:0;background:transparent;color:var(--sky2)}
+.win-btns button:hover{background:rgba(143,216,242,.22)}
+.win-btns button.close{background:transparent;color:var(--sky2)}
+.win-btns button.close:hover{background:#8c2f1d;color:#fff}
+.win-body{background:rgba(4,16,22,.72);color:var(--paper)}
+.scroll{color:var(--paper)}
+.scroll h2{color:#fff}.scroll h3{color:var(--sky)}
+.scroll p{color:#c3d5dd}
+.scroll td{border-bottom:1px solid rgba(143,216,242,.14)}
+.scroll td:first-child{color:#93a9b4}
+.btn{background:rgba(143,216,242,.12);border:1px solid var(--line);color:var(--sky2)}
+.btn.primary{background:linear-gradient(160deg,var(--sky),#2e7d99);border-color:var(--sky);color:#04222c;font-weight:700}
+.btn.danger{background:rgba(255,140,120,.14);border-color:rgba(255,140,120,.4);color:#ffc9bc}
+.seg{background:rgba(2,10,14,.7)}
+.seg button{color:#c3d5dd}
+.seg button.on{background:var(--sky);color:#04222c}
+.store-card{background:linear-gradient(165deg,rgba(143,216,242,.14),rgba(6,48,60,.55));border:1px solid var(--line);color:var(--paper);box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+.store-card small{color:#a9bfc9}
+.toolbar{background:rgba(6,38,48,.72);border-bottom:1px solid rgba(143,216,242,.18)}
+.toolbar button{background:rgba(143,216,242,.12);border:1px solid var(--line);color:var(--sky2)}
+.toolbar .path{color:#93a9b4}
+.file-item{color:var(--paper)}
+.file-item:hover{background:rgba(143,216,242,.14)}
+.file-item.sel{background:rgba(143,216,242,.3)}
+.ff-addr{background:rgba(2,12,17,.8);border:1px solid var(--line);color:#fff}
+.ff-note{background:rgba(6,38,48,.8);color:#a9bfc9}
+.store-app input,.store-app select{background:rgba(2,12,17,.8);color:#fff;border:1px solid var(--line)}
+.pw-out{background:rgba(143,216,242,.12)}
+.mem-card{background:linear-gradient(165deg,#14586c,#06303c);color:var(--sky2)}
+.mem-card.open{background:var(--paper);color:#06303c}
+.res-bar{background:rgba(143,216,242,.16)}
+.res-bar i{background:linear-gradient(90deg,#2e7d99,var(--sky))}
+.log-pre{background:rgba(1,7,10,.82);border:1px solid rgba(143,216,242,.2);color:#d9f2fd}
+#winLayer{bottom:38px}
+.panel{height:38px;padding:0 4px;gap:2px;background:linear-gradient(rgba(20,84,102,.72),rgba(4,24,32,.92));
+ border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(0,0,0,.45)}
+.menu-btn{margin:0;padding:0 18px 0 10px;background:linear-gradient(180deg,#17708a,#0a4654);border:0;border-right:1px solid var(--line);
+ color:#fff;font-weight:800;letter-spacing:.02em;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.menu-btn:hover,.menu-btn[aria-expanded="true"]{background:linear-gradient(180deg,#1d87a5,#0d5568)}
+.menu-mark{width:22px;height:22px;background:linear-gradient(160deg,#fff,var(--sky));color:#04222c;border:0}
+.pin{width:36px;height:38px;background:transparent;border:0;margin:0}
+.pin:hover{background:rgba(143,216,242,.18)}
+.pin.running{box-shadow:inset 0 -3px var(--sky)}
+.panel-tasks .task{height:38px;background:rgba(143,216,242,.08);border:0;border-right:1px solid rgba(143,216,242,.14);color:var(--sky2)}
+.panel-tasks .task.active{background:rgba(143,216,242,.28);color:#fff;box-shadow:inset 0 -3px var(--sky)}
+.tray-btn{width:34px;height:38px}
+.tray-clock{height:38px}
+.tray-btn,.tray-clock{color:var(--sky2);text-shadow:none}
+.tray-btn:hover,.tray-clock:hover{background:rgba(143,216,242,.18)}
+.menu{left:0;bottom:38px;background:linear-gradient(165deg,rgba(14,64,79,.94),rgba(3,17,23,.97));
+ border:1px solid var(--line);border-left:0;box-shadow:0 26px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.28)}
+.menu-side{background:rgba(0,0,0,.34)}
+.avatar{background:linear-gradient(160deg,var(--sky2),#2e7d99);color:#04222c}
+.menu-app:hover{background:rgba(143,216,242,.16)}
+.menu-app .glyph{background:linear-gradient(160deg,rgba(143,216,242,.24),rgba(6,48,60,.6));box-shadow:inset 0 0 0 1px var(--line)}
+#menuSearch{background:rgba(1,9,13,.8);border:1px solid var(--line)}
+#menuSearch:focus{border-color:var(--sky)}
+.calendar{right:0;bottom:38px;background:linear-gradient(165deg,rgba(14,64,79,.95),rgba(3,17,23,.97));
+ border:1px solid var(--line);border-right:0;color:var(--paper)}
+.cal-grid span{color:#c3d5dd}
+.cal-grid span.today{background:var(--sky);color:#04222c}
+.ctx-menu{background:linear-gradient(165deg,rgba(14,64,79,.96),rgba(3,17,23,.98));border:1px solid var(--line);color:var(--paper)}
+.ctx-item{color:var(--paper)}
+.ctx-item:hover,.ctx-item:focus-visible{background:rgba(143,216,242,.24);box-shadow:none}
+.ctx-head{color:#93a9b4}.ctx-item .ctx-key{color:#7e97a3}
+.ctx-sep{background:rgba(143,216,242,.25)}
+/* login elaborado: vidro petróleo sobre aurora tecnológica */
+.lock{background:
+ radial-gradient(1000px 620px at 84% 6%,rgba(143,216,242,.36),transparent 62%),
+ radial-gradient(820px 560px at 4% 102%,rgba(10,70,84,.9),transparent 66%),
+ linear-gradient(155deg,#0a4654 0%,#052631 48%,#020a0e 100%);
+ justify-content:center;gap:0}
+.lock.off{background:#000}
+.lock.off .lock-card,.lock.off .lock-brand,.lock.off .lock-foot{display:none}
+.lock.off .lock-btn{display:block}
+.lock-aurora{position:absolute;inset:-20%;pointer-events:none;opacity:.8;
+ background:conic-gradient(from 210deg at 72% 18%,transparent 0deg,rgba(143,216,242,.20) 38deg,transparent 82deg,rgba(255,255,255,.10) 128deg,transparent 180deg);
+ filter:blur(28px);animation:lockAurora 14s ease-in-out infinite alternate}
+@keyframes lockAurora{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(4deg) scale(1.08)}}
+.lock-grid{position:absolute;inset:0;pointer-events:none;opacity:.16;
+ background:linear-gradient(rgba(143,216,242,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(143,216,242,.5) 1px,transparent 1px);
+ background-size:72px 72px;mask-image:radial-gradient(760px 520px at 50% 46%,#000,transparent 78%)}
+.lock-brand{position:absolute;top:28px;left:32px;display:flex;align-items:center;gap:12px;z-index:2}
+.lock-mark{width:40px;height:40px;display:grid;place-items:center;font-style:italic;font-weight:900;font-size:21px;
+ color:#04222c;background:linear-gradient(160deg,#fff,var(--sky) 58%,#2e7d99);box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.lock-brand-text{font-size:15px;font-weight:800;letter-spacing:.3em;color:#fff}
+.lock-brand-text em{font-style:normal;color:var(--sky);margin-left:8px}
+.lock-card{position:relative;z-index:2;width:min(400px,calc(100vw - 36px));padding:36px 36px 30px;text-align:left;
+ background:linear-gradient(165deg,rgba(18,74,90,.62),rgba(3,20,27,.78));
+ -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);
+ border:1px solid rgba(143,216,242,.42);box-shadow:0 34px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.38)}
+.lock-clock{font-size:64px;font-weight:200;letter-spacing:-.03em;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.lock-date{margin-top:8px;font-size:14px;color:var(--sky2);text-transform:capitalize;letter-spacing:.02em}
+.lock-rule{height:1px;margin:26px 0;background:linear-gradient(90deg,var(--sky),rgba(143,216,242,.08))}
+.lock-user{flex-direction:row;justify-content:flex-start;gap:14px;font-size:17px}
+.lock-user .avatar.big{width:56px;height:56px;font-size:25px;box-shadow:inset 0 1px 0 #fff,0 10px 24px rgba(0,0,0,.4)}
+.lock-user-meta{display:flex;flex-direction:column;gap:2px}
+.lock-user-meta small{color:#93a9b4;font-size:12.5px}
+.lock-btn{width:100%;margin-top:26px;padding:14px 20px;background:linear-gradient(180deg,var(--sky2),var(--sky) 55%,#4fa8c9);
+ color:#04222c;font-weight:800;font-size:15px;letter-spacing:.04em;box-shadow:0 14px 32px rgba(0,0,0,.4),inset 0 1px 0 #fff}
+.lock-btn:hover{background:linear-gradient(180deg,#fff,var(--sky2) 55%,var(--sky))}
+.lock-auto{margin-top:16px;color:#c3d5dd}
+.lock-auto input{accent-color:var(--sky);width:16px;height:16px}
+.lock-note{margin-top:14px;color:#93a9b4;font-size:12.5px;max-width:none}
+.lock-foot{position:absolute;left:32px;right:32px;bottom:24px;z-index:2;display:flex;justify-content:space-between;gap:16px;
+ font-size:10.5px;font-weight:700;letter-spacing:.28em;color:rgba(205,238,251,.55);text-transform:uppercase}
+.lock-status{display:flex;align-items:center;gap:8px}
+.lock-status i{width:7px;height:7px;background:var(--sky);box-shadow:0 0 10px var(--sky)}
+@media (max-width:640px){.lock-brand{top:18px;left:18px}.lock-card{padding:28px 24px 24px}.lock-clock{font-size:52px}
+ .lock-foot{left:18px;right:18px}.desktop::before{right:16px;bottom:56px}.desktop::after{right:18px;bottom:44px}
+ .menu-label{display:inline}.task{max-width:96px}}
+@media (prefers-reduced-motion:reduce){.lock-aurora{animation:none}}

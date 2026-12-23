@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sinth WebOS — Desktop Linux no navegador</title>
-<meta name="description" content="Sinth WebOS: desktop minimalista e futurista em aero glass, com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
-<link rel="stylesheet" href="terminal.css?v=20261223-11" />
+<meta name="description" content="Sinth WebOS: desktop elegante e tecnológico em vidro petróleo, com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
+<link rel="stylesheet" href="terminal.css?v=20261223-12" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
-<div class="desktop wp-espaco" id="sinthDesktop" data-session="vista">
+<div class="desktop wp-espaco" id="sinthDesktop" data-session="petroleo">
   <div class="brand" aria-hidden="true"><span class="brand-mark">S</span><span>SINTH WEBOS</span></div>
   <div class="session-switcher" role="group" aria-label="Aparência do sistema">
-    <button type="button" data-session-btn="vista">Vista Aero</button>
-    <button type="button" data-session-btn="xp">XP</button>
-    <button type="button" data-session-btn="7">7 Aero</button>
+    <button type="button" data-session-btn="petroleo">Petróleo</button>
+    <button type="button" data-session-btn="grafite">Grafite</button>
+    <button type="button" data-session-btn="gelo">Gelo</button>
   </div>
   <!-- ícones da área de trabalho -->
   <div class="desk-icons" id="deskIcons" aria-label="Área de trabalho"></div>
@@ -45,7 +45,7 @@
   <!-- painel inferior: só do sistema, sem links para outros projetos -->
   <div class="panel" id="panel">
     <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">
-      <span class="menu-mark" aria-hidden="true">S</span><span class="menu-label">Menu</span>
+      <span class="menu-mark" aria-hidden="true">S</span><span class="menu-label">Iniciar</span>
     </button>
     <div class="panel-pins" id="panelPins" aria-label="Programas fixados"></div>
     <div class="panel-tasks" id="panelTasks" aria-label="Janelas abertas"></div>
@@ -79,16 +79,24 @@
 
   <!-- tela de bloqueio / desligado -->
   <div class="lock hidden" id="lockScreen">
-    <div class="lock-clock" id="lockClock"></div>
-    <div class="lock-user"><span class="avatar big" aria-hidden="true">x</span><b>xcape</b></div>
-    <button class="lock-btn" id="lockBtn" type="button">Entrar</button>
-    <label class="lock-auto" id="lockAutoRow"><input type="checkbox" id="lockAutologin" /> Entrar direto na próxima vez</label>
-    <p class="lock-note" id="lockNote"></p>
+    <div class="lock-aurora" aria-hidden="true"></div>
+    <div class="lock-grid" aria-hidden="true"></div>
+    <div class="lock-brand" aria-hidden="true"><span class="lock-mark">S</span><span class="lock-brand-text">SINTH<em>WEBOS</em></span></div>
+    <div class="lock-card">
+      <div class="lock-clock" id="lockClock"></div>
+      <div class="lock-date" id="lockDate"></div>
+      <div class="lock-rule" aria-hidden="true"></div>
+      <div class="lock-user"><span class="avatar big" aria-hidden="true">x</span><div class="lock-user-meta"><b>xcape</b><small>Sinth OS 1.0 · kernel Linux</small></div></div>
+      <button class="lock-btn" id="lockBtn" type="button">Entrar</button>
+      <label class="lock-auto" id="lockAutoRow"><input type="checkbox" id="lockAutologin" /> Entrar direto na próxima vez</label>
+      <p class="lock-note" id="lockNote"></p>
+    </div>
+    <div class="lock-foot" aria-hidden="true"><span>One Core. Infinite Directions.</span><span class="lock-status"><i></i>sistema pronto</span></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js?v=20261223-11" defer></script>
+<script src="sinthos.js?v=20261223-12" defer></script>
 </body>
 </html>
