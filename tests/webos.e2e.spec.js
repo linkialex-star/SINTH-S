@@ -63,6 +63,11 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.locator("#trayNet").click();
     await expect(page.locator('#winLayer .win[data-app="rede"]')).toBeVisible();
 
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("loja"));
+    const storeWin = page.locator('#winLayer .win[data-app="loja"]');
+    await expect(storeWin).toBeVisible();
+    await storeWin.locator("#storeSearch").fill("tree");
+    await expect(storeWin.locator('[data-pkginst="tree"]')).toBeVisible();
     expect(errors, "browser runtime errors").toEqual([]);
   });
 
