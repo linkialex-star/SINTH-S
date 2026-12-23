@@ -64,7 +64,7 @@
     };
   }
   function guestRamMB() {
-    if (settings.ram !== "auto") return parseInt(settings.ram, 10);
+    if (settings.ram !== "auto") return Math.max(512, parseInt(settings.ram, 10) || 512);
     var h = hw();
     // Debian rootfs is ~322 MB unpacked; leave enough room for kernel and userspace.
     if (h.mobile) return 512;
@@ -1046,7 +1046,7 @@
     rec.body.appendChild(wrap);
     function render() {
       var wps = [["wp-espaco", "Espaço profundo"]];
-      var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"], ["1024", "1 GB"]];
+      var rams = [["auto", "Automática"], ["512", "512 MB"], ["768", "768 MB"], ["1024", "1 GB"]];
       wrap.innerHTML = "<h2>Configurações</h2>" +
         "<h3>Papel de parede</h3><div class='wp-row'>" +
         wps.map(function (w) {
