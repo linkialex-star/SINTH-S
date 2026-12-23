@@ -2765,7 +2765,7 @@
 
   /* ---------- Desktop Cinnamon: sessão Linux real na VGA emulada ---------- */
   function buildCinnamon(rec) {
-    var wrap = el("div", "scroll app");
+    var wrap = el("div", "app");
     var status = el("p", "term-status", "O desktop gráfico ainda não foi instalado nesta sessão.");
     var actions = el("div", "toolbar");
     var install = el("button", "btn primary", "Instalar Cinnamon real pelo APT");
@@ -2779,9 +2779,11 @@
     wrap.append(el("h2", "", "Desktop Cinnamon"), status, actions, note);
     linuxScreen.style.display = "flex";
     linuxScreen.style.width = "100%";
-    linuxScreen.style.height = "calc(100% - 8px)";
+    linuxScreen.style.height = "auto";
+    linuxScreen.style.flex = "1 1 auto";
     linuxScreen.style.minHeight = "320px";
-    rec.body.append(wrap, linuxScreen);
+    wrap.append(linuxScreen);
+    rec.body.appendChild(wrap);
     linuxScreen.addEventListener("pointerdown", function () {
       if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(true);
       if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(true);
