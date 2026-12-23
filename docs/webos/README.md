@@ -9,8 +9,8 @@ Página do Sinth WebOS no site Sinth: desktop original embutido de [sinth-core/x
 ## Sinth OS — terminal com kernel Linux real (atualização de 23/12/2026)
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
-Edition)**, ambiente **Debian GNU/Linux 12 (bookworm), i386**, instalado com debootstrap minbase e rodando sobre o kernel
-Linux real (7.3.10-0-virt) num PC x86 emulado em WebAssembly (v86) dentro
+Edition)**, ambiente **Debian GNU/Linux 13 (trixie), amd64**, instalado com debootstrap minbase e rodando sobre o kernel
+Linux real (7.3.10-0-virt) num PC x86 emulado em WebAssembly (v86_64) dentro
 do navegador. Não é shell simulado: o que se digita vai para a serial do
 kernel.
 
@@ -19,7 +19,7 @@ kernel.
   (https://linkialex-star.github.io/SINTH-S/webos/) e na cópia deste
   repositório em [`sinth-os/`](sinth-os/index.html). O
   [desktop original](desktop.html) segue intacto ao lado.
-- **Sistema:** base Debian 12, usuário `xcape@sinth`, bash, sudo sem senha,
+- **Sistema:** base Debian 13, usuário `xcape@sinth`, bash, sudo sem senha,
   MOTD em português, `neofetch`/`sinthfetch`, `help`. Ferramentas Linux
   esperadas pré-instaladas (89 pacotes): coreutils/busybox, nano, curl,
   iproute2, procps, htop, jq, less, tar/xz/zip/unzip, make, util-linux.
@@ -29,12 +29,12 @@ kernel.
   terminal, **Alt+Tab** alterna, **Super** abre, Alt+F4/F10, Ctrl+C
   interrompe (SIGINT), **Ctrl+Shift+C/V** copia/cola, seleção com mouse.
 - **Evidência de teste** (mesma imagem publicada, emulador em Node):
-  `uname` → `Linux sinth 7.3.10-0-virt … i686`;
+  `uname` → `Linux sinth 7.3.10-0-virt … x86_64`;
   `sudo apt update` e `apt install` serão validados no guest após o novo initramfs.
 
 ### Limites honestos
 
-- Primeiro boot baixa ~22 MB (kernel + initramfs em chunks) e guarda em
+- Primeiro boot baixa kernel + initramfs Debian 13 amd64 (tamanho verificado no manifesto) (kernel + initramfs em chunks) e guarda em
   cache via service worker; o boot leva alguns segundos.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
   persistência ainda. Emulador x86 32-bit, 512 MB de RAM.
@@ -97,3 +97,8 @@ roda em PC x86 emulado.
 - **Tema único Petróleo**: seletor Grafite/Gelo removido; sessões antigas migram sozinhas. **Barra de tarefas fina** (34px, 36px no celular) com Iniciar, sem esticar em tema antigo salvo.
 - **Fundo do desktop**: imagem de espaço profundo (`wallpaper.svg`, nebulosa petróleo e Via Láctea) com “Sinth WebOS” discreto.
 - **Abertura 3D memorável (v14)**: arte WebGL real, sem CDN — uma singularidade explode sobre fundo preto, ~16 mil partículas orbitam em profundidade e cristalizam nas letras **SINTH / WEB OS** (o nome nasce da matéria, não é texto colado), com dois anéis orbitais atravessando a cena pela frente e por trás, nebulosa volumétrica em shader, câmera com dolly lento, slogan surgindo e barra branca fina acompanhando o boot real do kernel. No celular a contagem de partículas e o DPR são reduzidos para rodar liso; sem WebGL, degrada para arte 2D elegante; com movimento reduzido, mostra a cena já formada.
+
+
+## Migração para 64 bits — Debian 13 Trixie
+
+O terminal agora usa a arquitetura **amd64/x86-64**, com Debian 13 Trixie (stable) e kernel Linux amd64 empacotado pelo próprio Debian. O motor v86 original não executa kernels de 64 bits; por isso a compilação foi migrada para o projeto v86_64, que mantém a API JavaScript compatível e adiciona long mode x86-64. O emulador e BIOS são compilados/empacotados no workflow do projeto. A loja mantém apps WebOS e passa a instalar pacotes Debian reais com apt/dpkg no guest.
