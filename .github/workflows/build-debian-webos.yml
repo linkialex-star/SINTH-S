@@ -25,5 +25,5 @@ jobs:
         with:
           persist-credentials: true
 
-      - name: Build Debian 13 i386 initramfs
+      - name: Build Debian 13 amd64 initramfs
         run: bash docs/webos/build-debian.sh
