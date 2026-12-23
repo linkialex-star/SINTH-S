@@ -666,32 +666,37 @@
       return Promise.reject(new Error("Manifesto inválido para " + key + "."));
     }
     var out = new Uint8Array(part.size);
-    var done = 0, offset = 0, started = performance.now();
-    return part.chunks.reduce(function (chain, fn) {
-      return chain.then(function () {
-        return fetch("payload/" + fn, { cache: "force-cache" }).then(function (r) {
-          if (!r.ok) throw new Error("chunk " + fn + " HTTP " + r.status);
-          return r.text();
-        }).then(function (encoded) {
-          var binary = atob(encoded.trim());
-          var bytes = new Uint8Array(binary.length);
-          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          if (offset + bytes.length > out.length) throw new Error("Chunk excede o tamanho declarado: " + fn);
-          out.set(bytes, offset);
-          offset += bytes.length;
-          done++;
-          if (done === 1 || done % 4 === 0 || done === part.chunks.length) {
-            var elapsed = Math.max(0.25, (performance.now() - started) / 1000);
-            var mb = (offset / 1048576).toFixed(1);
-            var speed = (offset / 1048576 / elapsed).toFixed(1);
-            progress(from + (to - from) * done / part.chunks.length,
-              label + " · " + mb + " / " + (part.size / 1048576).toFixed(1) + " MB · " + speed + " MB/s");
-          }
-          encoded = null; binary = null; bytes = null;
-        });
+    var chunkSize = part.chunk_size || 1500000;
+    var done = 0, received = 0, next = 0, started = performance.now();
+    function worker() {
+      if (next >= part.chunks.length) return Promise.resolve();
+      var index = next++;
+      var filename = part.chunks[index];
+      return fetch("payload/" + filename, { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
+        return r.text();
+      }).then(function (encoded) {
+        var binary = atob(encoded.trim());
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var offset = index * chunkSize;
+        if (offset + bytes.length > out.length) throw new Error("Chunk excede o tamanho declarado: " + filename);
+        out.set(bytes, offset);
+        received += bytes.length;
+        done++;
+        if (done === 1 || done % 8 === 0 || done === part.chunks.length) {
+          var elapsed = Math.max(0.25, (performance.now() - started) / 1000);
+          var mb = (received / 1048576).toFixed(1);
+          var speed = (received / 1048576 / elapsed).toFixed(1);
+          progress(from + (to - from) * done / part.chunks.length,
+            label + " · " + mb + " / " + (part.size / 1048576).toFixed(1) + " MB · " + speed + " MB/s");
+        }
+        encoded = null; binary = null; bytes = null;
+        return worker();
       });
-    }, Promise.resolve()).then(function () {
-      if (offset !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + offset + "/" + part.size + " bytes).");
+    }
+    return Promise.all([worker(), worker(), worker()]).then(function () {
+      if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
       return out.buffer;
     });
   }
