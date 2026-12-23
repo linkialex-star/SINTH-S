@@ -729,7 +729,7 @@
       if (manifest.distribution !== "Debian GNU/Linux 13 (trixie)" || manifest.architecture !== "amd64") {
         throw new Error("Imagem incompatível: esperado Debian 13 amd64; recebido " + manifest.distribution + " / " + manifest.architecture + ". Atualize os arquivos do sistema.");
       }
-      return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
+      return loadPart(manifest, "kernel", "Baixando kernel Linux amd64", 8, 38)
         .then(function (kernel) {
           return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13 amd64", 38, 92)
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
@@ -800,7 +800,7 @@
     bootEl.innerHTML = '<div class="boot-logo" aria-hidden="true">&gt;_</div>' +
       '<p id="bootMsg">Ligando o Sinth OS…</p>' +
       '<div class="boot-bar"><div id="bootBarFill"></div></div>' +
-      '<p class="boot-note">Primeira vez baixa o sistema (~22 MB) e guarda em cache. O boot do kernel leva alguns segundos.</p>';
+      '<p class="boot-note">Primeira vez baixa o kernel x86-64 e a imagem Debian 13; o tempo depende da conexão e do aparelho.</p>';
     termBox.append(termEl, bootEl);
     wrap.appendChild(termBox);
     bootMsg = bootEl.querySelector("#bootMsg");
@@ -1081,12 +1081,12 @@
         hwRows().map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
         "</table><p id='sobreBattery'></p>" +
         "<h3>Limites honestos</h3>" +
-        "<p>• O navegador não entrega o hardware de verdade: o Linux roda num PC x86 emulado (WebAssembly), " +
+        "<p>• O navegador não entrega o hardware de verdade: o Linux roda num PC amd64 x86-64 emulado (v86_64/WebAssembly), " +
         "com RAM adaptada ao aparelho, rede pelo navegador (sites externos podem barrar por CORS) e sem acesso a USB, disco ou GPU reais.</p>" +
         "<p>• A sessão do Linux vive na memória: recarregar a página reinicia o sistema. " +
         "Fechar a janela do Terminal não mata o kernel — reabrir volta à mesma sessão.</p>" +
         "<p>• Os arquivos do programa Arquivos ficam guardados neste navegador, separados do sistema de arquivos do guest.</p>" +
-        "<p>• Primeiro boot baixa o sistema (~22 MB) e guarda em cache; depois abre rápido.</p>";
+        "<p>• Primeiro boot baixa kernel e initramfs Debian 13 amd64 e guarda em cache; o tamanho é exibido no manifesto.</p>";
       if (navigator.getBattery) {
         navigator.getBattery().then(function (bat) {
           var p = wrap.querySelector("#sobreBattery");
