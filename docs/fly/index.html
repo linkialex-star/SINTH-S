@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Sinth Fly — radar de voos ao vivo no navegador: aeronaves reais reportadas por ADS-B, dia e noite reais no mapa, regiões FIR e ficha de cada voo. Sem voos inventados: se a fonte não responder, a página diz." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000'/%3E%3Cpath d='M50 12 L58 42 L88 62 L88 72 L58 60 L58 80 L70 90 L70 96 L50 90 L30 96 L30 90 L42 80 L42 60 L12 72 L12 62 L42 42 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+<title>Sinth Fly — O céu, agora</title>
+<style>
+  :root{
+    --ink:#f5f5f7; --muted:#9aa7b4; --faint:#64748b;
+    --accent:#38bdf8; --accent-soft:rgba(56,189,248,.16);
+    --bar:rgba(5,8,13,.72); --card:rgba(8,12,19,.88);
+    --line:rgba(255,255,255,.13); --danger:#f87171; --amber:#fbbf24;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#04070d;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  #map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #map.dragging{cursor:grabbing}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* abertura cósmica curta */
+  #intro{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;transition:opacity .7s ease;pointer-events:none}
+  #intro.gone{opacity:0}
+  #intro .stars{position:absolute;inset:0;opacity:.9;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 14%,#cfeaff 50%,transparent 51%),
+      radial-gradient(1px 1px at 34% 68%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 62% 82%,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 88% 58%,#9adcff 50%,transparent 51%),
+      radial-gradient(1px 1px at 22% 88%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 48% 10%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 52%,#cfeaff 50%,transparent 51%),
+      radial-gradient(1px 1px at 95% 34%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 55% 44%,#fff 50%,transparent 51%)}
+  #intro .orbit{width:74px;height:74px;border:1px solid rgba(255,255,255,.25);border-radius:50%;
+    position:relative;animation:spin 2.6s linear infinite}
+  #intro .orbit::before{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;
+    border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  #intro .orbit::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#fff}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #intro h1{margin:0;font-size:34px;font-weight:700;font-style:italic;letter-spacing:-.02em;position:relative}
+  #intro h1 span{color:var(--accent);font-style:normal}
+  #intro p{margin:0;color:var(--muted);font-size:13px;letter-spacing:.22em;text-transform:uppercase;position:relative}
+
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:calc(10px + var(--safe-t)) 14px 10px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+  .topbar>*{pointer-events:auto}
+  .back{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;font-style:italic;
+    background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:7px 13px;backdrop-filter:blur(14px);white-space:nowrap}
+  .brand{font-size:19px;font-weight:700;font-style:italic;letter-spacing:-.02em;white-space:nowrap;
+    text-shadow:0 1px 12px rgba(0,0,0,.8)}
+  .brand span{color:var(--accent);font-style:normal}
+  .brand small{display:block;font-size:10px;font-weight:500;font-style:normal;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted)}
+  .search{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--bar);
+    border:1px solid var(--line);border-radius:999px;padding:6px 12px;backdrop-filter:blur(14px)}
+  .search input{background:none;border:0;color:var(--ink);font-size:14px;width:118px;outline:none}
+  .search input::placeholder{color:var(--faint)}
+  .search button{color:var(--accent);font-size:14px;padding:2px}
+  .chips{display:flex;gap:6px}
+  .chip{background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:7px 11px;
+    font-size:12px;font-weight:600;color:var(--muted);backdrop-filter:blur(14px);white-space:nowrap}
+  .chip[aria-pressed="true"]{color:#04121d;background:var(--accent);border-color:var(--accent)}
+  @media (max-width:760px){
+    .brand small{display:none}.brand{font-size:16px}
+    .search input{width:74px}.chips{display:none}
+    .chips.open{display:flex;position:fixed;top:calc(56px + var(--safe-t));right:12px;flex-direction:column;z-index:21}
+  }
+  #layersBtn{display:none}
+  @media (max-width:760px){#layersBtn{display:block}}
+
+  .stats{position:fixed;left:12px;bottom:calc(12px + var(--safe-b));z-index:20;max-width:min(430px,calc(100vw - 92px));
+    background:var(--bar);border:1px solid var(--line);border-radius:16px;padding:10px 13px;backdrop-filter:blur(16px)}
+  .stats .big{font-size:15px;font-weight:700}
+  .stats .big b{color:var(--accent);font-variant-numeric:tabular-nums}
+  .stats .sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .stats .sub .warn{color:var(--amber)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
+  .dot.live{background:#34d399;box-shadow:0 0 8px #34d399}
+  .dot.stale{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .dot.err{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:10.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  @media (max-width:760px){.legend{display:none}.stats{padding:8px 11px}.stats .big{font-size:13.5px}}
+
+  .zoomctl{position:fixed;right:12px;bottom:calc(12px + var(--safe-b));z-index:20;display:flex;flex-direction:column;gap:6px}
+  .zoomctl button{width:44px;height:44px;border-radius:14px;background:var(--bar);border:1px solid var(--line);
+    font-size:19px;font-weight:600;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center}
+  .zoomctl button:active{background:var(--accent-soft)}
+  .zoomctl .lbl{font-size:10px;letter-spacing:.04em}
+
+  #banner{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + var(--safe-t));z-index:30;
+    width:min(520px,calc(100vw - 24px));background:rgba(30,10,10,.92);border:1px solid rgba(248,113,113,.45);
+    border-radius:16px;padding:13px 15px;backdrop-filter:blur(16px);display:none}
+  #banner.show{display:block}
+  #banner h2{margin:0 0 4px;font-size:15px}
+  #banner p{margin:0;font-size:13px;color:#fca5a5;line-height:1.5}
+  #banner .row{display:flex;gap:8px;margin-top:10px}
+  #banner button{border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700}
+  #retryBtn{background:var(--accent);color:#04121d}
+  #bannerClose{border:1px solid var(--line);color:var(--muted)}
+
+  #panel{position:fixed;z-index:25;background:var(--card);border:1px solid var(--line);
+    backdrop-filter:blur(22px);display:none;overflow-y:auto;overscroll-behavior:contain}
+  #panel.show{display:block}
+  @media (min-width:761px){
+    #panel{top:calc(66px + var(--safe-t));right:12px;width:348px;max-height:calc(100dvh - 160px);border-radius:20px}
+  }
+  @media (max-width:760px){
+    #panel{left:0;right:0;bottom:0;max-height:62dvh;border-radius:22px 22px 0 0;
+      padding-bottom:var(--safe-b)}
+    .stats{bottom:calc(12px + var(--safe-b))}
+    body.panel-open .stats{display:none}
+  }
+  .panel-in{padding:16px 18px 18px}
+  .panel-head{display:flex;align-items:flex-start;gap:10px}
+  .cs{font-size:27px;font-weight:800;letter-spacing:.01em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .cs small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:0}
+  .status{margin-left:auto;flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .status.ground{background:rgba(148,163,184,.18);color:#cbd5e1}
+  .status.emerg{background:rgba(248,113,113,.2);color:var(--danger)}
+  #panelClose{flex:none;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);font-size:15px}
+  .route{display:flex;align-items:center;gap:10px;margin:16px 0 4px}
+  .route .ap{flex:none;text-align:center;min-width:62px}
+  .route .code{font-size:21px;font-weight:800;letter-spacing:.03em}
+  .route .city{font-size:11px;color:var(--muted);max-width:96px;line-height:1.3}
+  .route .mid{flex:1;position:relative;height:22px}
+  .route .line{position:absolute;left:2px;right:2px;top:10px;border-top:2px dashed rgba(56,189,248,.55)}
+  .route .prog{position:absolute;left:2px;top:10px;border-top:2px solid var(--accent)}
+  .route .plane{position:absolute;top:1px;transform:translateX(-50%) rotate(90deg);color:var(--accent);font-size:15px;line-height:1}
+  .route-note{font-size:11.5px;color:var(--faint);text-align:center;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:15px}
+  .grid .k{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  .grid .v{font-size:15px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .grid .v.na{color:var(--faint);font-weight:500;font-size:13.5px}
+  .panel-actions{display:flex;gap:8px;margin-top:16px}
+  .panel-actions button{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;font-weight:700;color:var(--muted)}
+  .panel-actions button[aria-pressed="true"]{background:var(--accent);color:#04121d;border-color:var(--accent)}
+  .src-note{font-size:11.5px;color:var(--faint);line-height:1.55;margin-top:14px;border-top:1px solid var(--line);padding-top:11px}
+
+  #info{position:fixed;z-index:28;left:12px;bottom:calc(12px + var(--safe-b));width:min(430px,calc(100vw - 24px));
+    max-height:70dvh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 18px;backdrop-filter:blur(22px);display:none}
+  #info.show{display:block}
+  #info h2{margin:0 0 8px;font-size:16px}
+  #info p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 9px}
+  #info b{color:var(--ink)}
+  #infoClose{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px;font-weight:700;font-size:13px;color:var(--muted)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){
+    #intro{transition:none}#intro .orbit{animation:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Mapa-múndi com aeronaves ao vivo. Arraste para mover, pinçe ou use a roda para aproximar, toque numa aeronave para ver a ficha."></canvas>
+
+<div id="intro" aria-hidden="true">
+  <div class="stars"></div>
+  <div class="orbit"></div>
+  <h1>sinth <span>fly</span></h1>
+  <p>o céu, agora</p>
+</div>
+
+<header class="topbar">
+  <a class="back" href="../" aria-label="Voltar para a página inicial da Sinth">← sinth</a>
+  <div class="brand">sinth <span>fly</span><small>radar ao vivo</small></div>
+  <form class="search" id="searchForm" role="search">
+    <label class="sr" for="searchInput">Buscar voo por indicativo, matrícula ou código ICAO</label>
+    <input id="searchInput" type="search" placeholder="Buscar voo…" autocomplete="off" enterkeyhint="search" />
+    <button type="submit" aria-label="Buscar">⌕</button>
+  </form>
+  <button class="chip" id="layersBtn" aria-expanded="false">Camadas</button>
+  <nav class="chips" id="chips" aria-label="Camadas do mapa">
+    <button class="chip" id="chipNight" aria-pressed="true">Dia/noite</button>
+    <button class="chip" id="chipFir" aria-pressed="true">Regiões FIR</button>
+    <button class="chip" id="chipLabels" aria-pressed="true">Rótulos</button>
+  </nav>
+</header>
+
+<div id="banner" role="alert">
+  <h2 id="bannerTitle">Fonte de voos indisponível</h2>
+  <p id="bannerText"></p>
+  <div class="row">
+    <button id="retryBtn">Tentar de novo</button>
+    <button id="bannerClose">Fechar</button>
+  </div>
+</div>
+
+<section class="stats" aria-live="polite">
+  <div class="big"><span class="dot" id="liveDot"></span><span id="statBig">Procurando aeronaves reais…</span></div>
+  <div class="sub" id="statSub">Consultando as fontes ADS-B a partir do seu navegador.</div>
+  <div class="legend" aria-hidden="true">
+    <span><i style="background:#94a3b8"></i>solo</span>
+    <span><i style="background:#2dd4bf"></i>&lt;10 mil pés</span>
+    <span><i style="background:#38bdf8"></i>10–25 mil</span>
+    <span><i style="background:#a78bfa"></i>25–35 mil</span>
+    <span><i style="background:#fbbf24"></i>&gt;35 mil</span>
+  </div>
+</section>
+
+<div class="zoomctl">
+  <button id="zoomIn" aria-label="Aproximar">+</button>
+  <button id="zoomOut" aria-label="Afastar">−</button>
+  <button id="resetView" class="lbl" aria-label="Voltar à vista do Brasil">BR</button>
+  <button id="infoBtn" aria-label="Como funciona e fontes dos dados">i</button>
+</div>
+
+<aside id="panel" aria-label="Ficha da aeronave selecionada"></aside>
+
+<aside id="info" aria-label="Sobre os dados">
+  <h2>De onde vêm os voos</h2>
+  <p>Cada aeronave no mapa foi <b>reportada de verdade</b> por receptores ADS-B. Esta página não tem servidor:
+    o seu navegador consulta, em cadeia, <b>adsb.fi</b>, <b>adsb.lol</b> e <b>OpenSky</b> — direto e, quando o
+    navegador é bloqueado por CORS, por proxies públicos. A primeira rota que responder vence e fica em uso.</p>
+  <p>Origem, destino, companhia e registro vêm de <b>adsbdb.com</b> quando a fonte conhece o voo.
+    Campo que a fonte não informa aparece como <b>“não informado”</b> — nada é inventado.
+    Entre uma atualização e outra (a cada ~30 s), a posição é projetada pelo rumo e velocidade reportados;
+    a idade do dado fica sempre visível no canto da tela.</p>
+  <p>A sombra é a <b>noite real</b> (ponto subsolar astronômico, com faixa de crepúsculo). As linhas tracejadas
+    são as <b>regiões FIR</b> principais (limites VATSpy, CC BY-SA 4.0, simplificados). A trilha de um voo
+    selecionado mostra só posições observadas nesta sessão.</p>
+  <p>Se nenhuma fonte responder — limite de uso, proxy fora do ar, sem rede — a página avisa em vez de
+    desenhar voos de mentira.</p>
+  <button id="infoClose">Entendi</button>
+</aside>
+
+<noscript><p style="position:fixed;inset:auto 12px 12px 12px;background:#111;border:1px solid #333;border-radius:14px;padding:14px">A Sinth Fly precisa de JavaScript para desenhar o radar.</p></noscript>
+
+<script>
+"use strict";
+/* Sinth Fly (estático) — radar ADS-B no navegador, sem servidor.
+   Fontes em cadeia (direto + proxies públicos); primeira que responder vence.
+   Nenhum voo é inventado: falha total vira aviso honesto com "tentar de novo". */
+const $ = (id) => document.getElementById(id);
+const canvas = $("map"), ctx = canvas.getContext("2d");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RAD = Math.PI / 180, MAX_LAT = 85;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+
+/* ---------- projeção Mercator, mundo [0,1] ---------- */
+const projX = (lon) => (lon + 180) / 360;
+function projY(lat) {
+  const r = clamp(lat, -MAX_LAT, MAX_LAT) * RAD;
+  return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
+}
+const unprojLon = (x) => x * 360 - 180;
+const unprojLat = (y) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / RAD;
+const wrapLon = (lon) => ((lon + 540) % 360) - 180;
+
+/* ---------- câmera ---------- */
+const cam = { cx: projX(-54), cy: projY(-16), world: 2600 }; // Brasil / América do Sul
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  draw();
+}
+function homeView() {
+  cam.cx = projX(-54); cam.cy = projY(-16);
+  cam.world = clamp(Math.max(W * 6.4, H * 3.4), 900, 9000);
+}
+const minWorld = () => Math.max(W, H * 1.6) * 0.92;
+const maxWorld = () => 260000;
+function toScreen(lon, lat) {
+  let dx = projX(lon) - cam.cx;
+  dx -= Math.round(dx); // cópia do mundo mais perto do centro
+  return [W / 2 + dx * cam.world, H / 2 + (projY(lat) - cam.cy) * cam.world];
+}
+function viewBBox() {
+  const halfW = W / 2 / cam.world, halfH = H / 2 / cam.world;
+  const lonSpan = Math.min(360, halfW * 720);
+  return {
+    centerLat: clamp(unprojLat(cam.cy), -80, 80),
+    centerLon: wrapLon(unprojLon(cam.cx)),
+    latMin: clamp(unprojLat(cam.cy + halfH), -85, 85),
+    latMax: clamp(unprojLat(cam.cy - halfH), -85, 85),
+    lonSpan,
+    lonMin: wrapLon(unprojLon(cam.cx) - lonSpan / 2),
+    lonMax: wrapLon(unprojLon(cam.cx) + lonSpan / 2),
+  };
+}
+
+/* ---------- geometria (data.json reduzido do Space) ---------- */
+const ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const ALPH_I = {}; for (let i = 0; i < 64; i++) ALPH_I[ALPH[i]] = i;
+function decodeRing(s) { // delta-varint zigzag, quantização 0,05°
+  const pts = []; let i = 0, x = 0, y = 0, first = true;
+  const read = () => {
+    let z = 0, shift = 0;
+    while (i < s.length) {
+      const c = ALPH_I[s[i++]];
+      z |= (c & 31) << shift; shift += 5;
+      if (c < 32) break;
+    }
+    return (z & 1) ? -(z >> 1) - 1 : z >> 1;
+  };
+  while (i < s.length) {
+    const dx = read(), dy = read();
+    if (first) { x = dx; y = dy; first = false; } else { x += dx; y += dy; }
+    pts.push([x / 20 - 180, y / 20 - 90]);
+  }
+  return pts;
+}
+let landPaths = [], firRegions = [], geoReady = false;
+function ringPath(pts) {
+  const p = new Path2D(); let prevLon = null;
+  let minX = 1, minY = 1, maxX = 0, maxY = 0;
+  for (const [lon, lat] of pts) {
+    const x = projX(lon), y = projY(lat);
+    if (prevLon === null || Math.abs(lon - prevLon) > 180) p.moveTo(x, y); else p.lineTo(x, y);
+    prevLon = lon;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  p.closePath();
+  return { p, minX, minY, maxX, maxY };
+}
+async function loadGeo() {
+  try {
+    const r = await fetch("./data.json");
+    if (!r.ok) throw new Error("data.json " + r.status);
+    const d = await r.json();
+    landPaths = d.land.map((s) => ringPath(decodeRing(s)));
+    firRegions = d.fir.map((f) => {
+      const rings = f[4].map(decodeRing);
+      const paths = rings.map(ringPath);
+      return {
+        id: f[0], name: f[1], labelLon: f[2], labelLat: f[3], rings, paths,
+        minX: Math.min(...paths.map((q) => q.minX)), maxX: Math.max(...paths.map((q) => q.maxX)),
+        minY: Math.min(...paths.map((q) => q.minY)), maxY: Math.max(...paths.map((q) => q.maxY)),
+      };
+    });
+    geoReady = true;
+  } catch (e) { /* mapa sem continentes ainda mostra voos; aviso no rodapé */ geoError = true; }
+  draw();
+}
+let geoError = false;
+function firAt(lat, lon) {
+  let best = null, bestArea = Infinity;
+  const wx = projX(lon), wy = projY(lat);
+  for (const r of firRegions) {
+    if (wx < r.minX || wx > r.maxX || wy < r.minY || wy > r.maxY) continue;
+    let inside = false;
+    for (const ring of r.rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (Math.abs(xi - xj) > 180) continue;
+        if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+    if (inside) {
+      const area = (r.maxX - r.minX) * (r.maxY - r.minY);
+      if (area < bestArea) { bestArea = area; best = r; }
+    }
+  }
+  return best;
+}
+
+/* ---------- Sol: ponto subsolar + sombra dia/noite ---------- */
+function sunPosition(ms) {
+  const n = ms / 86400000 + 2440587.5 - 2451545;
+  const meanLon = (280.46 + 0.9856474 * n) % 360;
+  const anomaly = ((357.528 + 0.9856003 * n) % 360) * RAD;
+  const ecl = (meanLon + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * RAD;
+  const obl = 23.439 * RAD;
+  const decl = Math.asin(Math.sin(obl) * Math.sin(ecl)) / RAD;
+  const ra = Math.atan2(Math.cos(obl) * Math.sin(ecl), Math.cos(ecl)) / RAD;
+  const gmst = (280.46061837 + 360.98564736629 * n) % 360;
+  return { lat: decl, lon: wrapLon(ra - gmst) };
+}
+let shadeCanvas = null, shadeAt = 0;
+function nightShade(ms) {
+  if (shadeCanvas && ms - shadeAt < 240000) return shadeCanvas;
+  const SW = 720, SH = 360;
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH;
+  const g = c.getContext("2d");
+  const sun = sunPosition(ms);
+  const sinD = Math.sin(sun.lat * RAD), cosD = Math.cos(sun.lat * RAD);
+  const img = g.createImageData(SW, SH), data = img.data;
+  for (let row = 0; row < SH; row++) {
+    const lat = 90 - ((row + 0.5) / SH) * 180;
+    const sinL = Math.sin(lat * RAD), cosL = Math.cos(lat * RAD);
+    for (let col = 0; col < SW; col++) {
+      const lon = ((col + 0.5) / SW) * 360 - 180;
+      const sinAlt = sinL * sinD + cosL * cosD * Math.cos((lon - sun.lon) * RAD);
+      const alt = Math.asin(clamp(sinAlt, -1, 1)) / RAD;
+      if (alt >= 2) continue;
+      let alpha;
+      if (alt > 0) alpha = ((2 - alt) / 2) * 0.2;
+      else if (alt > -6) alpha = 0.2 + (-alt / 6) * 0.2;
+      else if (alt > -12) alpha = 0.4 + ((-alt - 6) / 6) * 0.12;
+      else if (alt > -18) alpha = 0.52 + ((-alt - 12) / 6) * 0.08;
+      else alpha = 0.6;
+      const dusk = Math.max(0, 1 - Math.abs(alt + 2) / 7);
+      const i = (row * SW + col) * 4;
+      data[i] = Math.round(4 + dusk * 70);
+      data[i + 1] = Math.round(8 + dusk * 34);
+      data[i + 2] = Math.round(28 + dusk * 66);
+      data[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  shadeCanvas = c; shadeAt = ms;
+  return c;
+}
+
+/* ---------- estado dos voos ---------- */
+const state = {
+  flights: [], byHex: new Map(), fetchedAt: 0, sourceLabel: "", partial: false,
+  loading: false, error: "", selected: null, detail: null, detailFor: "",
+  follow: false, showNight: true, showFir: true, showLabels: true,
+  trails: new Map(), lastBBox: null, winnerRoute: null, searchNote: "", searchNoteAt: 0,
+};
+function bandColor(f) {
+  if (f.ground) return "#94a3b8";
+  const a = f.altFt;
+  if (a === null) return "#e2e8f0";
+  if (a < 10000) return "#2dd4bf";
+  if (a < 25000) return "#38bdf8";
+  if (a < 35000) return "#a78bfa";
+  return "#fbbf24";
+}
+function statusOf(f) {
+  if (["7500", "7600", "7700"].includes(f.squawk || "")) return { t: "Emergência · squawk " + f.squawk, cls: "emerg" };
+  if (f.ground) return { t: "Em solo", cls: "ground" };
+  if (f.vertFpm !== null && f.vertFpm > 300) return { t: "Subindo", cls: "" };
+  if (f.vertFpm !== null && f.vertFpm < -300) return { t: "Descendo", cls: "" };
+  if (f.vertFpm !== null) return { t: "Nivelado", cls: "" };
+  return { t: "Em voo", cls: "" };
+}
+/* posição projetada entre atualizações (rumo/velocidade reportados, teto 90 s) */
+function displayPos(f, now) {
+  if (f.ground || f.gsKt === null || f.track === null || !state.fetchedAt) return [f.lon, f.lat];
+  const dt = clamp((now - state.fetchedAt) / 1000, 0, 90);
+  if (dt < 2) return [f.lon, f.lat];
+  const distKm = f.gsKt * 1.852 * dt / 3600;
+  const dLat = (distKm * Math.cos(f.track * RAD)) / 111.32;
+  const dLon = (distKm * Math.sin(f.track * RAD)) / (111.32 * Math.max(0.2, Math.cos(f.lat * RAD)));
+  return [wrapLon(f.lon + dLon), clamp(f.lat + dLat, -85, 85)];
+}
+
+/* ---------- fontes ADS-B: cadeia direto + proxies ---------- */
+/* Planos: adsb.fi e adsb.lol aceitam centro+raio (máx. 250 nm) — a área
+   visível vira até 6 círculos; OpenSky aceita a caixa inteira de uma vez. */
+function tileCenters(bb) {
+  const latSpan = Math.max(2, bb.latMax - bb.latMin);
+  const lonSpan = Math.max(2, bb.lonSpan);
+  const stepLat = 6.8; // ~2×250 nm com sobreposição
+  const rows = Math.max(1, Math.ceil(latSpan / stepLat));
+  const centers = [];
+  for (let r = 0; r < rows; r++) {
+    const lat = clamp(bb.latMin + (r + 0.5) * (latSpan / rows), -78, 78);
+    const stepLon = stepLat / Math.max(0.3, Math.cos(lat * RAD));
+    const cols = Math.max(1, Math.ceil(lonSpan / stepLon));
+    for (let c = 0; c < cols; c++) {
+      const lon = wrapLon(bb.centerLon - lonSpan / 2 + (c + 0.5) * (lonSpan / cols));
+      centers.push({ lat, lon, d: Math.hypot(lat - bb.centerLat, (lon - bb.centerLon) * Math.cos(lat * RAD)) });
+    }
+  }
+  centers.sort((a, b) => a.d - b.d);
+  return { tiles: centers.slice(0, 6), partial: centers.length > 6 };
+}
+function sourcePlans(bb) {
+  const { tiles, partial } = tileCenters(bb);
+  const fi = tiles.map((t) => `https://opendata.adsb.fi/api/v2/lat/${t.lat.toFixed(3)}/lon/${t.lon.toFixed(3)}/dist/250`);
+  const lol = tiles.map((t) => `https://api.adsb.lol/v2/lat/${t.lat.toFixed(3)}/lon/${t.lon.toFixed(3)}/dist/250`);
+  let lamin = bb.latMin, lamax = bb.latMax, lomin = bb.lonMin, lomax = bb.lonMax;
+  if (bb.lonSpan >= 350) { lomin = -180; lomax = 180; }
+  else if (lomin > lomax) { /* caixa cruza o antimeridiano: usa o lado do centro */ 
+    if (bb.centerLon > 0) lomax = 180; else lomin = -180;
+  }
+  const sky = [`https://opensky-network.org/api/states/all?lamin=${lamin.toFixed(3)}&lomin=${lomin.toFixed(3)}&lamax=${lamax.toFixed(3)}&lomax=${lomax.toFixed(3)}`];
+  return [
+    { id: "fi", label: "adsb.fi", urls: fi, parse: parseAdsb, partial },
+    { id: "lol", label: "adsb.lol", urls: lol, parse: parseAdsb, partial },
+    { id: "sky", label: "OpenSky", urls: sky, parse: parseOpenSky, partial: false },
+  ];
+}
+const PROXIES = [
+  { id: "direto", label: "direto", wrap: (u) => u, timeout: 9000 },
+  { id: "allorigins", label: "via proxy allorigins", wrap: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u), timeout: 16000 },
+  { id: "cors-eu", label: "via proxy cors.eu.org", wrap: (u) => "https://cors.eu.org/" + u, timeout: 14000 },
+  { id: "cors-workers", label: "via proxy test.cors.workers.dev", wrap: (u) => "https://test.cors.workers.dev/?" + u, timeout: 14000 },
+  { id: "allorigins-get", label: "via proxy allorigins (get)", wrap: (u) => "https://api.allorigins.win/get?url=" + encodeURIComponent(u), timeout: 16000, unwrap: true },
+];
+function num(v) { return typeof v === "number" && Number.isFinite(v) ? v : null; }
+function parseAdsb(json) {
+  const list = Array.isArray(json.aircraft) ? json.aircraft : (Array.isArray(json.ac) ? json.ac : null);
+  if (!list) throw new Error("formato inesperado");
+  const out = [];
+  for (const a of list) {
+    if (!a || typeof a.lat !== "number" || typeof a.lon !== "number" || !a.hex) continue;
+    const ground = a.alt_baro === "ground";
+    out.push({
+      hex: String(a.hex).toLowerCase(), cs: (a.flight || "").trim(),
+      reg: a.r || "", type: a.t || "", desc: a.desc || "", country: "",
+      lat: a.lat, lon: a.lon,
+      altFt: ground ? 0 : num(a.alt_baro), ground,
+      gsKt: num(a.gs), track: num(a.track),
+      vertFpm: num(a.baro_rate) ?? num(a.geom_rate),
+      squawk: a.squawk ? String(a.squawk) : null,
+      seenAgo: num(a.seen_pos),
+    });
+  }
+  return out;
+}
+function parseOpenSky(json) {
+  if (!json || !Array.isArray(json.states)) throw new Error("formato inesperado");
+  const out = [];
+  for (const s of json.states) {
+    if (!Array.isArray(s) || typeof s[5] !== "number" || typeof s[6] !== "number") continue;
+    const altM = num(s[7]) ?? num(s[13]);
+    out.push({
+      hex: String(s[0] || "").toLowerCase(), cs: String(s[1] || "").trim(),
+      reg: "", type: "", desc: "", country: String(s[2] || ""),
+      lat: s[6], lon: s[5],
+      altFt: altM === null ? null : Math.round(altM * 3.28084),
+      ground: s[8] === true,
+      gsKt: num(s[9]) === null ? null : Math.round(num(s[9]) * 1.94384),
+      track: num(s[10]),
+      vertFpm: num(s[11]) === null ? null : Math.round(num(s[11]) * 196.85),
+      squawk: s[14] ? String(s[14]) : null,
+      seenAgo: null,
+    });
+  }
+  return out;
+}
+async function fetchJson(url, timeout, signal) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(new Error("tempo esgotado")), timeout);
+  const onAbort = () => ctl.abort(signal.reason);
+  if (signal) {
+    if (signal.aborted) ctl.abort(signal.reason);
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
+    if (r.status === 429) throw new Error("limite de uso (429)");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+async function tryRoute(plan, proxy, signal) {
+  // no máximo 3 pedidos simultâneos por rota: proxy público não gosta de rajada
+  const settled = [];
+  for (let i = 0; i < plan.urls.length; i += 3) {
+    settled.push(...await Promise.allSettled(plan.urls.slice(i, i + 3).map(async (u) => {
+    let json = await fetchJson(proxy.wrap(u), proxy.timeout, signal);
+    if (proxy.unwrap) { // allorigins /get devolve {contents: "…"}
+      if (!json || typeof json.contents !== "string") throw new Error("proxy sem conteúdo");
+      json = JSON.parse(json.contents);
+    }
+    return plan.parse(json);
+    })));
+  }
+  const ok = settled.filter((r) => r.status === "fulfilled");
+  if (!ok.length) throw settled[0].reason || new Error("sem resposta");
+  const byHex = new Map();
+  for (const r of ok) for (const f of r.value) if (!byHex.has(f.hex)) byHex.set(f.hex, f);
+  return { flights: [...byHex.values()], partialExtra: ok.length < settled.length };
+}
+/* corrida por ondas: direto → proxies principais → resto. Primeira a responder vence. */
+async function raceRoutes(routes) {
+  const errors = [];
+  const waves = [
+    routes.filter((r) => r.proxy.id === "direto"),
+    routes.slice(3, 7),
+    routes.slice(7),
+  ];
+  for (const wave of waves) {
+    if (!wave.length) continue;
+    const ctl = new AbortController();
+    const attempt = (route) => tryRoute(route.plan, route.proxy, ctl.signal)
+      .then(({ flights, partialExtra }) => ({ route, flights, partialExtra }))
+      .catch((e) => { errors.push(route.plan.label + " " + route.proxy.label + ": " + (e.message || e)); throw e; });
+    try {
+      const winner = await Promise.any(wave.map(attempt));
+      ctl.abort(new Error("outra rota venceu"));
+      return winner;
+    } catch (e) { /* onda inteira falhou: próxima */ }
+  }
+  const err = new Error("todas as rotas falharam");
+  err.details = errors;
+  throw err;
+}
+let fetchSeq = 0, refreshTimer = null, lastFetchStart = 0;
+async function loadFlights(reason) {
+  if (state.loading && reason !== "manual") return;
+  const seq = ++fetchSeq;
+  state.loading = true; lastFetchStart = Date.now();
+  updateStats();
+  const bb = viewBBox();
+  const plans = sourcePlans(bb);
+  const byId = Object.fromEntries(plans.map((pl) => [pl.id, pl]));
+  const proxyById = Object.fromEntries(PROXIES.map((px) => [px.id, px]));
+  const routePairs = [
+    ["fi", "direto"], ["lol", "direto"], ["sky", "direto"],
+    ["fi", "allorigins"], ["sky", "allorigins"], ["fi", "cors-eu"], ["sky", "cors-workers"],
+    ["lol", "allorigins"], ["sky", "cors-eu"], ["fi", "cors-workers"], ["lol", "cors-eu"],
+    ["fi", "allorigins-get"], ["sky", "allorigins-get"], ["lol", "allorigins-get"],
+  ];
+  const routes = routePairs.map(([a, b]) => ({ plan: byId[a], proxy: proxyById[b], key: a + "|" + b }));
+  try {
+    let result = null;
+    const winner = routes.find((r) => r.key === state.winnerRoute);
+    if (winner && reason !== "manual") {
+      try {
+        const { flights, partialExtra } = await tryRoute(winner.plan, winner.proxy, null);
+        result = { route: winner, flights, partialExtra };
+      } catch (e) { state.winnerRoute = null; }
+    }
+    if (!result) result = await raceRoutes(routes);
+    if (seq !== fetchSeq) return;
+    const { route, flights } = result;
+    state.winnerRoute = route.key;
+    state.flights = flights;
+    state.byHex = new Map(flights.map((f) => [f.hex, f]));
+    state.fetchedAt = Date.now();
+    state.sourceLabel = route.plan.label + " · " + route.proxy.label;
+    state.partial = route.plan.partial || !!result.partialExtra;
+    state.error = ""; state.lastBBox = bb;
+    hideBanner();
+    // trilha observada nesta sessão (só posições reais recebidas)
+    for (const f of flights) {
+      let tr = state.trails.get(f.hex);
+      if (!tr) { tr = []; state.trails.set(f.hex, tr); }
+      const last = tr[tr.length - 1];
+      if (!last || Math.hypot(f.lon - last[0], f.lat - last[1]) > 0.02) {
+        tr.push([f.lon, f.lat]);
+        if (tr.length > 60) tr.shift();
+      }
+    }
+    if (state.trails.size > 4000) state.trails.clear();
+    if (state.selected) {
+      const cur = state.byHex.get(state.selected.hex);
+      if (cur) { state.selected = cur; if (state.follow) centerOn(cur); renderPanel(); }
+    }
+  } catch (e) {
+    if (seq !== fetchSeq) return;
+    state.error = (e.details || []).slice(0, 4).join(" · ");
+    showBanner();
+  } finally {
+    if (seq === fetchSeq) {
+      state.loading = false;
+      updateStats(); draw();
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => { if (!document.hidden) loadFlights("auto"); else scheduleSoon(); }, state.error ? 45000 : 30000);
+    }
+  }
+}
+function scheduleSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadFlights("auto"), 4000); }
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - state.fetchedAt > 35000) loadFlights("auto");
+});
+let viewTimer = null;
+function maybeRefetchForView() {
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => {
+    const bb = viewBBox(), last = state.lastBBox;
+    if (!last) { loadFlights("view"); return; }
+    const moved = Math.abs(bb.centerLat - last.centerLat) > (last.latMax - last.latMin) * 0.3 ||
+      Math.abs(wrapLon(bb.centerLon - last.centerLon)) > last.lonSpan * 0.3;
+    const zoomed = bb.lonSpan < last.lonSpan * 0.55 || bb.lonSpan > last.lonSpan * 1.8;
+    if ((moved || zoomed) && Date.now() - lastFetchStart > 8000) loadFlights("view");
+    else if (moved || zoomed) { viewTimer = setTimeout(maybeRefetchForView, 8200 - (Date.now() - lastFetchStart)); }
+  }, 900);
+}
+function centerOn(f) {
+  cam.cx = projX(f.lon); cam.cy = projY(f.lat);
+}
+
+/* ---------- detalhe via adsbdb (CORS liberado) ---------- */
+const detailCache = new Map();
+async function loadDetail(f) {
+  const key = (f.cs || "") + "|" + f.hex;
+  state.detailFor = key;
+  if (detailCache.has(key)) { state.detail = detailCache.get(key); renderPanel(); draw(); return; }
+  state.detail = null; renderPanel();
+  const get = async (url) => {
+    try {
+      const r = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.response ? j.response : null;
+    } catch (e) { return null; }
+  };
+  const [routeRes, acRes] = await Promise.all([
+    f.cs ? get("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(f.cs)) : null,
+    get("https://api.adsbdb.com/v0/aircraft/" + encodeURIComponent(f.hex)),
+  ]);
+  const detail = { route: null, aircraft: null };
+  const fr = routeRes && routeRes.flightroute;
+  if (fr && fr.origin && fr.destination) {
+    const ap = (a) => ({
+      iata: a.iata_code || "", icao: a.icao_code || "", name: a.name || "",
+      city: a.municipality || "", country: a.country_name || "",
+      lat: num(a.latitude), lon: num(a.longitude),
+    });
+    detail.route = {
+      airline: fr.airline ? (fr.airline.name || "") : "",
+      iataCallsign: fr.callsign_iata || "",
+      origin: ap(fr.origin), destination: ap(fr.destination),
+    };
+  }
+  const ac = acRes && acRes.aircraft;
+  if (ac) {
+    detail.aircraft = {
+      reg: ac.registration || "", type: ac.type || "",
+      manufacturer: ac.manufacturer || "", owner: ac.registered_owner || "",
+      country: ac.registered_owner_country_name || "",
+    };
+  }
+  detailCache.set(key, detail);
+  if (state.detailFor === key && state.selected && state.selected.hex === f.hex) {
+    state.detail = detail; renderPanel(); draw();
+  }
+}
+
+
+/* ---------- desenho ---------- */
+function haversineKm(aLat, aLon, bLat, bLon) {
+  const dLat = (bLat - aLat) * RAD, dLon = (bLon - aLon) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * RAD) * Math.cos(bLat * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function greatCircle(aLat, aLon, bLat, bLon, steps = 64) {
+  const vec = (lat, lon) => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD)];
+  const a = vec(aLat, aLon), b = vec(bLat, bLon);
+  const dot = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1);
+  const om = Math.acos(dot);
+  if (om < 1e-6) return [[aLon, aLat], [bLon, bLat]];
+  const so = Math.sin(om), pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, ka = Math.sin((1 - t) * om) / so, kb = Math.sin(t * om) / so;
+    const x = ka * a[0] + kb * b[0], y = ka * a[1] + kb * b[1], z = ka * a[2] + kb * b[2];
+    pts.push([Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD]);
+  }
+  return pts;
+}
+function strokeLonLat(pts) {
+  let prev = null;
+  ctx.beginPath();
+  for (const [lon, lat] of pts) {
+    const [x, y] = toScreen(lon, lat);
+    if (prev === null || Math.abs(lon - prev) > 180) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    prev = lon;
+  }
+  ctx.stroke();
+}
+function planeGlyph(s) {
+  ctx.beginPath();
+  ctx.moveTo(0, -1 * s);
+  ctx.quadraticCurveTo(0.15 * s, -0.55 * s, 0.15 * s, -0.08 * s);
+  ctx.lineTo(0.98 * s, 0.44 * s); ctx.lineTo(0.98 * s, 0.64 * s);
+  ctx.lineTo(0.15 * s, 0.35 * s); ctx.lineTo(0.15 * s, 0.72 * s);
+  ctx.lineTo(0.44 * s, 0.96 * s); ctx.lineTo(0.44 * s, 1.08 * s);
+  ctx.lineTo(0, 0.93 * s);
+  ctx.lineTo(-0.44 * s, 1.08 * s); ctx.lineTo(-0.44 * s, 0.96 * s);
+  ctx.lineTo(-0.15 * s, 0.72 * s); ctx.lineTo(-0.15 * s, 0.35 * s);
+  ctx.lineTo(-0.98 * s, 0.64 * s); ctx.lineTo(-0.98 * s, 0.44 * s);
+  ctx.lineTo(-0.15 * s, -0.08 * s);
+  ctx.quadraticCurveTo(-0.15 * s, -0.55 * s, 0, -1 * s);
+  ctx.closePath();
+}
+let visibleCount = 0;
+function draw() {
+  if (!W) return;
+  const now = Date.now();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const grad = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, Math.max(W, H) * 0.85);
+  grad.addColorStop(0, "#0a1626"); grad.addColorStop(0.55, "#060d18"); grad.addColorStop(1, "#03060c");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  const world = cam.world;
+  const originX = W / 2 - cam.cx * world, originY = H / 2 - cam.cy * world;
+  const copies = [];
+  for (let k = -1; k <= 1; k++) {
+    const ox = originX + k * world;
+    if (ox + world > -40 && ox < W + 40) copies.push(ox);
+  }
+  const view = { minX: cam.cx - W / 2 / world - 0.02, maxX: cam.cx + W / 2 / world + 0.02, minY: cam.cy - H / 2 / world - 0.02, maxY: cam.cy + H / 2 / world + 0.02 };
+
+  // continentes
+  if (geoReady) {
+    for (const ox of copies) {
+      ctx.setTransform(DPR * world, 0, 0, DPR * world, DPR * ox, DPR * originY);
+      ctx.fillStyle = "#12202f";
+      ctx.strokeStyle = "rgba(125,211,252,.34)";
+      ctx.lineWidth = 1 / world;
+      for (const r of landPaths) {
+        // descarte por bbox na cópia atual
+        if (world > 4200) {
+          const shift = Math.round(cam.cx - (r.minX + r.maxX) / 2);
+          if (r.maxX + shift < view.minX || r.minX + shift > view.maxX || r.maxY < view.minY || r.minY > view.maxY) continue;
+        }
+        ctx.fill(r.p); ctx.stroke(r.p);
+      }
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  // grade de coordenadas
+  ctx.strokeStyle = "rgba(148,197,255,.07)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "rgba(148,197,255,.4)"; ctx.font = "10px ui-monospace,monospace";
+  const step = world > 30000 ? 2 : world > 9000 ? 5 : world > 2600 ? 10 : 20;
+  for (let lon = -180; lon < 180; lon += step) {
+    const [x] = toScreen(lon, 0);
+    if (x < -40 || x > W + 40) continue;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    if (state.showLabels) ctx.fillText((lon === 0 ? "0°" : Math.abs(lon) + "°" + (lon < 0 ? "O" : "L")), x + 4, H - 8);
+  }
+  for (let lat = -80; lat <= 80; lat += step) {
+    const [, y] = toScreen(0, lat);
+    if (y < -20 || y > H + 20) continue;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    if (state.showLabels) ctx.fillText((lat === 0 ? "0°" : Math.abs(lat) + "°" + (lat < 0 ? "S" : "N")), 6, y - 4);
+  }
+
+  // noite real + Sol
+  if (state.showNight) {
+    const shade = nightShade(now);
+    ctx.imageSmoothingEnabled = true;
+    for (const ox of copies) {
+      // a sombra é equirretangular; desenha em faixas Mercator para casar com o mapa
+      const bands = 48;
+      for (let i = 0; i < bands; i++) {
+        const latTop = 85 - (i / bands) * 170, latBot = 85 - ((i + 1) / bands) * 170;
+        const yTop = originY + projY(latTop) * world, yBot = originY + projY(latBot) * world;
+        if (yBot < 0 || yTop > H) continue;
+        const srcY = (90 - latTop) / 180 * 360, srcH = (latTop - latBot) / 180 * 360;
+        ctx.drawImage(shade, 0, srcY, 720, srcH, ox, yTop, world, Math.max(1, yBot - yTop + 0.5));
+      }
+    }
+    const sun = sunPosition(now);
+    const [sx, sy] = toScreen(sun.lon, sun.lat);
+    if (sx > -30 && sx < W + 30 && sy > -30 && sy < H + 30) {
+      const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);
+      sg.addColorStop(0, "rgba(255,236,170,.95)"); sg.addColorStop(0.25, "rgba(251,191,36,.55)"); sg.addColorStop(1, "rgba(251,191,36,0)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff7d6"; ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, 7); ctx.fill();
+    }
+  }
+
+  // regiões FIR
+  if (state.showFir && geoReady && world > 1100) {
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(125,211,252,.20)"; ctx.lineWidth = 1;
+    for (const ox of copies) {
+      ctx.setTransform(DPR * world, 0, 0, DPR * world, DPR * ox, DPR * originY);
+      ctx.lineWidth = 1 / world; ctx.setLineDash([5 / world, 5 / world]);
+      for (const r of firRegions) {
+        if (world > 4200) {
+          const shift = Math.round(cam.cx - (r.minX + r.maxX) / 2);
+          if (r.maxX + shift < view.minX || r.minX + shift > view.maxX || r.maxY < view.minY || r.minY > view.maxY) continue;
+        }
+        if ((r.maxX - r.minX) * world < 26) continue; // pequena demais nesta escala
+        for (const q of r.paths) ctx.stroke(q.p);
+      }
+    }
+    ctx.restore();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (state.showLabels && world > 2400) {
+      ctx.font = "600 10px ui-monospace,monospace"; ctx.textAlign = "center";
+      const placed = [];
+      for (const r of firRegions) {
+        if ((r.maxX - r.minX) * world < 90) continue;
+        const [x, y] = toScreen(r.labelLon, r.labelLat);
+        if (x < 30 || x > W - 30 || y < 70 || y > H - 30) continue;
+        if (placed.some(([px, py]) => Math.abs(px - x) < 86 && Math.abs(py - y) < 22)) continue;
+        placed.push([x, y]);
+        ctx.fillStyle = "rgba(125,211,252,.5)";
+        ctx.fillText(r.id, x, y);
+        if (world > 7000) {
+          ctx.fillStyle = "rgba(148,197,255,.38)";
+          ctx.fillText(r.name.toUpperCase(), x, y + 12);
+        }
+      }
+      ctx.textAlign = "left";
+    }
+  }
+
+  const sel = state.selected ? state.byHex.get(state.selected.hex) || state.selected : null;
+
+  // rota origem → atual → destino + trilha observada
+  if (sel) {
+    const [slon, slat] = displayPos(sel, now);
+    const tr = state.trails.get(sel.hex);
+    if (tr && tr.length > 1) {
+      ctx.strokeStyle = "rgba(245,245,247,.75)"; ctx.lineWidth = 1.8; ctx.setLineDash([]);
+      strokeLonLat([...tr, [slon, slat]]);
+    }
+    const route = state.detail && state.detail.route;
+    if (route && route.origin.lat !== null && route.destination.lat !== null) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(56,189,248,.95)"; ctx.setLineDash([]);
+      strokeLonLat(greatCircle(route.origin.lat, route.origin.lon, slat, slon));
+      ctx.strokeStyle = "rgba(56,189,248,.55)"; ctx.setLineDash([6, 6]);
+      strokeLonLat(greatCircle(slat, slon, route.destination.lat, route.destination.lon));
+      ctx.setLineDash([]);
+      for (const ap of [route.origin, route.destination]) {
+        const [x, y] = toScreen(ap.lon, ap.lat);
+        ctx.fillStyle = "#04070d"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke();
+        if (ap.iata) {
+          ctx.font = "700 11px ui-monospace,monospace"; ctx.fillStyle = "#bae6fd";
+          ctx.fillText(ap.iata, x + 9, y + 4);
+        }
+      }
+    }
+  }
+
+  // aeronaves
+  visibleCount = 0;
+  const glyph = clamp(7 + Math.log10(Math.max(1, world / 1200)) * 3.2, 6.5, 12);
+  const showCs = state.showLabels && world > 5200;
+  const drawnLabels = [];
+  // solo primeiro, selecionada por último
+  const ordered = [...state.flights].sort((a, b) => (a.ground ? 0 : 1) - (b.ground ? 0 : 1));
+  for (const f of ordered) {
+    if (sel && f.hex === sel.hex) continue;
+    const [lon, lat] = displayPos(f, now);
+    const [x, y] = toScreen(lon, lat);
+    if (x < -30 || x > W + 30 || y < -30 || y > H + 30) continue;
+    visibleCount++;
+    drawPlane(f, x, y, glyph, false);
+    if (showCs && f.cs && drawnLabels.length < 220) {
+      if (!drawnLabels.some(([px, py]) => Math.abs(px - x) < 52 && Math.abs(py - y) < 14)) {
+        drawnLabels.push([x, y]);
+        ctx.font = "600 10px ui-monospace,monospace";
+        ctx.fillStyle = "rgba(226,240,255,.82)";
+        ctx.fillText(f.cs, x + glyph + 3, y + 3);
+      }
+    }
+  }
+  if (sel) {
+    const [lon, lat] = displayPos(sel, now);
+    const [x, y] = toScreen(lon, lat);
+    if (x >= -30 && x <= W + 30 && y >= -30 && y <= H + 30) visibleCount++;
+    ctx.strokeStyle = "rgba(56,189,248,.9)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, glyph + 9, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(56,189,248,.35)";
+    ctx.beginPath(); ctx.arc(x, y, glyph + 15, 0, 7); ctx.stroke();
+    drawPlane(sel, x, y, glyph + 2.5, true);
+    if (sel.cs) {
+      ctx.font = "700 12px ui-monospace,monospace"; ctx.fillStyle = "#fff";
+      ctx.fillText(sel.cs, x + glyph + 14, y + 4);
+    }
+  }
+}
+function drawPlane(f, x, y, s, selected) {
+  const emerg = ["7500", "7600", "7700"].includes(f.squawk || "");
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(((f.track ?? 0)) * RAD);
+  if (f.ground) {
+    ctx.fillStyle = emerg ? "#f87171" : "#94a3b8";
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(2.4, s * 0.34), 0, 7); ctx.fill();
+  } else {
+    planeGlyph(s);
+    ctx.fillStyle = emerg ? "#f87171" : bandColor(f);
+    ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = selected ? 10 : 4;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(2,6,12,.8)"; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- interação: arrastar, pinça, roda, toque ---------- */
+const pointers = new Map();
+let dragMoved = 0, pinchDist = 0, lastTap = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragMoved = 0;
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  canvas.classList.add("dragging");
+});
+canvas.addEventListener("pointermove", (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    dragMoved += Math.abs(dx) + Math.abs(dy);
+    cam.cx -= dx / cam.world; cam.cy -= dy / cam.world;
+    cam.cy = clamp(cam.cy, -0.05, 1.05);
+    if (state.follow) { state.follow = false; syncFollowBtn(); }
+    draw();
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchDist > 0) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinchDist);
+    pinchDist = d; dragMoved += 10;
+  }
+});
+function endPointer(e) {
+  const wasTap = pointers.size === 1 && dragMoved < 7;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+  if (!pointers.size) canvas.classList.remove("dragging");
+  if (wasTap) {
+    const now = Date.now();
+    if (now - lastTap < 320) { zoomAt(e.clientX, e.clientY, 1.9); lastTap = 0; }
+    else { lastTap = now; setTimeout(() => { if (lastTap) pick(e.clientX, e.clientY); }, 330); }
+  } else if (dragMoved >= 7) maybeRefetchForView();
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0016));
+  maybeRefetchForView();
+}, { passive: false });
+function zoomAt (x, y, factor) {
+  const before = cam.world;
+  const wx = cam.cx + (x - W / 2) / before;
+  const wy = cam.cy + (y - H / 2) / before;
+  cam.world = clamp(before * factor, minWorld(), maxWorld());
+  cam.cx = wx - (x - W / 2) / cam.world;
+  cam.cy = clamp(wy - (y - H / 2) / cam.world, -0.05, 1.05);
+  draw();
+};
+function pick(x, y) {
+  const now = Date.now();
+  let best = null, bestD = 36;
+  for (const f of state.flights) {
+    const [lon, lat] = displayPos(f, now);
+    const [fx, fy] = toScreen(lon, lat);
+    const d = Math.hypot(fx - x, fy - y);
+    if (d < bestD) { bestD = d; best = f; }
+  }
+  if (best) selectFlight(best);
+  else if (state.selected) { state.selected = null; state.detail = null; renderPanel(); draw(); }
+}
+function selectFlight(f) {
+  state.selected = f; state.detail = null;
+  renderPanel(); draw();
+  loadDetail(f);
+}
+
+
+/* ---------- ficha da aeronave ---------- */
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NA = '<span class="na">não informado</span>';
+function field(k, v) {
+  const empty = v === null || v === undefined || v === "";
+  return `<div><div class="k">${k}</div><div class="v${empty ? " na" : ""}">${empty ? "não informado" : v}</div></div>`;
+}
+function renderPanel() {
+  const panel = $("panel");
+  const f = state.selected;
+  document.body.classList.toggle("panel-open", !!f);
+  if (!f) { panel.className = ""; panel.innerHTML = ""; return; }
+  const cur = state.byHex.get(f.hex) || f;
+  const d = state.detail;
+  const route = d && d.route;
+  const ac = d && d.aircraft;
+  const st = statusOf(cur);
+  const reg = cur.reg || (ac && ac.reg) || "";
+  const type = cur.desc || (ac && [ac.manufacturer, ac.type].filter(Boolean).join(" ")) || cur.type || "";
+  const fir = geoReady ? firAt(cur.lat, cur.lon) : null;
+  let routeHtml = "";
+  if (route) {
+    const o = route.origin, dst = route.destination;
+    let pct = null, distTxt = "";
+    if (o.lat !== null && dst.lat !== null) {
+      const d1 = haversineKm(o.lat, o.lon, cur.lat, cur.lon);
+      const d2 = haversineKm(cur.lat, cur.lon, dst.lat, dst.lon);
+      const total = haversineKm(o.lat, o.lon, dst.lat, dst.lon);
+      pct = clamp((d1 / Math.max(1, d1 + d2)) * 100, 0, 100);
+      distTxt = `${fmt(d1)} km percorridos · faltam ~${fmt(d2)} km · rota direta de ${fmt(total)} km`;
+    }
+    routeHtml = `
+      <div class="route">
+        <div class="ap"><div class="code">${esc(o.iata || o.icao || "—")}</div><div class="city">${esc([o.city, o.country].filter(Boolean).join(", "))}</div></div>
+        <div class="mid"><div class="line"></div>${pct !== null ? `<div class="prog" style="width:${pct}%"></div><div class="plane" style="left:${pct}%">✈</div>` : ""}</div>
+        <div class="ap"><div class="code">${esc(dst.iata || dst.icao || "—")}</div><div class="city">${esc([dst.city, dst.country].filter(Boolean).join(", "))}</div></div>
+      </div>
+      ${distTxt ? `<div class="route-note">${distTxt} (estimativa pela posição atual)</div>` : ""}`;
+  } else if (d) {
+    routeHtml = `<div class="route-note" style="margin-top:14px">Origem e destino: não informados pela fonte para este voo.</div>`;
+  } else {
+    routeHtml = `<div class="route-note" style="margin-top:14px">Buscando origem e destino…</div>`;
+  }
+  const altTxt = cur.ground ? "em solo" : (cur.altFt === null ? "" : `${fmt(cur.altFt)} pés · ${fmt(cur.altFt * 0.3048)} m`);
+  const spdTxt = cur.gsKt === null ? "" : `${fmt(cur.gsKt)} nós · ${fmt(cur.gsKt * 1.852)} km/h`;
+  const vertTxt = cur.vertFpm === null || cur.ground ? "" :
+    (Math.abs(cur.vertFpm) <= 100 ? "nivelado" : `${cur.vertFpm > 0 ? "+" : "−"}${fmt(Math.abs(cur.vertFpm))} pés/min`);
+  const trail = state.trails.get(cur.hex);
+  panel.className = "show";
+  panel.innerHTML = `<div class="panel-in">
+    <div class="panel-head">
+      <div class="cs">${esc(cur.cs || reg || cur.hex.toUpperCase())}
+        <small>${esc([route && route.airline, route && route.iataCallsign && route.iataCallsign !== cur.cs ? route.iataCallsign : ""].filter(Boolean).join(" · ") || (cur.cs ? "indicativo de chamada" : "sem indicativo reportado"))}</small>
+      </div>
+      <span class="status ${st.cls}">${esc(st.t)}</span>
+      <button id="panelClose" aria-label="Fechar ficha">✕</button>
+    </div>
+    ${routeHtml}
+    <div class="grid">
+      ${field("Matrícula", esc(reg))}
+      ${field("Aeronave", esc(type) + (cur.type && cur.desc ? ` <span style="color:var(--faint);font-size:12px">(${esc(cur.type)})</span>` : ""))}
+      ${field("Altitude", altTxt)}
+      ${field("Velocidade", spdTxt)}
+      ${field("Rumo", cur.track === null ? "" : fmt(cur.track) + "°")}
+      ${field("Subida/descida", vertTxt)}
+      ${field("Squawk", esc(cur.squawk || ""))}
+      ${field("ICAO24", esc(cur.hex.toUpperCase()))}
+      ${field("Região FIR", fir ? esc(fir.id + " · " + fir.name) : "")}
+      ${field("País de registro", esc((ac && ac.country) || cur.country || ""))}
+      ${field("Posição", `${Math.abs(cur.lat).toFixed(3)}° ${cur.lat < 0 ? "S" : "N"}, ${Math.abs(cur.lon).toFixed(3)}° ${cur.lon < 0 ? "O" : "L"}`)}
+      ${field("Último sinal", cur.seenAgo === null ? (state.fetchedAt ? "há " + Math.max(0, Math.round((Date.now() - state.fetchedAt) / 1000)) + " s (coleta)" : "") : "há " + cur.seenAgo.toFixed(0) + " s")}
+    </div>
+    <div class="panel-actions">
+      <button id="followBtn" aria-pressed="${state.follow}">Seguir aeronave</button>
+      <button id="centerBtn">Centralizar</button>
+    </div>
+    <p class="src-note">Posição e telemetria: ${esc(state.sourceLabel || "fonte ADS-B")}.
+      Rota, companhia e registro: adsbdb.com quando conhecidos.
+      ${trail && trail.length > 1 ? `A linha branca é a trilha observada nesta sessão (${trail.length} posições reais recebidas).` : "A trilha observada aparece conforme novas posições reais chegam."}
+      Campo sem dado na fonte fica “não informado”.</p>
+  </div>`;
+  $("panelClose").onclick = () => { state.selected = null; state.detail = null; state.follow = false; renderPanel(); draw(); };
+  $("followBtn").onclick = () => { state.follow = !state.follow; if (state.follow) { centerOn(cur); draw(); } syncFollowBtn(); };
+  $("centerBtn").onclick = () => { centerOn(cur); if (cam.world < 9000) cam.world = 9000; draw(); maybeRefetchForView(); };
+}
+function syncFollowBtn() {
+  const b = $("followBtn");
+  if (b) b.setAttribute("aria-pressed", String(state.follow));
+}
+
+/* ---------- barra de estado / aviso honesto ---------- */
+function updateStats() {
+  const big = $("statBig"), sub = $("statSub"), dot = $("liveDot");
+  const age = state.fetchedAt ? Math.max(0, Math.round((Date.now() - state.fetchedAt) / 1000)) : null;
+  if (state.flights.length) {
+    dot.className = "dot " + (state.error || age > 75 ? "stale" : "live");
+    big.innerHTML = `<b>${fmt(visibleCount || state.flights.length)}</b> aeronaves na tela · ${fmt(state.flights.length)} na área buscada`;
+    sub.innerHTML = `${esc(state.sourceLabel)} · dado de há ${age} s` +
+      (state.partial ? ` · <span class="warn">cobertura parcial: aproxime para ver tudo nesta área</span>` : "") +
+      (state.loading ? " · atualizando…" : " · atualiza a cada ~30 s") +
+      (geoError ? ` · <span class="warn">continentes não carregaram</span>` : "") +
+      (state.searchNote && Date.now() - state.searchNoteAt < 7000 ? `<br><span class="warn">${state.searchNote}</span>` : "");
+  } else if (state.loading) {
+    dot.className = "dot";
+    big.textContent = "Procurando aeronaves reais…";
+    sub.textContent = "Tentando adsb.fi, adsb.lol e OpenSky, direto e por proxies públicos — a primeira rota que responder vence.";
+  } else {
+    dot.className = "dot err";
+    big.textContent = "Nenhum voo para mostrar agora";
+    sub.textContent = "As fontes não responderam desta vez. Nada foi inventado — tente de novo em instantes.";
+  }
+}
+function showBanner() {
+  const b = $("banner");
+  $("bannerTitle").textContent = state.flights.length ? "Atualização falhou — mostrando o último dado real" : "Fonte de voos indisponível";
+  $("bannerText").textContent = (state.flights.length
+    ? "O mapa mantém as últimas posições recebidas (a idade do dado está no canto da tela). "
+    : "Nenhuma rota respondeu: as fontes ADS-B bloqueiam o navegador (CORS) e os proxies públicos estão fora do ar ou no limite. ") +
+    "Sem dado real, a Sinth Fly não desenha voo nenhum.";
+  b.className = "show";
+}
+function hideBanner() { $("banner").className = ""; }
+$("retryBtn").onclick = () => { hideBanner(); state.winnerRoute = null; loadFlights("manual"); };
+$("bannerClose").onclick = hideBanner;
+
+/* ---------- controles ---------- */
+$("zoomIn").onclick = () => { zoomAt(W / 2, H / 2, 1.6); maybeRefetchForView(); };
+$("zoomOut").onclick = () => { zoomAt(W / 2, H / 2, 1 / 1.6); maybeRefetchForView(); };
+$("resetView").onclick = () => { homeView(); draw(); maybeRefetchForView(); };
+$("infoBtn").onclick = () => $("info").classList.toggle("show");
+$("infoClose").onclick = () => $("info").classList.remove("show");
+function chip(id, key) {
+  $(id).onclick = () => {
+    state[key] = !state[key];
+    $(id).setAttribute("aria-pressed", String(state[key]));
+    draw();
+  };
+}
+chip("chipNight", "showNight"); chip("chipFir", "showFir"); chip("chipLabels", "showLabels");
+$("layersBtn").onclick = () => {
+  const open = $("chips").classList.toggle("open");
+  $("layersBtn").setAttribute("aria-expanded", String(open));
+};
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("searchInput").value.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (!q) return;
+  const hit = state.flights.find((f) =>
+    (f.cs || "").toUpperCase() === q ||
+    (f.reg || "").toUpperCase().replace(/-/g, "") === q ||
+    f.hex.toUpperCase() === q) ||
+    state.flights.find((f) => (f.cs || "").toUpperCase().startsWith(q));
+  if (hit) {
+    centerOn(hit);
+    if (cam.world < 11000) cam.world = 11000;
+    selectFlight(hit);
+    maybeRefetchForView();
+  } else {
+    state.searchNote = `“${esc(q)}” não está entre as aeronaves da área buscada agora — mova/aproxime o mapa ou confira o indicativo.`;
+    state.searchNoteAt = Date.now(); updateStats();
+  }
+});
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "+" || e.key === "=") { zoomAt(W / 2, H / 2, 1.5); maybeRefetchForView(); }
+  else if (e.key === "-") { zoomAt(W / 2, H / 2, 1 / 1.5); maybeRefetchForView(); }
+  else if (e.key === "Escape") { state.selected = null; renderPanel(); $("info").classList.remove("show"); draw(); }
+});
+addEventListener("resize", resize);
+
+/* ---------- início ---------- */
+resize();
+homeView();
+draw();
+loadGeo();
+loadFlights("initial");
+setTimeout(() => {
+  $("intro").classList.add("gone");
+  setTimeout(() => $("intro").remove(), REDUCED ? 0 : 800);
+}, REDUCED ? 60 : 1500);
+setInterval(() => { // idade do dado + projeção suave entre coletas
+  if (!document.hidden) { draw(); updateStats(); }
+}, 1000);
+
+</script>
+</body>
+</html>
