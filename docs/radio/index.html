@@ -57,6 +57,21 @@ main{max-width:1180px;margin:auto;padding:44px 22px 90px}
 h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.03em;margin:42px 0 6px}
 .note{color:var(--ink2);margin-bottom:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.top10{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,240px);gap:16px;overflow-x:auto;padding:6px 2px 18px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.top10::-webkit-scrollbar{display:none}
+.tcard{scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px;cursor:pointer;transition:transform .25s,box-shadow .25s;position:relative;overflow:hidden}
+.tcard:hover{transform:translateY(-4px);box-shadow:0 22px 44px rgba(0,0,0,.14)}
+.tcard .rank{position:absolute;top:14px;right:18px;font-size:44px;font-weight:800;letter-spacing:-.04em;color:var(--acc);opacity:.16;line-height:1}
+.tcard .logo{width:72px;height:72px;border-radius:20px;object-fit:cover;background:linear-gradient(145deg,#0b7ea4,#38b6d3);display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800;font-style:italic;margin-bottom:16px}
+.tcard .n{font-weight:700;font-size:18px;letter-spacing:-.01em;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:45px}
+.tcard .m{color:var(--ink2);font-size:13px;margin-top:6px;line-height:1.5}
+.cont-sec{margin-top:38px}
+.cont-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.cont-head h3{font-size:clamp(22px,3vw,30px);letter-spacing:-.025em}
+.cont-head button{border:0;background:none;color:var(--acc);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0}
+.flagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.flagchip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;transition:transform .15s}
+.flagchip:hover{transform:translateY(-1px);border-color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;cursor:pointer;transition:transform .2s,box-shadow .2s}
 .card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.10)}
 .card .n{font-weight:650;font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -111,8 +126,12 @@ footer .in{max-width:1180px;margin:auto;padding:26px 22px;display:flex;gap:20px;
 <select id="country" aria-label="País"><option value="">Todos os países</option></select>
 <select id="lang" aria-label="Idioma"><option value="">Todos os idiomas</option></select>
 </div>
+<h2>TOP 10 do mundo</h2>
+<p class="note">As mais ouvidas agora — toque e sintonize.</p>
+<div class="top10" id="top10"></div>
+<div id="continents"></div>
+<h2 id="list-title">Explorar por gênero</h2>
 <div class="chips" id="chips"></div>
-<h2 id="list-title">Populares no mundo</h2>
 <p class="note" id="list-note">Catálogo público radio-browser.info — streams das próprias emissoras, tocando dentro da página.</p>
 <div class="grid" id="grid"></div>
 <h2 id="fav-title" hidden>Favoritas</h2>
@@ -222,9 +241,14 @@ function pushRecent(s){
   let recs=store("sinth-radio-recs").filter(r=>r.stationuuid!==s.stationuuid);
   store("sinth-radio-recs",[s,...recs].slice(0,12));renderSaved();
 }
+function logoHTML(s){
+  const letter=esc((s.name.trim()[0]||"S").toUpperCase());
+  return s.favicon?`<img class="logo" src="${esc(s.favicon)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'logo\\'>${letter}</div>'">`:`<div class="logo">${letter}</div>`;
+}
+function ident(s){return [flag(s.countrycode)+" "+(s.country||""),s.state,(s.tags||"").split(",").slice(0,2).join(" · ")].filter(x=>x.trim()).join(" · ");}
 function card(s){
   const d=document.createElement("article");d.className="card";
-  d.innerHTML=`<p class="n">${esc(s.name.trim())}</p><p class="m">${esc(meta(s))}</p><div class="row"><span class="play">▶</span><button class="fav ${isFav(s)?"on":""}" aria-label="Favoritar">${isFav(s)?"★":"☆"}</button></div>`;
+  d.innerHTML=`<p class="n">${esc(s.name.trim())}</p><p class="m">${esc(ident(s))}</p><div class="row"><span class="play">▶</span><button class="fav ${isFav(s)?"on":""}" aria-label="Favoritar">${isFav(s)?"★":"☆"}</button></div>`;
   d.onclick=()=>{setStation(s,true);window.scrollTo({top:0,behavior:"smooth"});};
   d.querySelector(".fav").onclick=e=>{e.stopPropagation();toggleFav(s);};
   return d;
@@ -232,7 +256,7 @@ function card(s){
 function render(list){
   const g=$("grid");g.innerHTML="";
   if(!list.length){g.innerHTML='<p class="note">Nenhuma estação encontrada. Tente outra busca.</p>';return;}
-  list.forEach(s=>g.appendChild(card(s)));
+  list.slice(0,24).forEach(s=>g.appendChild(card(s)));
 }
 function renderSaved(){
   const favs=store("sinth-radio-favs"),recs=store("sinth-radio-recs");
@@ -272,19 +296,53 @@ function renderScope(){
 $("scope-btn").onclick=e=>{e.stopPropagation();const p=$("scope-panel");p.hidden=!p.hidden;$("scope-btn").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)renderScope();};
 document.addEventListener("click",e=>{if(!e.target.closest(".scope-wrap"))$("scope-panel").hidden=true;});
 
-const GENRES=[["Populares","/stations/topclick/48?hidebroken=true"],["Brasil","/stations/bycountrycodeexact/BR?order=clickcount&reverse=true&limit=48&hidebroken=true"],["Jazz","jazz"],["Rock","rock"],["Pop","pop"],["Clássica","classical"],["Notícias","news"],["MPB","mpb"],["Sertanejo","sertanejo"],["Eletrônica","electronic"],["Chill","chill"],["Anos 80","80s"]];
+
+async function loadTop10(){
+  const box=$("top10");box.innerHTML='<p class="note">Sintonizando o TOP 10…</p>';
+  try{
+    const list=(await api("/stations/topclick/10?hidebroken=true")).slice(0,10);
+    box.innerHTML="";
+    list.forEach((s,i)=>{
+      const d=document.createElement("article");d.className="tcard";
+      d.innerHTML=`<span class="rank">${i+1}</span>${logoHTML(s)}<p class="n">${esc(s.name.trim())}</p><p class="m">${esc(ident(s))}</p><div class="row" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="play">▶</span><button class="fav ${isFav(s)?"on":""}" aria-label="Favoritar">${isFav(s)?"★":"☆"}</button></div>`;
+      d.onclick=()=>{setStation(s,true);window.scrollTo({top:0,behavior:"smooth"});};
+      d.querySelector(".fav").onclick=e=>{e.stopPropagation();toggleFav(s);loadTop10();};
+      box.appendChild(d);
+    });
+  }catch(e){box.innerHTML='<p class="note">TOP 10 indisponível agora.</p>';}
+}
+function renderContinents(){
+  const box=$("continents");box.innerHTML="";
+  Object.keys(CONTINENTS).forEach(name=>{
+    const pool=countriesData.filter(c=>CONTINENTS[name].includes(c.iso_3166_1)).slice(0,10);
+    if(!pool.length)return;
+    const sec=document.createElement("section");sec.className="cont-sec";
+    sec.innerHTML=`<div class="cont-head"><h3>${name}</h3><button type="button">Ouvir aleatória ›</button></div><div class="flagrow"></div>`;
+    sec.querySelector("button").onclick=()=>{setScope({type:"continent",code:name,label:name});window.scrollTo({top:0,behavior:"smooth"});};
+    const row=sec.querySelector(".flagrow");
+    pool.forEach(c=>{
+      const b=document.createElement("button");b.className="flagchip";
+      b.textContent=`${flag(c.iso_3166_1)} ${c.name}`;
+      b.onclick=()=>{setScope({type:"country",code:c.iso_3166_1,label:flag(c.iso_3166_1)+" "+c.name});window.scrollTo({top:0,behavior:"smooth"});};
+      row.appendChild(b);
+    });
+    box.appendChild(sec);
+  });
+}
+
+const GENRES=[["Populares","/stations/topclick/48?hidebroken=true"],["Brasil","/stations/bycountrycodeexact/BR?order=clickcount&reverse=true&limit=24&hidebroken=true"],["Jazz","jazz"],["Rock","rock"],["Pop","pop"],["Clássica","classical"],["Notícias","news"],["MPB","mpb"],["Sertanejo","sertanejo"],["Eletrônica","electronic"],["Chill","chill"],["Anos 80","80s"]];
 const chips=$("chips");
 GENRES.forEach(([label,val],i)=>{
   const b=document.createElement("button");b.className="chip"+(i===0?" on":"");b.textContent=label;
   b.onclick=()=>{document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));b.classList.add("on");
     if(val.startsWith("/"))load(val,label==="Populares"?"Populares no mundo":label);
-    else load("/stations/bytagexact/"+encodeURIComponent(val)+"?order=clickcount&reverse=true&limit=48&hidebroken=true",label);};
+    else load("/stations/bytagexact/"+encodeURIComponent(val)+"?order=clickcount&reverse=true&limit=24&hidebroken=true",label);};
   chips.appendChild(b);
 });
 let timer;
 function search(){
   const q=$("q").value.trim(),c=$("country").value,l=$("lang").value;
-  const p=new URLSearchParams({order:"clickcount",reverse:"true",limit:"48",hidebroken:"true"});
+  const p=new URLSearchParams({order:"clickcount",reverse:"true",limit:"24",hidebroken:"true"});
   if(q)p.set("name",q);if(c)p.set("countrycode",c);if(l)p.set("language",l);
   load("/stations/search?"+p,"Resultados");
 }
@@ -292,11 +350,11 @@ $("q").addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(search
 $("country").onchange=search;$("lang").onchange=search;
 (async()=>{
   shuffle(true);
-  load("/stations/topclick/48?hidebroken=true","Populares no mundo");
+  loadTop10();load("/stations/bytagexact/jazz?order=clickcount&reverse=true&limit=24&hidebroken=true","Jazz");
   renderSaved();
   try{
     const [countries,languages,stats]=await Promise.all([api("/countries?order=stationcount&reverse=true&hidebroken=true"),api("/languages?order=stationcount&reverse=true&hidebroken=true"),api("/stats")]);
-    countriesData=countries.filter(c=>c.iso_3166_1);renderScope();countriesData.forEach(c=>{const o=document.createElement("option");o.value=c.iso_3166_1;o.textContent=`${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString("pt-BR")})`;$("country").appendChild(o);});
+    countriesData=countries.filter(c=>c.iso_3166_1);renderScope();renderContinents();countriesData.forEach(c=>{const o=document.createElement("option");o.value=c.iso_3166_1;o.textContent=`${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString("pt-BR")})`;$("country").appendChild(o);});
     languages.slice(0,120).forEach(l=>{const o=document.createElement("option");o.value=l.name;o.textContent=`${l.name} (${l.stationcount.toLocaleString("pt-BR")})`;$("lang").appendChild(o);});
     $("list-note").textContent=`Catálogo público radio-browser.info: ${stats.stations.toLocaleString("pt-BR")} estações em ${stats.countries} países — streams das próprias emissoras, tocando dentro da página.`;
   }catch(e){}
