@@ -1,4 +1,4 @@
-name: Build Debian WebOS rootfs
+name: Build Debian 13 amd64 Sinth OS
 
 on:
   push:
@@ -12,18 +12,51 @@ permissions:
   contents: write
 
 concurrency:
-  group: sinth-webos-debian-rootfs
-  cancel-in-progress: true
+  group: sinth-webos-amd64-build
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
-      - name: Checkout
+      - name: Checkout Sinth WebOS
         uses: actions/checkout@v4
         with:
           persist-credentials: true
 
-      - name: Build Debian 13 amd64 initramfs
+      - name: Checkout 64-bit v86 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: portlandhodl/v86_64
+          ref: master
+          path: /tmp/v86_64
+
+      - name: Install emulator build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang build-essential default-jre-headless
+
+      - name: Build x86-64 browser emulator
+        working-directory: /tmp/v86_64
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+          make build/libv86.js build/v86.wasm
+
+      - name: Vendor emulator and BIOS into Sinth WebOS
+        run: |
+          mkdir -p docs/webos/vendor/v86_64/build docs/webos/vendor/v86_64/bios
+          cp /tmp/v86_64/build/libv86.js docs/webos/vendor/v86_64/build/
+          cp /tmp/v86_64/build/v86.wasm docs/webos/vendor/v86_64/build/
+          cp /tmp/v86_64/bios/seabios.bin docs/webos/vendor/v86_64/bios/
+          cp /tmp/v86_64/bios/vgabios.bin docs/webos/vendor/v86_64/bios/
+          printf '%s\n' 'v86_64 from portlandhodl/v86_64 (BSD-2-Clause); built from master in CI.' > docs/webos/vendor/v86_64/ORIGIN.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/webos/vendor/v86_64
+          git commit -m "Vendor x86-64 v86_64 emulator for Debian amd64" || true
+          git push
+
+      - name: Build Debian 13 Trixie amd64 kernel and root filesystem
         run: bash docs/webos/build-debian.sh
