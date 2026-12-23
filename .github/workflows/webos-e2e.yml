@@ -28,6 +28,18 @@ jobs:
       - run: npm init -y
       - run: npm install --save-dev @playwright/test
       - run: npx playwright install --with-deps chromium
+      - name: Wait for latest GitHub Pages deployment
+        shell: bash
+        run: |
+          for attempt in $(seq 1 90); do
+            if curl -fsSL "https://linkialex-star.github.io/SINTH-S/webos/?check=$RANDOM" | grep -q "sinthos.js?v=20261223-debian17"; then
+              echo "Latest Debian WebOS assets are published."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "GitHub Pages did not publish the tested commit in time."
+          exit 1
       - run: npx playwright test tests/webos.e2e.spec.js --reporter=line
         env:
           WEBOS_URL: https://linkialex-star.github.io/SINTH-S/webos/
