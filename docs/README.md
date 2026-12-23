@@ -8,7 +8,7 @@ efeitos cinematográficos são os mesmos do serviço completo.
 | Rota | Plataforma | O que funciona no estático |
 |---|---|---|
 | `/` | Página Sinth | Capa editorial completa, tiles com mini-interfaces, efeitos cinematográficos, índice das sete plataformas |
-| `/tv/` | Sinth TV | Dashboard imersiva, dock de vidro fosco, guia com busca/categorias, favoritos, zapping, 161 canais tocando na página (141 HLS + 20 lives oficiais do YouTube) |
+| `/tv/` | Sinth TV | Dashboard imersiva, dock de vidro fosco, guia com busca/categorias, favoritos, zapping, 183 canais tocando na página (156 HLS + 27 lives oficiais do YouTube) |
 | `/vantage/` | Sinth Vantage | Radar completo com veredito, score, evidências, red flags, requisitos, prazo e como pegar; salvar/já peguei/descartar no navegador. Foto verificada da varredura de 22/12/2026 |
 | `/cam/` | Sinth Cam | Globo terrestre interativo (arrastar, zoom, pontos clicáveis, voo até a câmera), 98 câmeras verificadas em 39 países tocando na página, curadoria e índice completo |
 | `/radio/` | Sinth Radio | Player herói, Lado A/B, grade das 14 faixas, a seguir e ajustes; toca os MP3 do aparelho (áudios fora do repo público) |
