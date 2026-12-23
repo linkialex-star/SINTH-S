@@ -4,7 +4,7 @@
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
      via relay de rede HTTP/CORS do navegador.
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-v17";
+var CACHE = "sinthos-debian-v18";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
