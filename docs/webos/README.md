@@ -23,12 +23,12 @@ kernel.
   MOTD em português e `help`/`man`. Ferramentas essenciais pré-instaladas:
   bash, coreutils, nano, curl, wget, iproute2, procps, htop, less,
   tar/xz/zip/unzip, make, gcc, g++, Python 3 e util-linux.
-- **Pacotes:** `apt` e `dpkg` nativos do Debian. `sudo apt update`, `sudo apt install`, `sudo apt remove` e `sudo apt upgrade` usam os repositórios oficiais Debian; não há tradução para `apt/dpkg`.
+- **Pacotes:** `apt` e `dpkg` nativos do Debian. `sudo apt update`, `sudo apt install`, `sudo apt remove` e `sudo apt upgrade` usam os repositórios oficiais Debian. A loja inclui 22 apps WebOS, mais de 70 pacotes sugeridos e pesquisa do catálogo APT.
 - **Desktop com comportamento Linux:** janela arrastável,
   minimizar/maximizar/fechar, foco captura o teclado, **Ctrl+Alt+T** abre o
   terminal, **Alt+Tab** alterna, **Super** abre, Alt+F4/F10, Ctrl+C
   interrompe (SIGINT), **Ctrl+Shift+C/V** copia/cola, seleção com mouse.
-- **Evidência de teste** (mesma imagem publicada, emulador em Node):
+- **Validação automatizada no navegador** (Playwright/Chromium):
   Playwright verifica o boot x86-64, comandos Linux comuns, `apt-get update`,
   instalação/remoção de pacote real e os comandos `help`/`man`.
 
