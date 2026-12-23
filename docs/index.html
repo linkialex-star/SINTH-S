@@ -189,9 +189,100 @@
         html { scroll-behavior:auto; }
         *,*::before,*::after { animation:none !important; transition:none !important; }
       }
+
+      /* Entrada imersiva: só a marca no espaço profundo, círculo pulsando */
+      html.gate-on, html.gate-on body { overflow:hidden; height:100%; }
+      #gate { position:fixed; inset:0; z-index:200; width:100%; height:100dvh;
+        border:0; margin:0; padding:0; cursor:pointer; font:inherit; color:var(--ink);
+        -webkit-tap-highlight-color:transparent;
+        background:
+          radial-gradient(900px 620px at 22% 18%, rgba(52,72,160,.34), transparent 62%),
+          radial-gradient(820px 600px at 82% 26%, rgba(96,52,150,.28), transparent 60%),
+          radial-gradient(760px 560px at 58% 82%, rgba(16,92,104,.24), transparent 64%),
+          radial-gradient(520px 380px at 88% 88%, rgba(150,96,40,.14), transparent 62%),
+          radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,5,.72) 100%),
+          #010208;
+        display:grid; place-items:center; }
+      #gate[hidden] { display:none; }
+      #gate canvas { position:absolute; inset:0; width:100%; height:100%; }
+      #gate:focus { outline:none; }
+      .gate-center { position:relative; display:grid; place-items:center; width:190px; height:190px; }
+      .gate-ring { position:absolute; inset:0; border-radius:50%;
+        border:1px solid rgba(255,255,255,.4); animation:gatePulse 2.4s ease-out infinite; }
+      .gate-ring.r2 { animation-delay:1.2s; }
+      .gate-ring-core { position:absolute; inset:26px; border-radius:50%;
+        border:1px solid rgba(255,255,255,.2);
+        box-shadow:0 0 42px rgba(150,180,255,.14), inset 0 0 42px rgba(150,180,255,.08); }
+      #gate:focus-visible .gate-ring-core { border-color:rgba(255,255,255,.85);
+        box-shadow:0 0 0 3px rgba(255,255,255,.18), 0 0 42px rgba(150,180,255,.22); }
+      @keyframes gatePulse {
+        0% { transform:scale(.7); opacity:.8; }
+        70% { opacity:.14; }
+        100% { transform:scale(1.3); opacity:0; }
+      }
+      .gate-logo { position:relative; width:92px; height:auto; filter:invert(1);
+        animation:gateFloat 5.5s ease-in-out infinite;
+        filter:invert(1) drop-shadow(0 0 18px rgba(190,210,255,.35)); }
+      @keyframes gateFloat {
+        0%,100% { transform:translateY(-4px); }
+        50% { transform:translateY(4px); }
+      }
+      .gate-hint { position:absolute; left:0; right:0; bottom:11dvh; text-align:center;
+        font-size:11px; letter-spacing:.38em; text-transform:uppercase; text-indent:.38em;
+        color:rgba(245,245,247,.55); animation:gateHint 2.4s ease-in-out infinite; }
+      @keyframes gateHint { 0%,100% { opacity:.38; } 50% { opacity:.78; } }
+      .gate-flash { position:absolute; inset:0; pointer-events:none; opacity:0;
+        background:radial-gradient(circle at 50% 50%, #fff 0%, rgba(195,215,255,.6) 32%, transparent 68%); }
+      #gate.teleport .gate-logo { animation:gateZoom 1.05s cubic-bezier(.55,0,.9,.45) forwards; }
+      @keyframes gateZoom {
+        0% { transform:scale(1); opacity:1; }
+        55% { opacity:1; }
+        100% { transform:scale(7); opacity:0; }
+      }
+      #gate.teleport .gate-ring, #gate.teleport .gate-ring-core {
+        animation:gateRingOut .95s ease-out forwards; }
+      @keyframes gateRingOut {
+        0% { transform:scale(1); opacity:.85; }
+        100% { transform:scale(3.4); opacity:0; }
+      }
+      #gate.teleport .gate-hint { opacity:0; transition:opacity .25s ease; animation:none; }
+      #gate.teleport .gate-flash { animation:gateFlash 1.05s ease-out forwards; }
+      @keyframes gateFlash {
+        0% { opacity:0; } 62% { opacity:.95; } 100% { opacity:0; }
+      }
+      #gate.leaving { opacity:0; transition:opacity .5s ease; pointer-events:none; }
     </style>
   </head>
   <body>
+    <button id="gate" type="button" hidden aria-label="Entrar na Sinth">
+      <canvas id="gate-stars" aria-hidden="true"></canvas>
+      <span class="gate-center" aria-hidden="true">
+        <span class="gate-ring"></span>
+        <span class="gate-ring r2"></span>
+        <span class="gate-ring-core"></span>
+        <img class="gate-logo" data-brand="logo" alt="" />
+      </span>
+      <span class="gate-hint" aria-hidden="true">entrar</span>
+      <span class="gate-flash" aria-hidden="true"></span>
+    </button>
+    <noscript><style>#gate { display:none !important; }</style></noscript>
+    <script>
+      /* Mostra a entrada antes do resto pintar; movimento reduzido,
+         recarregar e voltar não prendem o usuário na entrada. */
+      (function () {
+        var gate = document.getElementById("gate");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var nav = (performance.getEntriesByType &&
+          performance.getEntriesByType("navigation")[0]) || null;
+        if (reduced || (nav && (nav.type === "reload" || nav.type === "back_forward"))) {
+          gate.remove();
+          return;
+        }
+        window.__gateStart = Date.now();
+        gate.hidden = false;
+        document.documentElement.classList.add("gate-on");
+      })();
+    </script>
     <nav class="nav" aria-label="Plataformas Sinth">
       <div class="nav-inner">
         <a href="#" aria-label="sinth — início"><img class="mark brand-img" src="data:image/webp;base64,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" alt="sinth" /></a>
@@ -527,6 +618,180 @@
         });
         resize();
         if (reduced) draw(performance.now()); else start();
+      })();
+    </script>
+    <script>
+      /* Entrada imersiva: clique teleporta; sem clique, teleporta em 3s.
+         Som sintetizado só depois de interação (política do navegador);
+         no teleporte automático sem interação, nenhum som é fingido. */
+      (function () {
+        "use strict";
+        var gate = document.getElementById("gate");
+        if (!gate) return;
+        var cv = document.getElementById("gate-stars");
+        var ctx = cv.getContext("2d");
+        var W = 0, H = 0, stars = [], raf = 0, done = false, warpAt = 0;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        var temps = ["#dbe7ff", "#f4f6ff", "#ffe9c4", "#c9efe4", "#e6d9ff"];
+
+        function resize() {
+          W = window.innerWidth; H = window.innerHeight;
+          cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (!stars.length) {
+            for (var i = 0; i < 150; i++) {
+              stars.push({ a: Math.random() * 6.283, d: Math.pow(Math.random(), 0.6),
+                r: 0.4 + Math.random() * 1.1, c: temps[(Math.random() * temps.length) | 0],
+                tw: Math.random() * 6.283 });
+            }
+          }
+        }
+        function draw(now) {
+          var cx = W / 2, cy = H / 2, maxR = Math.hypot(cx, cy);
+          var warp = warpAt ? Math.min(1, (now - warpAt) / 950) : 0;
+          var speed = 0.00016 + warp * warp * 0.05;
+          ctx.clearRect(0, 0, W, H);
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i];
+            var prev = s.d;
+            s.d += speed * (0.35 + s.d);
+            if (s.d > 1.05) { s.d = 0.02 + Math.random() * 0.05; s.a = Math.random() * 6.283; prev = s.d; }
+            var x = cx + Math.cos(s.a) * s.d * maxR;
+            var y = cy + Math.sin(s.a) * s.d * maxR * 0.86;
+            var alpha = Math.min(1, s.d * 2.4) * (0.45 + 0.4 * Math.sin(now / 900 + s.tw));
+            ctx.globalAlpha = Math.max(0.05, alpha);
+            ctx.strokeStyle = s.c; ctx.fillStyle = s.c;
+            if (warp > 0.04) {
+              var px = cx + Math.cos(s.a) * prev * maxR;
+              var py = cy + Math.sin(s.a) * prev * maxR * 0.86;
+              ctx.lineWidth = s.r * (0.6 + warp * 1.6);
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+            } else {
+              ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.283); ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+          if (!done || warp < 1) raf = requestAnimationFrame(draw);
+        }
+
+        /* --- som original sintetizado --- */
+        var actx = null, master = null, ambient = null;
+        function audio() {
+          if (!actx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            actx = new AC();
+            master = actx.createGain(); master.gain.value = 0.9;
+            master.connect(actx.destination);
+          }
+          return actx;
+        }
+        function startAmbient() {
+          var ac = audio(); if (!ac || ambient) return;
+          if (ac.state === "suspended") ac.resume();
+          var t = ac.currentTime;
+          var g = ac.createGain(); g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(0.016, t + 1.2);
+          var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = 54;
+          var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = 108;
+          var g2 = ac.createGain(); g2.gain.value = 0.35;
+          var lfo = ac.createOscillator(); lfo.frequency.value = 0.42;
+          var lfoG = ac.createGain(); lfoG.gain.value = 0.008;
+          lfo.connect(lfoG); lfoG.connect(g.gain);
+          o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+          o1.start(); o2.start(); lfo.start();
+          ambient = { g: g, nodes: [o1, o2, lfo] };
+        }
+        function stopAmbient() {
+          if (!ambient || !actx) return;
+          var t = actx.currentTime, a = ambient; ambient = null;
+          a.g.gain.cancelScheduledValues(t);
+          a.g.gain.setValueAtTime(a.g.gain.value, t);
+          a.g.gain.linearRampToValueAtTime(0, t + 0.5);
+          a.nodes.forEach(function (n) { try { n.stop(t + 0.6); } catch (e) {} });
+        }
+        function teleportSound() {
+          var ac = audio(); if (!ac) return;
+          var t = ac.currentTime;
+          /* whoosh: ruído filtrado subindo */
+          var len = Math.floor(ac.sampleRate * 1.1);
+          var buf = ac.createBuffer(1, len, ac.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          var noise = ac.createBufferSource(); noise.buffer = buf;
+          var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.1;
+          bp.frequency.setValueAtTime(280, t);
+          bp.frequency.exponentialRampToValueAtTime(3800, t + 0.75);
+          bp.frequency.exponentialRampToValueAtTime(500, t + 1.05);
+          var ng = ac.createGain();
+          ng.gain.setValueAtTime(0, t);
+          ng.gain.linearRampToValueAtTime(0.2, t + 0.55);
+          ng.gain.linearRampToValueAtTime(0, t + 1.08);
+          noise.connect(bp); bp.connect(ng); ng.connect(master);
+          noise.start(t); noise.stop(t + 1.1);
+          /* impacto grave de chegada */
+          var sub = ac.createOscillator(); sub.type = "sine";
+          sub.frequency.setValueAtTime(92, t + 0.55);
+          sub.frequency.exponentialRampToValueAtTime(38, t + 1.15);
+          var sg = ac.createGain();
+          sg.gain.setValueAtTime(0, t + 0.55);
+          sg.gain.linearRampToValueAtTime(0.16, t + 0.68);
+          sg.gain.linearRampToValueAtTime(0, t + 1.25);
+          sub.connect(sg); sg.connect(master);
+          sub.start(t + 0.55); sub.stop(t + 1.3);
+          /* brilho de chegada */
+          [880, 1318.5, 1760].forEach(function (f, k) {
+            var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f;
+            var og = ac.createGain(), at = t + 0.72 + k * 0.09;
+            og.gain.setValueAtTime(0, at);
+            og.gain.linearRampToValueAtTime(0.028, at + 0.03);
+            og.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+            o.connect(og); og.connect(master);
+            o.start(at); o.stop(at + 0.95);
+          });
+        }
+
+        function teleport(interacted) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          warpAt = performance.now();
+          gate.classList.add("teleport");
+          stopAmbient();
+          if (actx && actx.state === "running") {
+            teleportSound();
+          } else if (interacted) {
+            var ac = audio();
+            if (ac) {
+              var p = ac.resume();
+              if (p && p.then) p.then(teleportSound).catch(function () {});
+              else teleportSound();
+            }
+          }
+          /* automático sem interação: navegador bloqueia som — silêncio honesto */
+          setTimeout(function () {
+            gate.classList.add("leaving");
+            document.documentElement.classList.remove("gate-on");
+          }, 800);
+          setTimeout(function () {
+            cancelAnimationFrame(raf);
+            gate.remove();
+            if (interacted) {
+              var h = document.querySelector(".opening h1");
+              if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+            }
+          }, 1320);
+        }
+
+        gate.addEventListener("click", function () { teleport(true); });
+        gate.addEventListener("pointermove", function () { startAmbient(); }, { once: true });
+        window.addEventListener("resize", resize);
+        resize();
+        raf = requestAnimationFrame(draw);
+        gate.focus({ preventScroll: true });
+        var elapsed = Date.now() - (window.__gateStart || Date.now());
+        var timer = setTimeout(function () { teleport(false); },
+          Math.max(0, 3000 - elapsed));
       })();
     </script>
   </body>
