@@ -10,24 +10,23 @@ test.describe("Sinth WebOS browser regression", () => {
     await expect(page.locator("#sinthDesktop")).toBeVisible({ timeout: 30000 });
     await expect(page.locator("#menuBtn")).toBeVisible();
 
-    const appButtons = page.locator("#deskIcons .desk-icon[data-app], #panelPins .pin[data-app]");
-    const ids = await appButtons.evaluateAll(nodes => [...new Set(nodes.map(n => n.dataset.app))]);
-    expect(ids.length).toBeGreaterThan(0);
+    await page.locator("#menuBtn").click();
+    const menuApps = page.locator("#menuApps .menu-app[data-app]");
+    const ids = await menuApps.evaluateAll(nodes => [...new Set(nodes.map(n => n.dataset.app))]);
+    expect(ids.length).toBeGreaterThanOrEqual(17);
 
-    // Launch each distinct app from its desktop icon or pinned launcher.
+    // Launch every application exposed in the Start menu.
     for (const id of ids) {
-      const launcher = page.locator(`[data-app="${id}"]`).first();
-      await launcher.click({ timeout: 10000 });
+      await page.locator("#menuBtn").click();
+      await page.locator(`#menuApps [data-app="${id}"]`).click();
       const win = page.locator(`#winLayer .win[data-app="${id}"]`);
       await expect(win).toBeVisible({ timeout: 15000 });
       await expect(win.locator(".win-title")).toBeVisible();
       await expect(win.locator(".win-body")).not.toBeEmpty();
 
-      // Exercise minimize, restore through taskbar, maximize and close.
       await win.getByRole("button", { name: "Minimizar" }).click();
       await expect(win).toHaveClass(/hidden/);
-      const task = page.locator("#panelTasks .task").filter({ hasText: await win.locator(".win-title").innerText() }).first();
-      if (await task.count()) await task.click();
+      await page.locator(`#panelTasks .task`).filter({ hasText: await win.locator(".win-title").innerText() }).first().click();
       await expect(win).toBeVisible();
       await win.getByRole("button", { name: "Maximizar" }).click();
       await expect(win).toHaveClass(/max/);
