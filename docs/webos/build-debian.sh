@@ -42,27 +42,35 @@ rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/cache/man/* /var/
 KERNEL="$(sudo find "$FS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -1)"
 test -n "$KERNEL"
 KVER="${KERNEL##*/vmlinuz-}"
-# Keep only the NE2000 PCI driver and its dependencies; v86_64 emulates this NIC.
-sudo chroot "$FS" depmod -a "$KVER"
-MODLIST="$(sudo chroot "$FS" /sbin/modprobe --show-depends ne2k-pci 2>/dev/null | awk '$1=="insmod"{print $2}' | sort -u)"
-if [ -n "$MODLIST" ]; then
-  MODROOT="$FS/lib/modules/$KVER"
-  KEEP="$WORK/keep-modules"
-  sudo rm -rf "$KEEP"
-  sudo mkdir -p "$KEEP"
-  while IFS= read -r mod; do
-    [ -n "$mod" ] || continue
-    sudo mkdir -p "$KEEP/$(dirname "${mod#/lib/modules/$KVER/}")"
-    sudo cp -a "$FS$mod" "$KEEP/${mod#/lib/modules/$KVER/}"
-  done <<< "$MODLIST"
-  for meta in modules.dep modules.alias modules.softdep modules.symbols modules.symbols.bin modules.builtin modules.builtin.modinfo modules.order; do
+# The v86_64 virtual NIC is NE2000. Keep only its driver modules, not the
+# hundreds of unrelated Linux modules shipped in the generic Debian kernel.
+MODROOT="$FS/lib/modules/$KVER"
+KEEP="$WORK/keep-modules"
+sudo rm -rf "$KEEP"
+sudo mkdir -p "$KEEP"
+FOUND=0
+while IFS= read -r mod; do
+  [ -n "$mod" ] || continue
+  rel="${mod#"$MODROOT"/}"
+  sudo mkdir -p "$KEEP/$(dirname "$rel")"
+  sudo cp -a "$mod" "$KEEP/$rel"
+  FOUND=$((FOUND + 1))
+done < <(sudo find "$MODROOT" -type f \\( -name 'ne2k-pci.ko*' -o -name '8390.ko*' \\))
+if [ "$FOUND" -ge 2 ]; then
+  for meta in modules.builtin modules.builtin.modinfo modules.order; do
     [ ! -f "$MODROOT/$meta" ] || sudo cp -a "$MODROOT/$meta" "$KEEP/"
   done
   sudo rm -rf "$MODROOT"
   sudo mkdir -p "$MODROOT"
   sudo cp -a "$KEEP/." "$MODROOT/"
-  sudo rm -rf "$KEEP"
+  sudo chroot "$FS" depmod -a "$KVER"
+  echo "Kept only NE2000 driver modules and dependencies ($FOUND files)."
+else
+  echo "WARNING: NE2000 modules were not both found; keeping full module tree."
 fi
+sudo rm -rf "$KEEP"
+# The custom v86 initramfs is the boot image; Debian's nested initramfs is redundant.
+sudo rm -f "$FS"/boot/initrd.img-* "$FS/initrd.img"
 echo "Rootfs size by top-level directory before packing:"
 sudo du -x -h -d 1 "$FS" | sort -h | tail -20
 sudo tee "$FS/init" >/dev/null <<'INIT'
