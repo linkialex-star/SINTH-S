@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sinth WebOS — Desktop Linux no navegador</title>
 <meta name="description" content="Sinth WebOS: desktop elegante e tecnológico em vidro petróleo, com Debian GNU/Linux 13, terminal, arquivos e programas funcionais, direto no navegador." />
-<link rel="stylesheet" href="terminal.css?v=20261223-debian18" />
+<link rel="stylesheet" href="terminal.css?v=20261223-controlpanel1" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
@@ -45,12 +45,27 @@
     <div class="panel-pins" id="panelPins" aria-label="Programas fixados"></div>
     <div class="panel-tasks" id="panelTasks" aria-label="Janelas abertas"></div>
     <div class="panel-tray">
+      <button class="show-desktop" id="showDesktop" type="button" title="Mostrar área de trabalho" aria-label="Mostrar área de trabalho"></button>
       <button class="tray-btn" id="trayNet" type="button" title="Rede"></button>
+      <button class="tray-btn quick-btn" id="trayQuick" type="button" title="Configurações rápidas" aria-label="Configurações rápidas">☷</button>
       <button class="tray-btn" id="trayFull" type="button" title="Tela cheia">⛶</button>
       <button class="tray-clock" id="trayClock" type="button" title="Data e hora"></button>
     </div>
   </div>
 
+  <section class="quick-panel hidden" id="quickPanel" role="dialog" aria-label="Configurações rápidas">
+    <header><div><b>Central de controle</b><small id="quickDate"></small></div><button type="button" id="quickClose" aria-label="Fechar">×</button></header>
+    <div class="quick-calendar" id="quickCalendar"></div>
+    <div class="quick-grid">
+      <button type="button" data-quick="network"><span>📶</span><b>Rede</b><small id="quickNetwork">Verificando…</small></button>
+      <button type="button" data-quick="sound"><span>🔊</span><b>Som</b><small>Saída de áudio</small></button>
+      <button type="button" data-quick="bluetooth"><span>ᛒ</span><b>Bluetooth</b><small>Dispositivos</small></button>
+      <button type="button" data-quick="location"><span>📍</span><b>Localização</b><small>Permissão</small></button>
+    </div>
+    <label class="quick-range">Brilho visual do desktop <output id="quickBrightnessValue">100%</output><input id="quickBrightness" type="range" min="65" max="120" value="100"></label>
+    <div class="quick-footer"><button type="button" data-quick="panel">Painel de Controle</button><button type="button" data-quick="settings">Configurações</button></div>
+    <p class="quick-note">Brilho ajusta apenas a página. O navegador não controla brilho físico, volume mestre ou Wi-Fi do aparelho.</p>
+  </section>
   <!-- calendário do relógio -->
   <div class="calendar hidden" id="calendar" role="dialog" aria-label="Calendário"></div>
 
@@ -95,6 +110,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js?v=20261223-amd64-30" defer></script>
+<script src="sinthos.js?v=20261223-controlpanel1" defer></script>
 </body>
 </html>
