@@ -1,31 +1,26 @@
 # Sinth — site público (GitHub Pages)
 
-Versão estática publicável da página inicial do Módulo Sinth, com as seis
-plataformas adaptadas para rodar no navegador:
+Port estático com paridade máxima: cada plataforma é o **código real do app**
+compilado para o navegador (não uma versão resumida), com a camada de
+servidor substituída por dados embutidos + `localStorage`. Layout, funções e
+efeitos cinematográficos são os mesmos do serviço completo.
 
 | Rota | Plataforma | O que funciona no estático |
 |---|---|---|
-| `/` | Página Sinth | Capa editorial com as seis ferramentas |
-| `/tv/` | Sinth TV | 108 canais tocando na página (89 HLS + 19 lives oficiais do YouTube), busca, categorias, favoritos e zapping |
-| `/vantage/` | Sinth Vantage | Foto verificada da varredura de 22/12/2026, com veredito, score e fonte |
-| `/cam/` | Sinth Cam | Seleção das câmeras públicas verificadas, tocando na página |
-| `/radio/` | Sinth Radio | Grade das 14 faixas + player para os MP3 do aparelho (áudios fora do repo público) |
-| `/record/` | Sinth Record | Projeto salvo no navegador + rascunho instrumental procedural; música cantada por IA é do serviço completo |
-| `/ia/` | Sinth IA | Composer, tom e histórico local; a resposta de IA é do serviço completo |
+| `/` | Página Sinth | Capa editorial completa, tiles com mini-interfaces, efeitos cinematográficos, índice das seis plataformas |
+| `/tv/` | Sinth TV | Dashboard imersiva, dock de vidro fosco, guia com busca/categorias, favoritos, zapping, 108 canais tocando na página (89 HLS + 19 lives oficiais do YouTube) |
+| `/vantage/` | Sinth Vantage | Radar completo com veredito, score, evidências, red flags, requisitos, prazo e como pegar; salvar/já peguei/descartar no navegador. Foto verificada da varredura de 22/12/2026 |
+| `/cam/` | Sinth Cam | Globo terrestre interativo (arrastar, zoom, pontos clicáveis, voo até a câmera), 98 câmeras verificadas em 39 países tocando na página, curadoria e índice completo |
+| `/radio/` | Sinth Radio | Player herói, Lado A/B, grade das 14 faixas, a seguir e ajustes; toca os MP3 do aparelho (áudios fora do repo público) |
+| `/record/` | Sinth Record | Estúdio completo no navegador: descrever, letra, estilos, variações, biblioteca local e rascunho procedural; música cantada por IA é do serviço completo |
+| `/ia/` | Sinth IA | Conversa com histórico, tom e sugestões no navegador; a resposta de IA é do serviço completo, rotulado sem fingimento |
 
-O GitHub Pages só entrega arquivos estáticos: backend, banco, contas,
-varreduras diárias e geração por IA continuam no serviço completo de cada
-plataforma (código em `apps/`). Nenhuma senha, token ou chave está nestas
-páginas. A logomarca oficial é binária e ficou fora do envio pelo conector;
-a capa usa a assinatura tipográfica “sinth” sem redesenhar o símbolo.
+O GitHub Pages só entrega arquivos estáticos: backend, banco compartilhado,
+contas, varreduras diárias e geração por IA continuam no serviço completo de
+cada plataforma (código em `apps/`). Favoritos, histórico e ajustes ficam no
+navegador de cada visitante. Nenhuma senha, token ou chave está nestas
+páginas. A logomarca oficial vai embutida como data URI a partir do arquivo
+original, sem redesenho nem deformação.
 
-## Publicar (passo único)
-
-No GitHub, em **linkialex-star/SINTH-S**:
-
-1. **Settings → Pages**
-2. Em **Build and deployment → Source**, escolha **Deploy from a branch**
-3. Branch: **main**, pasta: **/docs** → **Save**
-
-O endereço público fica **https://linkialex-star.github.io/SINTH-S/**
-(a primeira publicação pode levar alguns minutos).
+Publicado em **https://linkialex-star.github.io/SINTH-S/**
+(Settings → Pages → Deploy from a branch → main → /docs).

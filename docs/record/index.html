@@ -1,75 +1,21 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Sinth Record — descreva, ouça, crie</title>
-<link rel="stylesheet" href="../assets/style.css"></head>
-<body>
-<nav class="nav"><div class="nav-inner"><a class="wordmark" href="../">sinth</a>
-<ul class="nav-links"><li><a href="../tv/">TV</a></li><li><a href="../vantage/">Vantage</a></li><li><a href="../cam/">Cam</a></li><li><a href="../radio/">Radio</a></li><li><a href="../record/">Record</a></li><li><a href="../ia/">IA</a></li></ul>
-<span class="small">Sinth Record</span></div></nav>
-<main class="wrap">
-<h1>Descreva. Ouça. Crie.</h1>
-<p class="lede">O estúdio da Sinth: letra, estilo e um rascunho sonoro gerado aqui, no seu navegador.</p>
-<div class="notice"><strong>O que roda aqui e o que é do serviço completo</strong>
-Nesta página pública: projeto salvo no navegador e rascunho instrumental procedural para testar clima, andamento e harmonia. A música cantada por IA (ACE-Step), a voz de referência e as contas rodam no serviço completo da Sinth Record — nenhum token ou senha entra nesta página.</div>
-<label for="title">Título</label><input id="title" type="text" placeholder="Nome da música" style="width:100%">
-<label for="style">Estilo</label>
-<div class="toolbar" id="styles"></div>
-<label for="lyrics">Letra</label><textarea id="lyrics" rows="8" placeholder="[Verso]&#10;Escreva a sua letra…&#10;&#10;[Refrão]&#10;…"></textarea>
-<label for="bpm">Andamento (BPM)</label><input id="bpm" type="number" min="50" max="180" value="92">
-<div class="toolbar"><button class="btn" id="play" type="button">Ouvir o rascunho</button>
-<button class="chip" id="stop" type="button">Parar</button>
-<button class="chip" id="save" type="button">Salvar projeto no navegador</button>
-<button class="chip" id="download" type="button">Baixar a letra (.txt)</button></div>
-<p class="small" id="status">Rascunho procedural: harmonia e melodia de referência, sem voz. Não é a criação cantada.</p>
-</main>
-<footer><div class="footer-inner"><div class="wordmark">sinth</div><p>One Core. Infinite Directions.</p></div></footer>
-<script>
-(function(){
-"use strict";
-var STYLES=[["Pop rock emocional",[0,7,9,5],92],["Forró",[0,5,7,7],120],["Synth-pop",[9,5,0,7],112],["Bolero jazz",[0,9,2,7],76],["Indie folk",[0,7,5,7],84],["Chanson",[9,2,7,0],72]];
-var style=0,ctx=null,timers=[];
-var box=document.getElementById("styles");
-box.innerHTML=STYLES.map(function(s,i){return '<button class="chip" type="button" data-i="'+i+'" aria-pressed="'+(i===0)+'">'+s[0]+"</button>"}).join("");
-Array.prototype.forEach.call(box.querySelectorAll("[data-i]"),function(b){
- b.addEventListener("click",function(){style=+b.dataset.i;document.getElementById("bpm").value=STYLES[style][2];
-  Array.prototype.forEach.call(box.querySelectorAll("[data-i]"),function(x){x.setAttribute("aria-pressed",x===b)})})});
-function freq(semi){return 220*Math.pow(2,semi/12)}
-function note(f,t,dur,type,gain){var o=ctx.createOscillator(),g=ctx.createGain();
- o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);
- g.gain.linearRampToValueAtTime(gain,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
- o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+0.05)}
-function stop(){timers.forEach(clearTimeout);timers=[];if(ctx){ctx.close();ctx=null}
- document.getElementById("status").textContent="Parado."}
-document.getElementById("stop").addEventListener("click",stop);
-document.getElementById("play").addEventListener("click",function(){
- stop();ctx=new(window.AudioContext||window.webkitAudioContext)();
- var bpm=Math.min(180,Math.max(50,+document.getElementById("bpm").value||92));
- var beat=60/bpm,chords=STYLES[style][1],seed=0;
- var text=document.getElementById("lyrics").value;
- for(var i=0;i<text.length;i++)seed=(seed*31+text.charCodeAt(i))%997;
- document.getElementById("status").textContent="Tocando o rascunho em "+STYLES[style][0]+" · "+bpm+" BPM (sem voz).";
- for(var bar=0;bar<8;bar++){var root=chords[bar%chords.length],t0=ctx.currentTime+bar*4*beat;
-  [0,4,7].forEach(function(iv){note(freq(root+iv),t0,4*beat,"triangle",0.06)});
-  note(freq(root-12),t0,2*beat,"sine",0.12);note(freq(root-5),t0+2*beat,2*beat,"sine",0.1);
-  for(var s=0;s<4;s++){var scale=[0,2,4,7,9,12,14,16];
-   var pick=scale[(seed+bar*3+s*5)%scale.length];
-   note(freq(root+12+pick),t0+s*beat,beat*0.92,"sine",0.09)}}
- timers.push(setTimeout(stop,8*4*beat*1000+300));
-});
-function project(){return{title:document.getElementById("title").value,style:STYLES[style][0],
- bpm:document.getElementById("bpm").value,lyrics:document.getElementById("lyrics").value}}
-document.getElementById("save").addEventListener("click",function(){
- try{localStorage.setItem("sinth-record-project",JSON.stringify(project()));
- document.getElementById("status").textContent="Projeto salvo neste navegador."}
- catch(e){document.getElementById("status").textContent="Não foi possível salvar neste navegador."}});
-document.getElementById("download").addEventListener("click",function(){
- var p=project(),blob=new Blob([p.title+"\n"+p.style+" · "+p.bpm+" BPM\n\n"+p.lyrics],{type:"text/plain"});
- var a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download=(p.title||"sinth-record").replace(/[^\w-]+/g,"-")+".txt";a.click()});
-try{var saved=JSON.parse(localStorage.getItem("sinth-record-project")||"null");
- if(saved){document.getElementById("title").value=saved.title||"";
- document.getElementById("lyrics").value=saved.lyrics||"";
- document.getElementById("bpm").value=saved.bpm||92}}catch(e){}
-})();
-</script>
-</body></html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Sinth Record — estúdio de criação musical da Sinth. Rascunho procedural, biblioteca, vozes e estilos neste navegador; geração cantada com IA no serviço completo." />
+    <link rel="icon" href="data:," />
+    <title>Sinth Record — descreva, ouça, crie</title>
+    <!-- Port estático com paridade máxima: App.tsx real compilado para
+         bundle de texto (app.js + app.css, imagens inline). Sem backend:
+         dados locais neste navegador; o que exige servidor está rotulado
+         como serviço completo dentro do próprio app. -->
+    <link rel="stylesheet" href="./app.css" />
+    <script src="./app.js" type="module"></script>
+  </head>
+  <body>
+    <div data-generated-space-root=""></div>
+    <noscript>Este app da Sinth precisa de JavaScript. <a href="../">Voltar para a Sinth</a></noscript>
+  </body>
+</html>
