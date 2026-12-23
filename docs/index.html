@@ -48,7 +48,7 @@
 
       /* universo em zero gravidade */
       .galaxy { position:relative; height:min(64vh,560px); min-height:420px;
-        touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
+        touch-action:pan-y; cursor:grab; user-select:none; -webkit-user-select:none;
         outline-offset:-3px; overflow:hidden;
         background:
           radial-gradient(58% 74% at 22% 30%, rgba(44,72,160,.20), transparent 68%),
@@ -67,7 +67,7 @@
       .core img { position:relative; width:100%; height:auto; display:block; opacity:.95; }
       .planet { position:absolute; left:50%; top:50%; z-index:3; display:flex; flex-direction:column;
         align-items:center; gap:9px; padding:14px; margin:-14px; will-change:transform,opacity;
-        -webkit-tap-highlight-color:transparent; }
+        -webkit-tap-highlight-color:transparent; touch-action:pan-y; }
       .planet .pm { width:clamp(38px,5.4vmin,50px); height:clamp(38px,5.4vmin,50px);
         color:rgba(245,245,247,.94); display:block;
         transition:transform .5s cubic-bezier(.22,1,.36,1), color .3s ease; }
@@ -262,7 +262,7 @@
       <p>Assista, descubra, observe, ouça, crie, converse, trabalhe, orbite e voe — sem atravessar uma parede de informação para chegar ao que importa.</p>
     </header>
 
-    <section class="galaxy" id="galaxy" tabindex="0" role="application" aria-label="Universo Sinth: arraste para girar devagar, pinça ou roda do mouse para aproximar, toque num planeta para entrar">
+    <section class="galaxy" id="galaxy" tabindex="0" role="application" aria-label="Universo Sinth: arraste para os lados para girar devagar, role a página normalmente, pinça ou roda do mouse para aproximar, toque num planeta para entrar">
       <canvas id="stars" aria-hidden="true"></canvas>
       <div class="core" aria-hidden="true"><img id="core-logo" class="brand-img" alt="" /></div>
         <a class="planet" href="tv/" data-r="0.34" data-a="-95" style="--ac:#6E8CFF" aria-label="Abrir Sinth TV"><span class="pm"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="7" height="7"/><path d="M28 6h7a7 7 0 0 1 7 7v7h-7v-7h-7z"/><path d="M6 28v7a7 7 0 0 0 7 7h7v-7h-7v-7z"/><rect x="35" y="35" width="7" height="7"/><path d="M20 18.5 29.5 24 20 29.5z"/></svg></span><span class="pname"><i></i>Sinth TV</span></a>
@@ -274,7 +274,7 @@
         <a class="planet" href="webos/" data-r="0.87" data-a="220" style="--ac:#8FB4D9" aria-label="Abrir Sinth WebOS"><span class="pm"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="7" height="7"/><path d="M28 6h7a7 7 0 0 1 7 7v7h-7v-7h-7z"/><path d="M6 28v7a7 7 0 0 0 7 7h7v-7h-7v-7z"/><rect x="35" y="35" width="7" height="7"/><rect x="16.5" y="17.5" width="15" height="13" rx="2.6" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M16.5 21.8h15" stroke="currentColor" stroke-width="2.8"/><rect x="18.6" y="19" width="2.6" height="2.6"/></svg></span><span class="pname"><i></i>Sinth WebOS</span></a>
         <a class="planet" href="space/" data-r="0.95" data-a="268" style="--ac:#5B8CFF" aria-label="Abrir Sinth Space"><span class="pm"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="7" height="7"/><path d="M28 6h7a7 7 0 0 1 7 7v7h-7v-7h-7z"/><path d="M6 28v7a7 7 0 0 0 7 7h7v-7h-7v-7z"/><rect x="35" y="35" width="7" height="7"/><ellipse cx="24" cy="24" rx="10.5" ry="5.2" fill="none" stroke="currentColor" stroke-width="2.6" transform="rotate(-18 24 24)"/><circle cx="24" cy="24" r="4.6"/><circle cx="33.4" cy="19.8" r="2.1"/></svg></span><span class="pname"><i></i>Sinth Space</span></a>
         <a class="planet" href="fly/" data-r="0.40" data-a="322" style="--ac:#56B8E8" aria-label="Abrir Sinth Fly"><span class="pm"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="7" height="7"/><path d="M28 6h7a7 7 0 0 1 7 7v7h-7v-7h-7z"/><path d="M6 28v7a7 7 0 0 0 7 7h7v-7h-7v-7z"/><rect x="35" y="35" width="7" height="7"/><path d="M24 13.5c1.5 0 2.4 1.6 2.4 4.2v4.1l8.1 4.9v3l-8.1-2.3v4.4l2.7 2v2.7L24 34.9l-5.1 1.6v-2.7l2.7-2v-4.4l-8.1 2.3v-3l8.1-4.9v-4.1c0-2.6.9-4.2 2.4-4.2z"/></svg></span><span class="pname"><i></i>Sinth Fly</span></a>
-      <p class="hint" id="hint">Arraste para girar · toque num planeta para entrar</p>
+      <p class="hint" id="hint">Arraste para os lados para girar · role para descer · toque num planeta para entrar</p>
     </section>
 
     <main class="tiles" id="plataformas">
@@ -530,11 +530,14 @@
         function start() { if (!raf && running) { prev = 0; raf = requestAnimationFrame(frame); } }
         function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
+        var startX = 0, startY = 0, orbitEngaged = false;
         g.addEventListener("pointerdown", function (e) {
           pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pointers.size === 1) {
-            dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
+            dragging = true; moved = 0; orbitEngaged = e.pointerType === "mouse";
+            startX = lastX = e.clientX; startY = lastY = e.clientY; lastT = performance.now();
           } else if (pointers.size === 2) {
+            orbitEngaged = true;
             var p = Array.from(pointers.values());
             pinchD = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
           }
@@ -549,6 +552,18 @@
             pinchD = d; moved += 10; return;
           }
           if (!dragging) return;
+          /* gesto vertical é rolagem da página: não girar nem inclinar a órbita.
+             Com touch-action:pan-y o navegador assume a rolagem e dispara pointercancel;
+             aqui só engajamos a órbita quando o arrasto é claramente horizontal. */
+          if (!orbitEngaged) {
+            var tx = e.clientX - startX, ty = e.clientY - startY;
+            if (Math.abs(ty) > 8 && Math.abs(ty) >= Math.abs(tx)) return;
+            if (Math.abs(tx) <= 8 || Math.abs(tx) < Math.abs(ty) * 1.4) return;
+            orbitEngaged = true;
+            lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
+            moved = Math.abs(tx);
+            return;
+          }
           var dx = e.clientX - lastX, dy = e.clientY - lastY;
           var now = performance.now(), dt = Math.max(8, now - lastT) / 1000;
           moved += Math.abs(dx) + Math.abs(dy);
@@ -562,7 +577,7 @@
         function endPointer(e) {
           pointers.delete(e.pointerId);
           if (pointers.size < 2) pinchD = 0;
-          if (pointers.size === 0) dragging = false;
+          if (pointers.size === 0) { dragging = false; orbitEngaged = false; }
         }
         g.addEventListener("pointerup", endPointer);
         g.addEventListener("pointercancel", endPointer);
