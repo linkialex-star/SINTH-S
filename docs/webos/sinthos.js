@@ -84,6 +84,8 @@
     { id: "editor", name: "Editor de Texto", icon: "📝", desc: "Escrever e salvar", w: 720, h: 520, desk: true, pin: false },
     { id: "calculadora", name: "Calculadora", icon: "🧮", desc: "Contas rápidas", w: 360, h: 520, desk: false, pin: false },
     { id: "configuracoes", name: "Configurações", icon: "⚙️", desc: "Papel de parede, memória, tela", w: 720, h: 560, desk: true, pin: true },
+    { id: "painel", name: "Painel de Controle", icon: "🎛️", desc: "Dispositivos, aparência, som, rede e privacidade", w: 820, h: 620, desk: true, pin: true },
+    { id: "som", name: "Som", icon: "🔊", desc: "Saídas de áudio e teste", w: 620, h: 440, desk: false, pin: false },
     { id: "servicos", name: "Serviços", icon: "🧩", desc: "Init e serviços do sistema", w: 760, h: 580, desk: false, pin: false },
     { id: "usuarios", name: "Usuários", icon: "👥", desc: "Usuários, grupos e sudo", w: 760, h: 600, desk: false, pin: false },
     { id: "rede", name: "Rede", icon: "🌐", desc: "Conectividade, IP e DNS", w: 760, h: 580, desk: false, pin: false },
@@ -2881,8 +2883,18 @@
     };
   }
 
+  function buildPainel(rec) {
+    var wrap=el("div","scroll control-panel"); rec.body.appendChild(wrap);
+    var items=[["🖥️","Tela e brilho","Ajuste visual do desktop","configuracoes"],["⚙️","Configurações gerais","Memória, sessão e preferências","configuracoes"],["📦","Aplicativos","Programas e loja","loja"],["🧩","Serviços","Inicialização e serviços","servicos"],["🔊","Som","Saídas de áudio e teste","som"],["📶","Rede","Conectividade e diagnóstico","rede"],["🔌","Dispositivos","USB e arquivos","dispositivos"],["🔐","Privacidade","Permissões do navegador","sobre"],["💻","Sobre o sistema","Kernel e hardware","sobre"]];
+    function render(){wrap.innerHTML="<h2>🎛️ Painel de Controle</h2><p class='muted'>Gerencie o Sinth WebOS por categorias. Recursos físicos dependem das permissões expostas pelo navegador.</p>"+["Sistema e aparência","Hardware e conectividade","Segurança e informações"].map(function(group,i){var slice=i===0?items.slice(0,4):i===1?items.slice(4,7):items.slice(7);return "<h3>"+group+"</h3><div class='control-grid'>"+slice.map(function(it){return "<button type='button' class='control-tile' data-target='"+it[3]+"'><span class='control-icon'>"+it[0]+"</span><span><b>"+it[1]+"</b><small>"+it[2]+"</small></span><span class='control-arrow'>›</span></button>";}).join("")+"</div>";}).join("")+"<p class='control-foot'>Brilho físico, volume mestre, Wi-Fi e rádios do sistema não podem ser comandados diretamente por uma página web. O painel identifica esses limites e usa APIs reais quando disponíveis.</p>";wrap.querySelectorAll("[data-target]").forEach(function(b){b.addEventListener("click",function(){openApp(b.dataset.target);});});}
+    rec.onShow=render;render();
+  }
+  function buildSom(rec){var wrap=el("div","scroll");rec.body.appendChild(wrap);function render(){wrap.innerHTML="<h2>🔊 Som</h2><p>O navegador não oferece controle do volume mestre do aparelho. Esta tela lista saídas de áudio disponíveis e permite testar a saída de mídia.</p><p><button class='btn primary' id='soundRefresh' type='button'>Atualizar saídas</button> <button class='btn' id='soundTest' type='button'>Testar áudio</button></p><div id='soundDevices'>Consultando…</div><p class='control-foot'>O volume global depende do sistema operacional e não é exposto a páginas web.</p>";var box=wrap.querySelector("#soundDevices");function load(){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){box.textContent="API de áudio indisponível.";return;}navigator.mediaDevices.enumerateDevices().then(function(ds){var outs=ds.filter(function(d){return d.kind==="audiooutput";});box.textContent=outs.length?outs.map(function(d,i){return d.label||("Saída de áudio "+(i+1));}).join(" · "):"Nenhuma saída enumerada; o navegador pode exigir permissão.";}).catch(function(e){box.textContent=e.message;});}wrap.querySelector("#soundRefresh").addEventListener("click",load);wrap.querySelector("#soundTest").addEventListener("click",function(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error("Web Audio indisponível");var c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.07;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.2);o.onended=function(){c.close();};}catch(e){box.textContent=e.message;}});load();}rec.onShow=render;render();}
+  function requestBluetooth(){if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){alert("Bluetooth indisponível: este navegador/aparelho não expõe Web Bluetooth.");return;}navigator.bluetooth.requestDevice({acceptAllDevices:true}).then(function(d){logEvent("bluetooth","dispositivo selecionado: "+(d.name||"sem nome"));alert("Dispositivo selecionado: "+(d.name||"Bluetooth")+". A conexão depende do suporte do navegador.");}).catch(function(e){if(e.name!=="NotFoundError")alert("Bluetooth: "+e.message);});}
+  function requestLocation(){if(!navigator.geolocation){alert("Geolocalização indisponível neste navegador.");return;}navigator.geolocation.getCurrentPosition(function(p){logEvent("localizacao","permissão concedida; precisão "+Math.round(p.coords.accuracy)+" m");alert("Permissão concedida. Precisão aproximada: "+Math.round(p.coords.accuracy)+" m. Coordenadas não foram armazenadas.");},function(e){alert("Localização não autorizada ou indisponível: "+e.message);},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});}
+
   var BUILDERS = {
-    terminal: buildTerminal, cinnamon: buildCinnamon, arquivos: buildArquivos, editor: buildEditor,
+    terminal: buildTerminal, painel: buildPainel, som: buildSom, cinnamon: buildCinnamon, arquivos: buildArquivos, editor: buildEditor,
     calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre,
     firefox: buildFirefox, loja: buildLoja,
     desenho: buildDesenho, cronometro: buildCronometro, conversor: buildConversor,
@@ -3079,6 +3091,16 @@
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
   }
   $("trayFull").addEventListener("click", toggleFullscreen);
+
+  var desktopSnapshot=null;
+  $("showDesktop").addEventListener("click",function(){var ids=Object.keys(wins).filter(function(id){return !wins[id].root.classList.contains("hidden");});if(ids.length){desktopSnapshot=ids;ids.forEach(function(id){wins[id].root.classList.add("hidden");wins[id].task.classList.remove("active");});focusedId=null;}else if(desktopSnapshot){desktopSnapshot.forEach(function(id){if(wins[id]){wins[id].root.classList.remove("hidden");wins[id].task.classList.remove("hidden");}});var last=desktopSnapshot[desktopSnapshot.length-1];if(wins[last])focusWin(last);desktopSnapshot=null;}});
+  var quick=$("quickPanel");
+  function renderQuick(){var n=new Date(),y=n.getFullYear(),m=n.getMonth(),start=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate(),out="<h3>"+n.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+"</h3><div class='cal-grid'>"+["D","S","T","Q","Q","S","S"].map(function(d){return "<b>"+d+"</b>";}).join("");for(var i=start-1;i>=0;i--)out+="<span class='dim'>"+(prev-i)+"</span>";for(var d=1;d<=days;d++)out+="<span"+(d===n.getDate()?" class='today'":"")+">"+d+"</span>";$("quickCalendar").innerHTML=out+"</div>";$("quickDate").textContent=n.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});$("quickNetwork").textContent=navigator.onLine?"Conectado":"Sem conexão";}
+  function toggleQuick(show){var open=show!=null?show:quick.classList.contains("hidden");quick.classList.toggle("hidden",!open);if(open)renderQuick();}
+  $("trayQuick").addEventListener("click",function(e){e.stopPropagation();toggleQuick();});$("quickClose").addEventListener("click",function(){toggleQuick(false);});
+  $("quickBrightness").addEventListener("input",function(){var v=Number(this.value);desktop.style.filter="brightness("+v/100+")";$("quickBrightnessValue").textContent=v+"%";});
+  quick.querySelectorAll("[data-quick]").forEach(function(b){b.addEventListener("click",function(){var a=b.dataset.quick;toggleQuick(false);if(a==="network")openApp("rede");else if(a==="sound")openApp("som");else if(a==="bluetooth")requestBluetooth();else if(a==="location")requestLocation();else if(a==="panel")openApp("painel");else if(a==="settings")openApp("configuracoes");});});
+  window.addEventListener("online",renderQuick);window.addEventListener("offline",renderQuick);
 
 
   /* ---------- menu de contexto: botão direito / pressionar e segurar ---------- */
