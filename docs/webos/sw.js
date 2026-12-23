@@ -4,7 +4,7 @@
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
      via relay de rede HTTP/CORS do navegador.
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-v19";
+var CACHE = "sinthos-debian-amd64-v20";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
@@ -29,7 +29,7 @@ function b64Response(text) {
 self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
 
-  /* pedidos do guest via cors_proxy do v86: repo-proxy?url=<encodado> */
+  /* pedidos do guest via cors_proxy do v86_64: repo-proxy?url=<encodado> */
   if (url.pathname.endsWith("/repo-proxy")) {
     var target = url.searchParams.get("url") || "";
     /* Debian: encaminha os repositórios oficiais pelo relay CORS do navegador. */
