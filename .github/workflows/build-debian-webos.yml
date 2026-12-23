@@ -69,6 +69,7 @@ jobs:
           echo _build/ >> .git/info/exclude
           git pull --rebase origin main
           git add docs/webos/vendor/v86_64
+          git add -f docs/webos/vendor/v86_64/build/libv86.js docs/webos/vendor/v86_64/build/v86.wasm
           git commit -m "Vendor x86-64 v86_64 emulator for Debian amd64" || true
           git push
 
