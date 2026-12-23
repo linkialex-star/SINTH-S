@@ -2624,6 +2624,16 @@
     jokenpo: buildJokenpo, adivinhe: buildAdivinhe, reacao: buildReacao
   };
 
+  /* Hook de diagnóstico restrito à URL ?e2e=1; não interfere na sessão normal. */
+  if (new URLSearchParams(location.search).has("e2e")) {
+    window.__SINTH_TEST__ = {
+      apps: APPS.map(function (a) { return { id: a.id, name: a.name }; }),
+      openApp: openApp,
+      runCommand: guestRun,
+      state: function () { return { booted: booted, booting: booting, status: statusEl ? statusEl.textContent : "" }; }
+    };
+  }
+
   /* ---------- ícones, painel, menu ---------- */
   function renderDeskIcons() {
     var box = $("deskIcons"); box.innerHTML = "";
