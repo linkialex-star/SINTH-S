@@ -184,6 +184,9 @@
       footer .lockup { width:104px; height:auto; display:block; margin:0 auto; opacity:.9; }
       footer nav { margin-top:26px; font-size:13px; color:var(--ink2); line-height:2; }
       footer nav a:hover { color:var(--ink); }
+      footer .sobre { margin-top:30px; }
+      footer .sobre a { display:inline-block; padding:10px 26px; border:1px solid rgba(255,255,255,.28); border-radius:999px; font-size:14px; letter-spacing:.08em; color:var(--ink); transition:border-color .3s ease, background .3s ease; }
+      footer .sobre a:hover { border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.06); }
       footer .legal { margin-top:18px; font-size:12px; color:var(--ink3); letter-spacing:.04em; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior:auto; }
@@ -294,9 +297,7 @@
           <li><a href="record/">Record</a></li>
           <li><a href="ia/">IA</a></li>
           <li><a href="webos/">WebOS</a></li>
-          <li><a href="sobre/">Sobre</a></li>
         </ul>
-        <span class="who">xcape</span>
       </div>
     </nav>
 
@@ -399,6 +400,7 @@
 
     <footer>
       <img class="lockup brand-img" data-brand="logo" alt="sinth — One Core. Infinite Directions." />
+      <div class="sobre"><a href="sobre/">Sobre</a></div>
       <nav aria-label="Plataformas Sinth"><a href="tv/">Sinth TV</a> · <a href="vantage/">Sinth Vantage</a> · <a href="cam/">Sinth Cam</a> · <a href="radio/">Sinth Radio</a> · <a href="record/">Sinth Record</a> · <a href="ia/">Sinth IA</a> · <a href="webos/">Sinth WebOS</a> · <a href="sobre/">Sobre</a></nav>
       <div class="legal">sinth — xcape · 2026</div>
     </footer>
