@@ -247,6 +247,7 @@
       var line = stripAnsi(serialLine).trim();
       serialLine = "";
       if (line) {
+        splashConsoleWrite(line);
         guestLog.push(line);
         if (guestLog.length > 600) guestLog.shift();
         if (!booted) {
@@ -614,11 +615,11 @@
   function splashConsoleWrite(line) {
     var panel = $("splashConsole");
     if (!panel || !line) return;
-    var clean = stripAnsi(String(line)).replace(/\\s+/g, " ").trim();
+    var clean = stripAnsi(String(line)).replace(/\s+/g, " ").trim();
     if (!clean) return;
     splashConsoleLines.push(clean.slice(0, 150));
     if (splashConsoleLines.length > 10) splashConsoleLines.shift();
-    panel.textContent = splashConsoleLines.join("\\n");
+    panel.textContent = splashConsoleLines.join("\n");
     panel.scrollTop = panel.scrollHeight;
   }
   function progress(pct, msg) {
