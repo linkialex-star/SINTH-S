@@ -1148,7 +1148,7 @@
     { id: "reacao", name: "Teste de Reação", icon: "⚡", desc: "Espere o verde e toque rápido", w: 560, h: 540, cats: ["jogos"] }
   ];
   var STORE_PKGS = [
-    ["cinnamon-core","Ambiente desktop Cinnamon — componentes essenciais"],["cinnamon","Shell Cinnamon"],["muffin","Gerenciador de janelas e compositor Cinnamon"],["cinnamon-session","Gerenciador de sessão Cinnamon"],["cinnamon-settings-daemon","Serviços de configuração Cinnamon"],["nemo","Gerenciador de arquivos Cinnamon"],["xserver-xorg","Servidor gráfico X.Org"],["xserver-xorg-video-vesa","Driver gráfico VESA"],["xinit","Inicializador de sessão X11"],["dbus-x11","Sessão D-Bus para aplicações gráficas"],["xterm","Terminal gráfico X11"],["mesa-utils","Ferramentas de diagnóstico OpenGL"],
+    ["cinnamon-core","Ambiente desktop Cinnamon — componentes essenciais"],["cinnamon","Shell Cinnamon"],["muffin","Gerenciador de janelas e compositor Cinnamon"],["cinnamon-session","Gerenciador de sessão Cinnamon"],["cinnamon-settings-daemon","Serviços de configuração Cinnamon"],["nemo","Gerenciador de arquivos Cinnamon"],["xserver-xorg","Servidor gráfico X.Org"],["xserver-xorg-video-vesa","Driver gráfico VESA"],["xserver-xorg-legacy","Wrapper do servidor X.Org"],["xinit","Inicializador de sessão X11"],["dbus","Barramento de mensagens do sistema"],["dbus-x11","Sessão D-Bus para aplicações gráficas"],["xterm","Terminal gráfico X11"],["mesa-utils","Ferramentas de diagnóstico OpenGL"],
     ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
     ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite3","Banco de dados SQLite"],
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
@@ -2800,7 +2800,7 @@
     install.addEventListener("click", function () {
       if (!confirm("Instalar Cinnamon, Muffin, GTK, Xorg, D-Bus e driver VESA no Debian desta sessão? O download é grande e a sessão é volátil.")) return;
       install.disabled = true; setMsg("Atualizando APT e instalando componentes Cinnamon reais…");
-      run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xinit dbus-x11 xterm mesa-utils; echo __SINTH_CINNAMON_STATUS:$?", 1200000)
+      run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xserver-xorg-legacy xinit dbus dbus-x11 xterm mesa-utils; echo __SINTH_CINNAMON_STATUS:$?", 1200000)
         .then(function (out) {
           install.disabled = false;
           var ok = /__SINTH_CINNAMON_STATUS:0/.test(out);
@@ -2811,7 +2811,7 @@
     });
     start.addEventListener("click", function () {
       start.disabled = true; setMsg("Preparando Xorg VESA e iniciando a sessão Cinnamon…");
-      run("sudo mkdir -p /etc/X11/xorg.conf.d && sudo sh -c 'printf \"Section \\\"Device\\\"\\n Identifier \\\"SinthVGA\\\"\\n Driver \\\"vesa\\\"\\nEndSection\\n\" > /etc/X11/xorg.conf.d/20-sinth-vesa.conf' && nohup dbus-run-session -- startx /usr/bin/cinnamon-session -- :0 -nolisten tcp >/tmp/sinth-cinnamon.log 2>&1 &", 45000)
+      run(`sudo mkdir -p /etc/X11/xorg.conf.d /run/user/1000 && sudo chown xcape:xcape /run/user/1000 && printf '%s\\n' 'Section "Device"' ' Identifier "SinthVGA"' ' Driver "vesa"' 'EndSection' | sudo tee /etc/X11/xorg.conf.d/20-sinth-vesa.conf >/dev/null && printf '%s\\n' 'allowed_users=anybody' 'needs_root_rights=yes' | sudo tee /etc/X11/Xwrapper.config >/dev/null && sudo dbus-daemon --system --fork && XDG_RUNTIME_DIR=/run/user/1000 LIBGL_ALWAYS_SOFTWARE=1 nohup dbus-run-session -- startx /usr/bin/cinnamon-session -- :0 -nolisten tcp >/tmp/sinth-cinnamon.log 2>&1 &`, 45000)
         .then(function () {
           setTimeout(function () {
             run("pgrep -a cinnamon || true; pgrep -a Xorg || true; tail -80 /tmp/sinth-cinnamon.log 2>/dev/null || true", 30000)
