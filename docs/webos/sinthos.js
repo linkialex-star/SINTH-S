@@ -68,7 +68,7 @@
     var h = hw();
     if (h.deviceMemoryGB && h.deviceMemoryGB <= 2) return 256;
     if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 384 : 512;
-    if (h.deviceMemoryGB >= 8 && h.cores >= 8) return 768;
+    if (h.deviceMemoryGB >= 8 && h.cores >= 8) return 1024;
     return 512;
   }
 
@@ -1023,7 +1023,7 @@
     rec.body.appendChild(wrap);
     function render() {
       var wps = [["wp-espaco", "Espaço profundo"]];
-      var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"]];
+      var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"], ["1024", "1 GB"]];
       wrap.innerHTML = "<h2>Configurações</h2>" +
         "<h3>Papel de parede</h3><div class='wp-row'>" +
         wps.map(function (w) {
@@ -2800,7 +2800,7 @@
     install.addEventListener("click", function () {
       if (!confirm("Instalar Cinnamon, Muffin, GTK, Xorg, D-Bus e driver VESA no Debian desta sessão? O download é grande e a sessão é volátil.")) return;
       install.disabled = true; setMsg("Atualizando APT e instalando componentes Cinnamon reais…");
-      run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xinit dbus-x11 xterm mesa-utils", 1200000)
+      run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xinit dbus-x11 xterm mesa-utils; echo __SINTH_CINNAMON_STATUS:$?", 1200000)
         .then(function (out) {
           install.disabled = false;
           var ok = /Setting up cinnamon|cinnamon-core|0 upgraded, [1-9][0-9]* newly installed/i.test(out);
