@@ -49,7 +49,7 @@ jobs:
           for url in \
             https://maven-central.storage-download.googleapis.com/maven2/com/google/javascript/closure-compiler/v20210601/closure-compiler-v20210601.jar \
             https://repo.maven.apache.org/maven2/com/google/javascript/closure-compiler/v20210601/closure-compiler-v20210601.jar; do
-            if curl -fL --retry 5 --retry-all-errors --retry-delay 4 "$url" -o closure-compiler/compiler.jar; then break; fi
+            if curl --connect-timeout 20 --max-time 120 -fL --retry 3 --retry-all-errors --retry-delay 4 "$url" -o closure-compiler/compiler.jar; then break; fi
           done
           test -s closure-compiler/compiler.jar
           make build/libv86.js build/v86.wasm
