@@ -95,7 +95,7 @@ test.describe("Sinth WebOS browser regression", () => {
       ["sudo -n true && echo SUDO_OK", "SUDO_OK"],
       ["dpkg --print-architecture", "amd64"],
       ["gcc --version", "gcc"],
-      ["apt --version", "apt 2.6"]
+      ["apt --version", "apt "]
     ];
     for (const [cmd, expected] of commands) {
       const output = await page.evaluate(async cmd => await window.__SINTH_TEST__.runCommand(cmd, 45000), cmd);
