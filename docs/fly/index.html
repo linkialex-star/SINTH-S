@@ -110,19 +110,31 @@
   #bannerClose{border:1px solid var(--line);color:var(--muted)}
 
   #panel{position:fixed;z-index:25;background:var(--card);border:1px solid var(--line);
-    backdrop-filter:blur(22px);display:none;overflow-y:auto;overscroll-behavior:contain}
+    backdrop-filter:blur(22px);display:none;overflow-y:auto;overscroll-behavior:contain;
+    box-shadow:0 18px 50px rgba(0,0,0,.5)}
   #panel.show{display:block}
   @media (min-width:761px){
     #panel{top:calc(66px + var(--safe-t));right:12px;width:348px;max-height:calc(100dvh - 160px);border-radius:20px}
   }
   @media (max-width:760px){
-    #panel{left:0;right:0;bottom:0;max-height:62dvh;border-radius:22px 22px 0 0;
+    #panel{left:8px;right:8px;bottom:calc(8px + var(--safe-b));max-height:62dvh;border-radius:22px;
       padding-bottom:var(--safe-b)}
     .stats{bottom:calc(12px + var(--safe-b))}
-    body.panel-open .stats{display:none}
+    body.panel-open:not(.panel-min) .stats{display:none}
   }
-  .panel-in{padding:16px 18px 18px}
-  .panel-head{display:flex;align-items:flex-start;gap:10px}
+  .panel-in{padding:10px 18px 18px}
+  .drag-handle{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.28);
+    margin:2px auto 10px;cursor:grab;touch-action:none}
+  .panel-head{display:flex;align-items:flex-start;gap:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  #panel.dragging .panel-head,#panel.dragging .drag-handle{cursor:grabbing}
+  #panel.min{width:min(330px,calc(100vw - 16px));max-height:none;overflow:hidden}
+  #panel.min .panel-body{display:none}
+  #panel.min .panel-in{padding-bottom:12px}
+  #panel.min .cs{font-size:20px}
+  #panel.min .cs small{display:none}
+  .panel-btns{display:flex;gap:6px;flex:none}
+  .panel-btns button{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);font-size:15px;
+    display:flex;align-items:center;justify-content:center}
   .cs{font-size:27px;font-weight:800;letter-spacing:.01em;line-height:1.05;font-variant-numeric:tabular-nums}
   .cs small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:0}
   .status{margin-left:auto;flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
@@ -227,9 +239,14 @@
     Campo que a fonte não informa aparece como <b>“não informado”</b> — nada é inventado.
     Entre uma atualização e outra (a cada ~30 s), a posição é projetada pelo rumo e velocidade reportados;
     a idade do dado fica sempre visível no canto da tela.</p>
-  <p>A sombra é a <b>noite real</b> (ponto subsolar astronômico, com faixa de crepúsculo). As linhas tracejadas
-    são as <b>regiões FIR</b> principais (limites VATSpy, CC BY-SA 4.0, simplificados). A trilha de um voo
-    selecionado mostra só posições observadas nesta sessão.</p>
+  <p>O fundo é o <b>planeta de dia e de noite</b>: a luz muda conforme o horário real, pelo ponto
+    subsolar astronômico, com faixa de crepúsculo no terminador. Sobre o planeta vão só as
+    <b>linhas aeronáuticas</b> — regiões FIR principais tracejadas (limites VATSpy, CC BY-SA 4.0,
+    simplificados), grade de coordenadas e a linha do voo selecionado, cuja trilha mostra só
+    posições observadas nesta sessão.</p>
+  <p>Em áreas com muitos aviões, as aeronaves são <b>agrupadas</b> em círculos com a contagem para
+    o mapa não travar — toque num grupo ou aproxime para separar. A ficha da aeronave pode ser
+    <b>arrastada</b> pela alça e <b>minimizada</b> no botão −, para não bloquear a tela.</p>
   <p>Se nenhuma fonte responder — limite de uso, proxy fora do ar, sem rede — a página avisa em vez de
     desenhar voos de mentira.</p>
   <button id="infoClose">Entendi</button>
@@ -263,9 +280,11 @@ const wrapLon = (lon) => ((lon + 540) % 360) - 180;
 const cam = { cx: projX(-54), cy: projY(-16), world: 2600 }; // Brasil / América do Sul
 let W = 0, H = 0, DPR = 1;
 function resize() {
-  DPR = Math.min(2, devicePixelRatio || 1);
+  DPR = Math.min(1.5, devicePixelRatio || 1); // teto de resolução: fluidez em área densa
   W = innerWidth; H = innerHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  baseKey = "";
+  if (typeof applyPanelPos === "function") applyPanelPos();
   draw();
 }
 function homeView() {
@@ -314,7 +333,7 @@ function decodeRing(s) { // delta-varint zigzag, quantização 0,05°
   }
   return pts;
 }
-let landPaths = [], firRegions = [], geoReady = false;
+let landPaths = [], landRings = [], firRegions = [], geoReady = false;
 function ringPath(pts) {
   const p = new Path2D(); let prevLon = null;
   let minX = 1, minY = 1, maxX = 0, maxY = 0;
@@ -333,7 +352,9 @@ async function loadGeo() {
     const r = await fetch("./data.json");
     if (!r.ok) throw new Error("data.json " + r.status);
     const d = await r.json();
-    landPaths = d.land.map((s) => ringPath(decodeRing(s)));
+    landRings = d.land.map(decodeRing);
+    landPaths = landRings.map(ringPath);
+    buildEarthLayers();
     firRegions = d.fir.map((f) => {
       const rings = f[4].map(decodeRing);
       const paths = rings.map(ringPath);
@@ -381,39 +402,102 @@ function sunPosition(ms) {
   const gmst = (280.46061837 + 360.98564736629 * n) % 360;
   return { lat: decl, lon: wrapLon(ra - gmst) };
 }
-let shadeCanvas = null, shadeAt = 0;
-function nightShade(ms) {
-  if (shadeCanvas && ms - shadeAt < 240000) return shadeCanvas;
-  const SW = 720, SH = 360;
-  const c = document.createElement("canvas"); c.width = SW; c.height = SH;
-  const g = c.getContext("2d");
+/* Planeta de dia e de noite: duas camadas equirretangulares geradas dos
+   continentes (dia: oceanos e terras com cor; noite: azul profundo) e
+   compostas pixel a pixel pela altura real do Sol — a luz do mapa muda
+   conforme o horário, com crepúsculo quente no terminador. */
+const EW = 1080, EH = 540;
+let earthDay = null, earthNight = null, earthCanvas = null, earthAt = 0;
+function earthPath(g, ring) {
+  let prevLon = null;
+  g.beginPath();
+  for (const [lon, lat] of ring) {
+    const x = ((lon + 180) / 360) * EW, y = ((90 - lat) / 180) * EH;
+    if (prevLon === null || Math.abs(lon - prevLon) > 180) g.moveTo(x, y); else g.lineTo(x, y);
+    prevLon = lon;
+  }
+  g.closePath();
+}
+function buildEarthLayers() {
+  // camada de dia
+  const day = document.createElement("canvas"); day.width = EW; day.height = EH;
+  const g = day.getContext("2d");
+  const ocean = g.createLinearGradient(0, 0, 0, EH);
+  ocean.addColorStop(0, "#7fb2d9"); ocean.addColorStop(0.18, "#1d5f96");
+  ocean.addColorStop(0.5, "#0e4d82"); ocean.addColorStop(0.82, "#1d5f96");
+  ocean.addColorStop(1, "#a8c8e2");
+  g.fillStyle = ocean; g.fillRect(0, 0, EW, EH);
+  // terras: cor por faixa de latitude (trópico verde, cinturões áridos, gelo polar)
+  g.save();
+  g.beginPath();
+  for (const ring of landRings) {
+    let prevLon = null;
+    for (const [lon, lat] of ring) {
+      const x = ((lon + 180) / 360) * EW, y = ((90 - lat) / 180) * EH;
+      if (prevLon === null || Math.abs(lon - prevLon) > 180) g.moveTo(x, y); else g.lineTo(x, y);
+      prevLon = lon;
+    }
+    g.closePath();
+  }
+  g.clip();
+  const bands = [
+    [90, "#eef4f8"], [72, "#cfd8ce"], [58, "#5d7d5a"], [42, "#4a7a4e"],
+    [33, "#8a7a4e"], [23, "#b39a5e"], [14, "#5e8a4c"], [0, "#2e6b3e"],
+    [-14, "#5e8a4c"], [-23, "#a8905a"], [-33, "#7d7a4e"], [-42, "#4a7a4e"],
+    [-58, "#5d7d5a"], [-72, "#dfe8ee"], [-90, "#f2f6f9"],
+  ];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const y1 = ((90 - bands[i][0]) / 180) * EH, y2 = ((90 - bands[i + 1][0]) / 180) * EH;
+    const gr = g.createLinearGradient(0, y1, 0, y2);
+    gr.addColorStop(0, bands[i][1]); gr.addColorStop(1, bands[i + 1][1]);
+    g.fillStyle = gr; g.fillRect(0, y1, EW, y2 - y1 + 1);
+  }
+  g.restore();
+  g.strokeStyle = "rgba(190,230,255,.55)"; g.lineWidth = 1;
+  for (const ring of landRings) { earthPath(g, ring); g.stroke(); }
+  // camada de noite
+  const night = document.createElement("canvas"); night.width = EW; night.height = EH;
+  const n = night.getContext("2d");
+  const nOcean = n.createLinearGradient(0, 0, 0, EH);
+  nOcean.addColorStop(0, "#0a1830"); nOcean.addColorStop(0.5, "#030a1c"); nOcean.addColorStop(1, "#0a1830");
+  n.fillStyle = nOcean; n.fillRect(0, 0, EW, EH);
+  n.fillStyle = "#0d1f38";
+  for (const ring of landRings) { earthPath(n, ring); n.fill(); }
+  n.strokeStyle = "rgba(125,190,255,.35)"; n.lineWidth = 1;
+  for (const ring of landRings) { earthPath(n, ring); n.stroke(); }
+  earthDay = day; earthNight = night; earthCanvas = null; earthAt = 0; baseKey = "";
+}
+function earthImage(ms) {
+  if (!earthDay) return null;
+  if (!state.showNight) return earthDay;
+  if (earthCanvas && ms - earthAt < 180000) return earthCanvas; // luz acompanha o horário
   const sun = sunPosition(ms);
   const sinD = Math.sin(sun.lat * RAD), cosD = Math.cos(sun.lat * RAD);
-  const img = g.createImageData(SW, SH), data = img.data;
-  for (let row = 0; row < SH; row++) {
-    const lat = 90 - ((row + 0.5) / SH) * 180;
+  const dayData = earthDay.getContext("2d").getImageData(0, 0, EW, EH).data;
+  const nightData = earthNight.getContext("2d").getImageData(0, 0, EW, EH).data;
+  const c = document.createElement("canvas"); c.width = EW; c.height = EH;
+  const g = c.getContext("2d");
+  const img = g.createImageData(EW, EH), data = img.data;
+  for (let row = 0; row < EH; row++) {
+    const lat = 90 - ((row + 0.5) / EH) * 180;
     const sinL = Math.sin(lat * RAD), cosL = Math.cos(lat * RAD);
-    for (let col = 0; col < SW; col++) {
-      const lon = ((col + 0.5) / SW) * 360 - 180;
+    for (let col = 0; col < EW; col++) {
+      const lon = ((col + 0.5) / EW) * 360 - 180;
       const sinAlt = sinL * sinD + cosL * cosD * Math.cos((lon - sun.lon) * RAD);
       const alt = Math.asin(clamp(sinAlt, -1, 1)) / RAD;
-      if (alt >= 2) continue;
-      let alpha;
-      if (alt > 0) alpha = ((2 - alt) / 2) * 0.2;
-      else if (alt > -6) alpha = 0.2 + (-alt / 6) * 0.2;
-      else if (alt > -12) alpha = 0.4 + ((-alt - 6) / 6) * 0.12;
-      else if (alt > -18) alpha = 0.52 + ((-alt - 12) / 6) * 0.08;
-      else alpha = 0.6;
-      const dusk = Math.max(0, 1 - Math.abs(alt + 2) / 7);
-      const i = (row * SW + col) * 4;
-      data[i] = Math.round(4 + dusk * 70);
-      data[i + 1] = Math.round(8 + dusk * 34);
-      data[i + 2] = Math.round(28 + dusk * 66);
-      data[i + 3] = Math.round(alpha * 255);
+      // 0 = noite fechada, 1 = dia pleno; transição pelo crepúsculo
+      let t = clamp((alt + 7) / 14, 0, 1);
+      t = t * t * (3 - 2 * t);
+      const dusk = Math.max(0, 1 - Math.abs(alt + 1) / 6);
+      const i = (row * EW + col) * 4;
+      data[i] = Math.round(nightData[i] + (dayData[i] - nightData[i]) * t + dusk * 52);
+      data[i + 1] = Math.round(nightData[i + 1] + (dayData[i + 1] - nightData[i + 1]) * t + dusk * 20);
+      data[i + 2] = Math.round(nightData[i + 2] + (dayData[i + 2] - nightData[i + 2]) * t + dusk * 6);
+      data[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
-  shadeCanvas = c; shadeAt = ms;
+  earthCanvas = c; earthAt = ms; baseKey = "";
   return c;
 }
 
@@ -629,6 +713,7 @@ async function loadFlights(reason) {
     if (seq !== fetchSeq) return;
     const { route, flights } = result;
     state.winnerRoute = route.key;
+    flights.sort((a, b) => (a.ground ? 0 : 1) - (b.ground ? 0 : 1)); // uma vez, não a cada desenho
     state.flights = flights;
     state.byHex = new Map(flights.map((f) => [f.hex, f]));
     state.fetchedAt = Date.now();
@@ -778,15 +863,48 @@ function planeGlyph(s) {
   ctx.quadraticCurveTo(-0.15 * s, -0.55 * s, 0, -1 * s);
   ctx.closePath();
 }
-let visibleCount = 0;
+let visibleCount = 0, clusteredCount = 0, screenClusters = [];
+/* desenho coalescido: muitos eventos viram um quadro só */
+let drawQueued = false;
 function draw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; drawNow(); });
+}
+/* camada-base (planeta + linhas aeronáuticas) em cache: só redesenha
+   quando a câmera, as camadas ou a luz do horário mudam */
+let baseCanvas = null, baseKey = "";
+/* sprites de avião por cor: sem path nem sombra a cada aeronave */
+const planeSprites = new Map();
+function planeSprite(color) {
+  let s = planeSprites.get(color);
+  if (s) return s;
+  s = document.createElement("canvas"); s.width = s.height = 56;
+  const g = s.getContext("2d");
+  g.translate(28, 28);
+  g.beginPath();
+  const u = 13;
+  g.moveTo(0, -1 * u);
+  g.quadraticCurveTo(0.15 * u, -0.55 * u, 0.15 * u, -0.08 * u);
+  g.lineTo(0.98 * u, 0.44 * u); g.lineTo(0.98 * u, 0.64 * u);
+  g.lineTo(0.15 * u, 0.35 * u); g.lineTo(0.15 * u, 0.72 * u);
+  g.lineTo(0.44 * u, 0.96 * u); g.lineTo(0.44 * u, 1.08 * u);
+  g.lineTo(0, 0.93 * u);
+  g.lineTo(-0.44 * u, 1.08 * u); g.lineTo(-0.44 * u, 0.96 * u);
+  g.lineTo(-0.15 * u, 0.72 * u); g.lineTo(-0.15 * u, 0.35 * u);
+  g.lineTo(-0.98 * u, 0.64 * u); g.lineTo(-0.98 * u, 0.44 * u);
+  g.lineTo(-0.15 * u, -0.08 * u);
+  g.quadraticCurveTo(-0.15 * u, -0.55 * u, 0, -1 * u);
+  g.closePath();
+  g.fillStyle = color; g.fill();
+  g.strokeStyle = "rgba(2,6,12,.85)"; g.lineWidth = 1.4; g.stroke();
+  planeSprites.set(color, s);
+  return s;
+}
+function drawNow() {
   if (!W) return;
   const now = Date.now();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const grad = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, Math.max(W, H) * 0.85);
-  grad.addColorStop(0, "#0a1626"); grad.addColorStop(0.55, "#060d18"); grad.addColorStop(1, "#03060c");
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-
   const world = cam.world;
   const originX = W / 2 - cam.cx * world, originY = H / 2 - cam.cy * world;
   const copies = [];
@@ -796,28 +914,50 @@ function draw() {
   }
   const view = { minX: cam.cx - W / 2 / world - 0.02, maxX: cam.cx + W / 2 / world + 0.02, minY: cam.cy - H / 2 / world - 0.02, maxY: cam.cy + H / 2 / world + 0.02 };
 
-  // continentes
-  if (geoReady) {
+  /* ----- camada-base: planeta dia/noite + só linhas aeronáuticas ----- */
+  const key = [W, H, DPR, cam.cx.toFixed(6), cam.cy.toFixed(6), Math.round(world),
+    state.showNight, state.showFir, state.showLabels, geoReady,
+    state.showNight ? Math.floor(now / 180000) : 0].join("|");
+  if (baseCanvas && key === baseKey) {
+    ctx.drawImage(baseCanvas, 0, 0, W, H);
+  } else {
+  const grad = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, Math.max(W, H) * 0.85);
+  grad.addColorStop(0, "#0a1626"); grad.addColorStop(0.55, "#060d18"); grad.addColorStop(1, "#03060c");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  // imagem do planeta (dia/noite pela hora real), em faixas Mercator
+  const earth = geoReady ? earthImage(now) : null;
+  if (earth) {
+    ctx.imageSmoothingEnabled = true;
+    for (const ox of copies) {
+      const bands = 40;
+      for (let i = 0; i < bands; i++) {
+        const latTop = 85 - (i / bands) * 170, latBot = 85 - ((i + 1) / bands) * 170;
+        const yTop = originY + projY(latTop) * world, yBot = originY + projY(latBot) * world;
+        if (yBot < 0 || yTop > H) continue;
+        const srcY = (90 - latTop) / 180 * EH, srcH = (latTop - latBot) / 180 * EH;
+        ctx.drawImage(earth, 0, srcY, EW, srcH, ox, yTop, world, Math.max(1, yBot - yTop + 0.6));
+      }
+      // atmosfera: véu de luz nas bordas do planeta
+      const atmo = ctx.createLinearGradient(0, originY + projY(85) * world, 0, originY + projY(-85) * world);
+      atmo.addColorStop(0, "rgba(125,200,255,.20)"); atmo.addColorStop(0.12, "rgba(125,200,255,0)");
+      atmo.addColorStop(0.88, "rgba(125,200,255,0)"); atmo.addColorStop(1, "rgba(125,200,255,.20)");
+      ctx.fillStyle = atmo;
+      ctx.fillRect(ox, originY + projY(85) * world, world, (projY(-85) - projY(85)) * world);
+    }
+  } else if (geoReady) {
     for (const ox of copies) {
       ctx.setTransform(DPR * world, 0, 0, DPR * world, DPR * ox, DPR * originY);
-      ctx.fillStyle = "#12202f";
-      ctx.strokeStyle = "rgba(125,211,252,.34)";
-      ctx.lineWidth = 1 / world;
-      for (const r of landPaths) {
-        // descarte por bbox na cópia atual
-        if (world > 4200) {
-          const shift = Math.round(cam.cx - (r.minX + r.maxX) / 2);
-          if (r.maxX + shift < view.minX || r.minX + shift > view.maxX || r.maxY < view.minY || r.minY > view.maxY) continue;
-        }
-        ctx.fill(r.p); ctx.stroke(r.p);
-      }
+      ctx.fillStyle = "#12202f"; ctx.strokeStyle = "rgba(125,211,252,.34)"; ctx.lineWidth = 1 / world;
+      for (const r of landPaths) { ctx.fill(r.p); ctx.stroke(r.p); }
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
-  // grade de coordenadas
-  ctx.strokeStyle = "rgba(148,197,255,.07)"; ctx.lineWidth = 1;
-  ctx.fillStyle = "rgba(148,197,255,.4)"; ctx.font = "10px ui-monospace,monospace";
+  // grade de coordenadas (linha aeronáutica sobre o planeta)
+  ctx.strokeStyle = "rgba(220,240,255,.16)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "rgba(235,248,255,.75)"; ctx.font = "10px ui-monospace,monospace";
+  ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = 3;
   const step = world > 30000 ? 2 : world > 9000 ? 5 : world > 2600 ? 10 : 20;
   for (let lon = -180; lon < 180; lon += step) {
     const [x] = toScreen(lon, 0);
@@ -832,21 +972,8 @@ function draw() {
     if (state.showLabels) ctx.fillText((lat === 0 ? "0°" : Math.abs(lat) + "°" + (lat < 0 ? "S" : "N")), 6, y - 4);
   }
 
-  // noite real + Sol
+  // Sol (a luz do planeta já vem composta na imagem; aqui só o marcador)
   if (state.showNight) {
-    const shade = nightShade(now);
-    ctx.imageSmoothingEnabled = true;
-    for (const ox of copies) {
-      // a sombra é equirretangular; desenha em faixas Mercator para casar com o mapa
-      const bands = 48;
-      for (let i = 0; i < bands; i++) {
-        const latTop = 85 - (i / bands) * 170, latBot = 85 - ((i + 1) / bands) * 170;
-        const yTop = originY + projY(latTop) * world, yBot = originY + projY(latBot) * world;
-        if (yBot < 0 || yTop > H) continue;
-        const srcY = (90 - latTop) / 180 * 360, srcH = (latTop - latBot) / 180 * 360;
-        ctx.drawImage(shade, 0, srcY, 720, srcH, ox, yTop, world, Math.max(1, yBot - yTop + 0.5));
-      }
-    }
     const sun = sunPosition(now);
     const [sx, sy] = toScreen(sun.lon, sun.lat);
     if (sx > -30 && sx < W + 30 && sy > -30 && sy < H + 30) {
@@ -857,11 +984,12 @@ function draw() {
     }
   }
 
-  // regiões FIR
+  ctx.shadowBlur = 0;
+  // regiões FIR (só a linha aeronáutica, sem preenchimento)
   if (state.showFir && geoReady && world > 1100) {
     ctx.save();
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "rgba(125,211,252,.20)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(186,230,253,.42)"; ctx.lineWidth = 1;
     for (const ox of copies) {
       ctx.setTransform(DPR * world, 0, 0, DPR * world, DPR * ox, DPR * originY);
       ctx.lineWidth = 1 / world; ctx.setLineDash([5 / world, 5 / world]);
@@ -885,16 +1013,24 @@ function draw() {
         if (x < 30 || x > W - 30 || y < 70 || y > H - 30) continue;
         if (placed.some(([px, py]) => Math.abs(px - x) < 86 && Math.abs(py - y) < 22)) continue;
         placed.push([x, y]);
-        ctx.fillStyle = "rgba(125,211,252,.5)";
+        ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
+        ctx.fillStyle = "rgba(224,242,254,.9)";
         ctx.fillText(r.id, x, y);
         if (world > 7000) {
-          ctx.fillStyle = "rgba(148,197,255,.38)";
+          ctx.fillStyle = "rgba(224,242,254,.65)";
           ctx.fillText(r.name.toUpperCase(), x, y + 12);
         }
       }
-      ctx.textAlign = "left";
+      ctx.textAlign = "left"; ctx.shadowBlur = 0;
     }
   }
+  ctx.shadowBlur = 0;
+  // guarda a base pronta para os próximos quadros
+  if (!baseCanvas) baseCanvas = document.createElement("canvas");
+  baseCanvas.width = canvas.width; baseCanvas.height = canvas.height;
+  baseCanvas.getContext("2d").drawImage(canvas, 0, 0);
+  baseKey = key;
+  } // fim da camada-base
 
   const sel = state.selected ? state.byHex.get(state.selected.hex) || state.selected : null;
 
@@ -926,27 +1062,63 @@ function draw() {
     }
   }
 
-  // aeronaves
-  visibleCount = 0;
+  // aeronaves — em área densa, agrupa para não travar (toque no grupo aproxima)
+  visibleCount = 0; clusteredCount = 0; screenClusters = [];
   const glyph = clamp(7 + Math.log10(Math.max(1, world / 1200)) * 3.2, 6.5, 12);
   const showCs = state.showLabels && world > 5200;
-  const drawnLabels = [];
-  // solo primeiro, selecionada por último
-  const ordered = [...state.flights].sort((a, b) => (a.ground ? 0 : 1) - (b.ground ? 0 : 1));
-  for (const f of ordered) {
+  const onScreen = [];
+  for (const f of state.flights) {
     if (sel && f.hex === sel.hex) continue;
     const [lon, lat] = displayPos(f, now);
     const [x, y] = toScreen(lon, lat);
     if (x < -30 || x > W + 30 || y < -30 || y > H + 30) continue;
-    visibleCount++;
-    drawPlane(f, x, y, glyph, false);
-    if (showCs && f.cs && drawnLabels.length < 220) {
-      if (!drawnLabels.some(([px, py]) => Math.abs(px - x) < 52 && Math.abs(py - y) < 14)) {
-        drawnLabels.push([x, y]);
-        ctx.font = "600 10px ui-monospace,monospace";
-        ctx.fillStyle = "rgba(226,240,255,.82)";
-        ctx.fillText(f.cs, x + glyph + 3, y + 3);
+    onScreen.push({ f, x, y });
+  }
+  visibleCount = onScreen.length;
+  const labelCells = new Set();
+  const drawLabel = (f, x, y) => {
+    if (!showCs || !f.cs || labelCells.size >= 160) return;
+    const cell = Math.round(x / 56) + ":" + Math.round(y / 16);
+    if (labelCells.has(cell)) return;
+    labelCells.add(cell);
+    ctx.font = "600 10px ui-monospace,monospace";
+    ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 3;
+    ctx.fillStyle = "rgba(240,249,255,.92)";
+    ctx.fillText(f.cs, x + glyph + 3, y + 3);
+    ctx.shadowBlur = 0;
+  };
+  if (onScreen.length > 450) {
+    const cell = onScreen.length > 2200 ? 46 : 34;
+    const grid = new Map();
+    for (const it of onScreen) {
+      const k = Math.floor(it.x / cell) + ":" + Math.floor(it.y / cell);
+      let c = grid.get(k);
+      if (!c) { c = { x: 0, y: 0, n: 0, items: [] }; grid.set(k, c); }
+      c.x += it.x; c.y += it.y; c.n++; if (c.items.length < 3) c.items.push(it);
+    }
+    for (const c of grid.values()) {
+      c.x /= c.n; c.y /= c.n;
+      if (c.n === 1) {
+        const it = c.items[0];
+        drawPlane(it.f, it.x, it.y, glyph, false);
+        drawLabel(it.f, it.x, it.y);
+      } else {
+        clusteredCount += c.n;
+        screenClusters.push(c);
+        const r = c.n >= 50 ? 17 : c.n >= 15 ? 15 : 13;
+        ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7);
+        ctx.fillStyle = "rgba(4,18,32,.82)"; ctx.fill();
+        ctx.strokeStyle = "rgba(56,189,248,.9)"; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.font = "700 11px ui-monospace,monospace";
+        ctx.fillStyle = "#e0f2fe"; ctx.textAlign = "center";
+        ctx.fillText(String(c.n), c.x, c.y + 4);
+        ctx.textAlign = "left";
       }
+    }
+  } else {
+    for (const it of onScreen) {
+      drawPlane(it.f, it.x, it.y, glyph, false);
+      drawLabel(it.f, it.x, it.y);
     }
   }
   if (sel) {
@@ -966,20 +1138,19 @@ function draw() {
 }
 function drawPlane(f, x, y, s, selected) {
   const emerg = ["7500", "7600", "7700"].includes(f.squawk || "");
+  if (f.ground && !selected) {
+    ctx.fillStyle = emerg ? "#f87171" : "#cbd5e1";
+    ctx.strokeStyle = "rgba(2,6,12,.7)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(2.6, s * 0.34), 0, 7); ctx.fill(); ctx.stroke();
+    return;
+  }
+  const sprite = planeSprite(emerg ? "#f87171" : bandColor(f));
+  const size = s * 2.35;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(((f.track ?? 0)) * RAD);
-  if (f.ground) {
-    ctx.fillStyle = emerg ? "#f87171" : "#94a3b8";
-    ctx.beginPath(); ctx.arc(0, 0, Math.max(2.4, s * 0.34), 0, 7); ctx.fill();
-  } else {
-    planeGlyph(s);
-    ctx.fillStyle = emerg ? "#f87171" : bandColor(f);
-    ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = selected ? 10 : 4;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(2,6,12,.8)"; ctx.lineWidth = 0.8; ctx.stroke();
-  }
+  if (selected) { ctx.shadowColor = "rgba(56,189,248,.9)"; ctx.shadowBlur = 12; }
+  ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
   ctx.restore();
 }
 
@@ -1042,6 +1213,14 @@ function zoomAt (x, y, factor) {
   draw();
 };
 function pick(x, y) {
+  // grupo denso: toque aproxima para separar as aeronaves
+  for (const c of screenClusters) {
+    if (Math.hypot(c.x - x, c.y - y) < 24) {
+      zoomAt(c.x, c.y, 2.1);
+      maybeRefetchForView();
+      return;
+    }
+  }
   const now = Date.now();
   let best = null, bestD = 36;
   for (const f of state.flights) {
@@ -1054,13 +1233,53 @@ function pick(x, y) {
   else if (state.selected) { state.selected = null; state.detail = null; renderPanel(); draw(); }
 }
 function selectFlight(f) {
-  state.selected = f; state.detail = null;
+  state.selected = f; state.detail = null; panelMin = false;
   renderPanel(); draw();
   loadDetail(f);
 }
 
 
-/* ---------- ficha da aeronave ---------- */
+/* ---------- ficha da aeronave (móvel e minimizável) ---------- */
+let panelMin = false, panelPos = null; // posição arrastada, mantida entre fichas
+function applyPanelPos() {
+  const panel = $("panel");
+  if (!panelPos) { panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = ""; return; }
+  const r = panel.getBoundingClientRect();
+  panelPos.x = clamp(panelPos.x, 4, Math.max(4, W - Math.min(r.width, W - 8) - 4));
+  panelPos.y = clamp(panelPos.y, 4, Math.max(4, H - 64));
+  panel.style.left = panelPos.x + "px"; panel.style.top = panelPos.y + "px";
+  panel.style.right = "auto"; panel.style.bottom = "auto";
+}
+function wirePanelDrag() {
+  const panel = $("panel");
+  const handle = panel.querySelector(".panel-head");
+  const grip = panel.querySelector(".drag-handle");
+  let drag = null;
+  const start = (e) => {
+    if (e.target.closest("button")) return;
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    panel.classList.add("dragging");
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  };
+  const move = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    panelPos = { x: e.clientX - drag.dx, y: e.clientY - drag.dy };
+    applyPanelPos();
+  };
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null; panel.classList.remove("dragging");
+  };
+  for (const el of [handle, grip]) {
+    if (!el) continue;
+    el.addEventListener("pointerdown", start);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const NA = '<span class="na">não informado</span>';
 function field(k, v) {
@@ -1071,7 +1290,8 @@ function renderPanel() {
   const panel = $("panel");
   const f = state.selected;
   document.body.classList.toggle("panel-open", !!f);
-  if (!f) { panel.className = ""; panel.innerHTML = ""; return; }
+  document.body.classList.toggle("panel-min", !!f && panelMin);
+  if (!f) { panel.className = ""; panel.innerHTML = ""; panelMin = false; return; }
   const cur = state.byHex.get(f.hex) || f;
   const d = state.detail;
   const route = d && d.route;
@@ -1108,15 +1328,20 @@ function renderPanel() {
   const vertTxt = cur.vertFpm === null || cur.ground ? "" :
     (Math.abs(cur.vertFpm) <= 100 ? "nivelado" : `${cur.vertFpm > 0 ? "+" : "−"}${fmt(Math.abs(cur.vertFpm))} pés/min`);
   const trail = state.trails.get(cur.hex);
-  panel.className = "show";
+  panel.className = "show" + (panelMin ? " min" : "");
   panel.innerHTML = `<div class="panel-in">
-    <div class="panel-head">
+    <div class="drag-handle" aria-hidden="true" title="Arraste para mover"></div>
+    <div class="panel-head" title="Arraste para mover a ficha">
       <div class="cs">${esc(cur.cs || reg || cur.hex.toUpperCase())}
         <small>${esc([route && route.airline, route && route.iataCallsign && route.iataCallsign !== cur.cs ? route.iataCallsign : ""].filter(Boolean).join(" · ") || (cur.cs ? "indicativo de chamada" : "sem indicativo reportado"))}</small>
       </div>
       <span class="status ${st.cls}">${esc(st.t)}</span>
-      <button id="panelClose" aria-label="Fechar ficha">✕</button>
+      <div class="panel-btns">
+        <button id="panelMin" aria-label="${panelMin ? "Expandir ficha" : "Minimizar ficha"}" aria-expanded="${!panelMin}">${panelMin ? "＋" : "−"}</button>
+        <button id="panelClose" aria-label="Fechar ficha">✕</button>
+      </div>
     </div>
+    <div class="panel-body">
     ${routeHtml}
     <div class="grid">
       ${field("Matrícula", esc(reg))}
@@ -1140,7 +1365,11 @@ function renderPanel() {
       Rota, companhia e registro: adsbdb.com quando conhecidos.
       ${trail && trail.length > 1 ? `A linha branca é a trilha observada nesta sessão (${trail.length} posições reais recebidas).` : "A trilha observada aparece conforme novas posições reais chegam."}
       Campo sem dado na fonte fica “não informado”.</p>
+    </div>
   </div>`;
+  applyPanelPos();
+  wirePanelDrag();
+  $("panelMin").onclick = () => { panelMin = !panelMin; renderPanel(); };
   $("panelClose").onclick = () => { state.selected = null; state.detail = null; state.follow = false; renderPanel(); draw(); };
   $("followBtn").onclick = () => { state.follow = !state.follow; if (state.follow) { centerOn(cur); draw(); } syncFollowBtn(); };
   $("centerBtn").onclick = () => { centerOn(cur); if (cam.world < 9000) cam.world = 9000; draw(); maybeRefetchForView(); };
@@ -1158,6 +1387,7 @@ function updateStats() {
     dot.className = "dot " + (state.error || age > 75 ? "stale" : "live");
     big.innerHTML = `<b>${fmt(visibleCount || state.flights.length)}</b> aeronaves na tela · ${fmt(state.flights.length)} na área buscada`;
     sub.innerHTML = `${esc(state.sourceLabel)} · dado de há ${age} s` +
+      (clusteredCount ? ` · ${fmt(clusteredCount)} agrupadas em áreas densas (toque num grupo para aproximar)` : "") +
       (state.partial ? ` · <span class="warn">cobertura parcial: aproxime para ver tudo nesta área</span>` : "") +
       (state.loading ? " · atualizando…" : " · atualiza a cada ~30 s") +
       (geoError ? ` · <span class="warn">continentes não carregaram</span>` : "") +
