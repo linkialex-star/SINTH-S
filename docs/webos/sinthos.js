@@ -2629,45 +2629,57 @@
     rec.onShow = render;
     render();
   }
-  /* instala o manual dentro do guest: pacote embutido (manual.txt +
-     sinth-help) enviado pela serial em pedaços ritmados, sem depender
-     da rede do guest; liga help/man no shell da sessão */
-  var MANUAL_B64 = ""
+  /* Instala help/man reais no bash do Debian usando os arquivos estáticos
+     publicados junto ao WebOS. O conteúdo é transferido pela serial em blocos. */
   var manualInstalled = false;
+  function utf8Base64(value) {
+    var bytes = new TextEncoder().encode(value), binary = "";
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
   function installManualInGuest() {
-    if (manualInstalled || !booted || !MANUAL_B64) return;
+    if (manualInstalled || !booted) return;
     manualInstalled = true;
-    logEvent("manual", "instalando manual no guest…");
-    /* pedaços pequenos e confirmados um a um: a serial do guest perde
-       bytes em envios grandes de uma vez */
-    var chunks = [];
-    for (var i = 0; i < MANUAL_B64.length; i += 200)
-      chunks.push(MANUAL_B64.slice(i, i + 200));
-    var chain = guestRun("mkdir -p /tmp/sm && : > /tmp/sm/manual.b64 && echo PRONTO", 30000);
-    chunks.forEach(function (c) {
-      chain = chain.then(function () {
-        return guestRun("printf %s '" + c + "' >> /tmp/sm/manual.b64 && echo OK", 30000);
+    Promise.all([
+      fetch("manual.txt?v=20261223-amd64-20", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("manual HTTP " + r.status);
+        return r.text();
+      }),
+      fetch("sinth-help.sh?v=20261223-amd64-20", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("help HTTP " + r.status);
+        return r.text();
+      })
+    ]).then(function (files) {
+      var manual64 = utf8Base64(files[0]), help64 = utf8Base64(files[1]);
+      var chain = guestRun("mkdir -p /tmp/sm /usr/local/bin /usr/share/sinth && : > /tmp/sm/manual.b64 && : > /tmp/sm/help.b64 && echo READY", 30000, true);
+      [[manual64, "/tmp/sm/manual.b64"], [help64, "/tmp/sm/help.b64"]].forEach(function (entry) {
+        for (var i = 0; i < entry[0].length; i += 180) {
+          (function (chunk, path) {
+            chain = chain.then(function () {
+              return guestRun("printf %s '" + chunk + "' >> " + path + " && echo OK", 30000, true);
+            });
+          })(entry[0].slice(i, i + 180), entry[1]);
+        }
       });
-    });
-    chain.then(function () {
-      return guestRun(
-        "base64 -d /tmp/sm/manual.b64 | tar xz -C /tmp/sm" +
-        " && mkdir -p ~/bin ~/.local/share/sinth" +
-        " && cp /tmp/sm/manual.txt ~/.local/share/sinth/manual.txt" +
-        " && install -m 755 /tmp/sm/sinth-help.sh ~/bin/sinth-help" +
-        " && help() { ~/bin/sinth-help \"$@\"; }" +
-        " && man() { ~/bin/sinth-help \"$@\"; }" +
-        " && echo MANUAL-OK", 60000, true);
-    }).then(function (t) {
-      if (t.indexOf("MANUAL-OK") >= 0) {
-        logEvent("manual", "manual instalado no guest (help/man) ✓");
+      return chain.then(function () {
+        return guestRun(
+          "base64 -d /tmp/sm/manual.b64 > /usr/share/sinth/manual.txt" +
+          " && base64 -d /tmp/sm/help.b64 > /usr/local/bin/sinth-help" +
+          " && chmod 755 /usr/local/bin/sinth-help" +
+          " && help() { /usr/local/bin/sinth-help \"$@\"; }" +
+          " && man() { /usr/local/bin/sinth-help \"$@\"; }" +
+          " && echo MANUAL-OK", 60000, true);
+      });
+    }).then(function (out) {
+      if (out.indexOf("MANUAL-OK") >= 0) {
+        logEvent("manual", "help/man instalados no bash Debian ✓");
       } else {
         manualInstalled = false;
-        logEvent("manual", "manual não confirmou no guest: " + t.split("\n").pop());
+        logEvent("manual", "manual não confirmou no guest: " + out.slice(-180));
       }
-    }).catch(function (e) {
+    }).catch(function (err) {
       manualInstalled = false;
-      logEvent("manual", "falha ao instalar manual no guest: " + e.message);
+      logEvent("manual", "falha ao instalar help/man: " + err.message);
     });
   }
 
