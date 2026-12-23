@@ -115,3 +115,15 @@ O plano de execução, cronograma de 24 a 30/12, critérios de aceite, arquitetu
 **Persistência:** a próxima fase também prevê um arquivo de sessão versionado para recuperar configurações, arquivos do usuário, pacotes e applets instalados. A restauração deverá reinstalar pacotes pelos repositórios e validar o backup antes de alterar o sistema.
 
 **Hardware:** a página usa o processador do aparelho para executar WebAssembly, mas o Linux guest continua emulado. O navegador só libera hardware por APIs e permissões específicas; aceleração GPU nativa e acesso irrestrito a dispositivos não serão anunciados sem implementação e teste reais.
+
+
+## Execução inicial — 23/12/2026
+
+- Adicionado o aplicativo **Desktop Cinnamon (experimental)**. Ele usa o `screen_container` oficial do v86_64 para apresentar a saída VGA do mesmo guest Debian, com captura de teclado/mouse ao focar a janela. Não é uma tela HTML que desenha um desktop falso.
+- O launcher oferece instalação via APT dos pacotes reais `cinnamon-core`, Xorg, driver VESA/fbdev, D-Bus, Xinit, Xterm e Mesa; o botão de início tenta abrir `cinnamon-session` no mesmo guest. A instalação exige abrir o Terminal primeiro. A janela e o fluxo foram adicionados, mas **a sessão Cinnamon ainda precisa passar pelo teste real de boot/renderização** antes de ser considerada funcional.
+- A loja agora inclui os pacotes Debian do Cinnamon/Muffin/Nemo e componentes X11. O catálogo os identifica como pacotes Debian reais, não como mini-apps WebOS.
+- O perfil automático de memória passa a reservar até **1 GB** para aparelhos não móveis com 8 GB detectados e 8 núcleos; há opção manual de 1 GB. Celulares continuam no perfil conservador.
+- O backup passa para formato v2: consulta `apt-mark showmanual`, exporta a seleção de pacotes Debian junto às configurações, arquivos e notas. Na importação, pergunta se deve reinstalar os pacotes por APT, em lotes. O teste E2E agora exporta um backup com `tree`, remove o pacote e valida a reinstalação por importação.
+- O cache do script e do service worker foi atualizado para evitar que o navegador continue usando o JavaScript anterior.
+
+**Limites ainda abertos:** Cinnamon usa compositor e stack gráfica pesados; o guest não tem passthrough de GPU. O driver VESA pode exigir renderização por software, com desempenho limitado. A lista de pacotes do backup não inclui o sistema-base, configurações dconf completas nem o conteúdo de applets de terceiros. A restauração desses itens permanece como tarefa posterior. O applet manager e a instalação de applets Cinnamon reais ainda não estão implementados.
