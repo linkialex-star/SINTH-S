@@ -2286,7 +2286,7 @@
       }
       wrap.querySelector("#usrSudo").addEventListener("click", function () {
         var name = target(); if (!name) return;
-        guestRun("sudo usermod -aG " + name + " sudo 2>&1; id " + name, 30000)
+        guestRun("sudo usermod -aG sudo " + name + " 2>&1; id " + name, 30000)
           .then(function () { readUsers(name + " entrou no grupo sudo (sudo) ✓"); })
           .catch(function (e) { render(out, e.message); });
       });
