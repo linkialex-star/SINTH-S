@@ -2178,9 +2178,10 @@ window.__startSpace = function () {
 };
 </script>
 <script type="module">
-  /* Three.js (core, r170) via CDN pública, com fallbacks.
+  /* Three.js (core, r170) servido do próprio site, com CDNs públicas de reserva.
      O código do Space espera o global THREE; o namespace do módulo cumpre esse papel. */
   var CDNS = [
+    "./three.module.min.js",
     "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
     "https://unpkg.com/three@0.170.0/build/three.module.min.js",
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js"
@@ -2193,7 +2194,7 @@ window.__startSpace = function () {
     window.THREE = loaded;
     try { window.__startSpace(); } catch (e) { showErr(e); }
   } else {
-    showErr(new Error("não foi possível carregar o motor 3D (Three.js) de nenhum CDN"));
+    showErr(new Error("não foi possível carregar o motor 3D (Three.js)"));
   }
   function showErr(e) {
     var box = document.getElementById("err");
