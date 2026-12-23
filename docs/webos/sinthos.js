@@ -759,14 +759,14 @@
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
         screen_container: linuxScreen,
         acpi: true,
-      if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
-      if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init",
         net_device: { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
         autostart: true
       });
+      if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
+      if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
       var buf = "";
       emulator.add_listener("serial0-output-byte", function (b) {
         var ch = String.fromCharCode(b);
@@ -1148,7 +1148,8 @@
     { id: "reacao", name: "Teste de Reação", icon: "⚡", desc: "Espere o verde e toque rápido", w: 560, h: 540, cats: ["jogos"] }
   ];
   var STORE_PKGS = [
-    ["cinnamon-core","Ambiente desktop Cinnamon — componentes essenciais"],["cinnamon","Shell Cinnamon"],["muffin","Gerenciador de janelas e compositor Cinnamon"],["cinnamon-session","Gerenciador de sessão Cinnamon"],["cinnamon-settings-daemon","Serviços de configuração Cinnamon"],["nemo","Gerenciador de arquivos Cinnamon"],["xserver-xorg","Servidor gráfico X.Org"],["xserver-xorg-video-vesa","Driver gráfico VESA"],["xinit","Inicializador de sessão X11"],["dbus-x11","Sessão D-Bus para aplicações gráficas"],["xterm","Terminal gráfico X11"],["mesa-utils","Ferramentas de diagnóstico OpenGL"],\n    ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
+    ["cinnamon-core","Ambiente desktop Cinnamon — componentes essenciais"],["cinnamon","Shell Cinnamon"],["muffin","Gerenciador de janelas e compositor Cinnamon"],["cinnamon-session","Gerenciador de sessão Cinnamon"],["cinnamon-settings-daemon","Serviços de configuração Cinnamon"],["nemo","Gerenciador de arquivos Cinnamon"],["xserver-xorg","Servidor gráfico X.Org"],["xserver-xorg-video-vesa","Driver gráfico VESA"],["xinit","Inicializador de sessão X11"],["dbus-x11","Sessão D-Bus para aplicações gráficas"],["xterm","Terminal gráfico X11"],["mesa-utils","Ferramentas de diagnóstico OpenGL"],
+    ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
     ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite3","Banco de dados SQLite"],
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
     ["openssh-client","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"],
