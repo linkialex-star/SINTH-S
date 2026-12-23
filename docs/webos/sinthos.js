@@ -24,7 +24,7 @@
   }
 
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
-  var settings = { wallpaper: "wp-espaco", ram: "auto" };
+  var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
   if (["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"].indexOf(settings.wallpaper) < 0)
@@ -74,6 +74,8 @@
   /* ---------- programas ---------- */
   var APPS = [
     { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },
+    { id: "firefox", name: "Firefox", icon: "🦊", desc: "Navegador padrão do sistema", w: 920, h: 600, desk: true, pin: true },
+    { id: "loja", name: "Loja de Apps", icon: "🛍️", desc: "Instalar apps e pacotes reais", w: 820, h: 580, desk: true, pin: true },
     { id: "arquivos", name: "Arquivos", icon: "🗂️", desc: "Pastas e documentos", w: 760, h: 500, desk: true, pin: true },
     { id: "editor", name: "Editor de Texto", icon: "📝", desc: "Escrever e salvar", w: 720, h: 520, desk: true, pin: false },
     { id: "calculadora", name: "Calculadora", icon: "🧮", desc: "Contas rápidas", w: 360, h: 520, desk: false, pin: false },
@@ -234,7 +236,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-6", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-8", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -410,6 +412,7 @@
       booting = false;
       progress(0, "Falha ao baixar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — toque para fechar e reabra o Terminal.");
       if (splash) splash.onclick = function () { hideSplash(); splash.onclick = null; };
+      setTimeout(hideSplash, 3500);
       setStatus("Erro de download — reabra o Terminal");
     });
   }
@@ -641,7 +644,10 @@
           return "<button type='button' data-ram='" + r[0] + "'" +
             (String(settings.ram) === r[0] ? " class='on'" : "") + ">" + r[1] + "</button>";
         }).join("") + "</div>" +
-        "<h3>Tela</h3><p><button type='button' id='cfgFull' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>⛶ Alternar tela cheia</button></p>" +
+                "<h3>Navegador padrão</h3><p>🦊 <b>Firefox</b> — links do sistema abrem nele.</p>" +
+        "<h3>Sessão</h3><p><button type='button' id='cfgSave' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>💾 Salvar sessão (.config)</button> " +
+        "<button type='button' id='cfgImport' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>📥 Importar sessão</button></p>" +
+"<h3>Tela</h3><p><button type='button' id='cfgFull' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>⛶ Alternar tela cheia</button></p>" +
         "<h3>Hardware detectado</h3><table>" +
         hwRows().map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
         "</table><p id='cfgStorage'></p>";
@@ -657,6 +663,8 @@
         });
       });
       wrap.querySelector("#cfgFull").addEventListener("click", toggleFullscreen);
+      wrap.querySelector("#cfgSave").addEventListener("click", exportSession);
+      wrap.querySelector("#cfgImport").addEventListener("click", importSession);
       if (navigator.storage && navigator.storage.estimate) {
         navigator.storage.estimate().then(function (est) {
           var p = wrap.querySelector("#cfgStorage");
@@ -699,26 +707,390 @@
     render();
   }
 
+
+  /* ---------- Loja de Apps: desktop instalável + pacotes do sistema ---------- */
+  var STORE_APPS = [
+    { id: "desenho", name: "Desenho", icon: "🎨", desc: "Quadro para desenhar e baixar PNG", w: 760, h: 540 },
+    { id: "cronometro", name: "Cronômetro", icon: "⏱️", desc: "Cronômetro e temporizador", w: 420, h: 520 },
+    { id: "conversor", name: "Conversor", icon: "🔁", desc: "Unidades: comprimento, massa, temperatura", w: 520, h: 520 },
+    { id: "senhas", name: "Gerador de Senhas", icon: "🔐", desc: "Senhas fortes geradas no aparelho", w: 520, h: 520 },
+    { id: "notas", name: "Notas Adesivas", icon: "🗒️", desc: "Notas rápidas guardadas no navegador", w: 560, h: 520 },
+    { id: "memoria", name: "Jogo da Memória", icon: "🃏", desc: "Pares com símbolos do sistema", w: 560, h: 560 }
+  ];
+  var STORE_PKGS = [
+    ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
+    ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite","Banco de dados SQLite"],
+    ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
+    ["openssh","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"]
+  ];
+  function syncInstalledApps() {
+    STORE_APPS.forEach(function (a) {
+      var has = !!appById(a.id), want = settings.installed.indexOf(a.id) >= 0;
+      if (want && !has) APPS.push({ id: a.id, name: a.name, icon: a.icon, desc: a.desc, w: a.w, h: a.h, desk: true, pin: false });
+      if (!want && has) { closeApp(a.id); APPS = APPS.filter(function (x) { return x.id !== a.id; }); }
+    });
+  }
+  function buildDesenho(rec) {
+    var wrap = el("div", "app");
+    var bar = el("div", "toolbar");
+    var color = el("input"); color.type = "color"; color.value = "#7ec8ff"; color.title = "Cor";
+    var size = el("input"); size.type = "range"; size.min = 1; size.max = 40; size.value = 5; size.title = "Espessura";
+    var bClear = el("button", "", "Limpar"); bClear.type = "button";
+    var bDown = el("button", "", "⬇ Baixar PNG"); bDown.type = "button";
+    bar.append(color, size, bClear, bDown);
+    var cv = el("canvas", "draw-canvas"); cv.width = 900; cv.height = 600;
+    wrap.append(bar, cv); rec.body.appendChild(wrap);
+    var ctx = cv.getContext("2d"); ctx.fillStyle = "#0b1626"; ctx.fillRect(0,0,900,600);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var drawing = false, last = null;
+    function pos(e) { var r = cv.getBoundingClientRect();
+      return { x: (e.clientX-r.left)*900/r.width, y: (e.clientY-r.top)*600/r.height }; }
+    cv.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e);
+      ctx.strokeStyle = color.value; ctx.lineWidth = +size.value;
+      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last = p; });
+    ["pointerup","pointercancel"].forEach(function (ev) { cv.addEventListener(ev, function () { drawing = false; }); });
+    bClear.addEventListener("click", function () { ctx.fillStyle = "#0b1626"; ctx.fillRect(0,0,900,600); });
+    bDown.addEventListener("click", function () { var a = document.createElement("a");
+      a.href = cv.toDataURL("image/png"); a.download = "desenho-sinth.png"; a.click(); });
+  }
+  function buildCronometro(rec) {
+    var wrap = el("div", "scroll store-app");
+    wrap.innerHTML = "<h2>Cronômetro</h2><p class='big-clock' id='croTime'>00:00,0</p>" +
+      "<p><button type='button' class='btn' id='croToggle'>Iniciar</button> " +
+      "<button type='button' class='btn' id='croLap'>Volta</button> " +
+      "<button type='button' class='btn' id='croReset'>Zerar</button></p><ol id='croLaps'></ol>";
+    rec.body.appendChild(wrap);
+    var t0 = 0, acc = 0, timer = null;
+    function fmt(ms) { var m = Math.floor(ms/60000), s2 = Math.floor(ms%60000/1000), d = Math.floor(ms%1000/100);
+      return String(m).padStart(2,"0")+":"+String(s2).padStart(2,"0")+","+d; }
+    function paint() { wrap.querySelector("#croTime").textContent = fmt(acc + (timer ? Date.now()-t0 : 0)); }
+    wrap.querySelector("#croToggle").addEventListener("click", function () {
+      if (timer) { acc += Date.now()-t0; clearInterval(timer); timer = null; this.textContent = "Continuar"; }
+      else { t0 = Date.now(); timer = setInterval(paint, 50); this.textContent = "Pausar"; } paint(); });
+    wrap.querySelector("#croLap").addEventListener("click", function () {
+      var li = el("li", "", wrap.querySelector("#croTime").textContent);
+      wrap.querySelector("#croLaps").appendChild(li); });
+    wrap.querySelector("#croReset").addEventListener("click", function () {
+      acc = 0; clearInterval(timer); timer = null;
+      wrap.querySelector("#croToggle").textContent = "Iniciar";
+      wrap.querySelector("#croLaps").innerHTML = ""; paint(); });
+    rec.onClose = function () { clearInterval(timer); };
+  }
+  function buildConversor(rec) {
+    var wrap = el("div", "scroll store-app");
+    wrap.innerHTML = "<h2>Conversor de unidades</h2>" +
+      "<p><input id='cvVal' type='number' value='1' style='width:110px'> " +
+      "<select id='cvFrom'></select> → <select id='cvTo'></select></p>" +
+      "<p class='big-clock' id='cvOut'></p>";
+    rec.body.appendChild(wrap);
+    var units = { "m":1,"km":1000,"cm":0.01,"milha":1609.344,"kg":1,"g":0.001,"lb":0.453592 };
+    var from = wrap.querySelector("#cvFrom"), to = wrap.querySelector("#cvTo");
+    Object.keys(units).concat(["°C","°F"]).forEach(function (u) {
+      from.appendChild(el("option","",u)); to.appendChild(el("option","",u)); });
+    to.value = "km";
+    function conv() {
+      var v = parseFloat(wrap.querySelector("#cvVal").value) || 0, out;
+      if (from.value === "°C" || from.value === "°F" || to.value === "°C" || to.value === "°F") {
+        var c = from.value === "°F" ? (v-32)*5/9 : v;
+        out = to.value === "°F" ? c*9/5+32 : c;
+      } else out = v * units[from.value] / units[to.value];
+      wrap.querySelector("#cvOut").textContent =
+        (Math.round(out*1e6)/1e6).toLocaleString("pt-BR") + " " + to.value;
+    }
+    wrap.querySelectorAll("input,select").forEach(function (n) { n.addEventListener("input", conv); });
+    conv();
+  }
+  function buildSenhas(rec) {
+    var wrap = el("div", "scroll store-app");
+    wrap.innerHTML = "<h2>Gerador de Senhas</h2><p>Gerada no aparelho, nada sai daqui.</p>" +
+      "<p>Tamanho: <input id='pwLen' type='range' min='8' max='40' value='16'> <b id='pwLenV'>16</b></p>" +
+      "<p class='pw-out' id='pwOut'></p><p><button type='button' class='btn' id='pwGen'>Gerar outra</button> " +
+      "<button type='button' class='btn' id='pwCopy'>Copiar</button></p>";
+    rec.body.appendChild(wrap);
+    function gen() {
+      var n = +wrap.querySelector("#pwLen").value;
+      wrap.querySelector("#pwLenV").textContent = n;
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*+-_";
+      var buf = new Uint32Array(n); crypto.getRandomValues(buf);
+      wrap.querySelector("#pwOut").textContent =
+        Array.from(buf).map(function (x) { return chars[x % chars.length]; }).join("");
+    }
+    wrap.querySelector("#pwGen").addEventListener("click", gen);
+    wrap.querySelector("#pwLen").addEventListener("input", gen);
+    wrap.querySelector("#pwCopy").addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(wrap.querySelector("#pwOut").textContent);
+      this.textContent = "Copiada ✓"; });
+    gen();
+  }
+  function buildNotas(rec) {
+    var wrap = el("div", "app");
+    var bar = el("div", "toolbar");
+    var bNew = el("button", "", "＋ Nota"); bNew.type = "button";
+    bar.appendChild(bNew);
+    var grid = el("div", "notes-grid");
+    wrap.append(bar, grid); rec.body.appendChild(wrap);
+    var notes = [];
+    try { notes = JSON.parse(localStorage.getItem("sinthos-notes") || "[]"); } catch (e) {}
+    function save() { try { localStorage.setItem("sinthos-notes", JSON.stringify(notes)); } catch (e) {} }
+    function render() {
+      grid.innerHTML = "";
+      notes.forEach(function (n, i) {
+        var card = el("div", "note-card");
+        var ta = el("textarea"); ta.value = n; ta.placeholder = "Escreva…";
+        ta.addEventListener("input", function () { notes[i] = ta.value; save(); });
+        var del = el("button", "", "✕"); del.type = "button"; del.title = "Apagar nota";
+        del.addEventListener("click", function () { notes.splice(i,1); save(); render(); });
+        card.append(ta, del); grid.appendChild(card);
+      });
+      if (!notes.length) grid.appendChild(el("p", "", "Nenhuma nota. Toque em ＋ Nota."));
+    }
+    bNew.addEventListener("click", function () { notes.unshift(""); save(); render(); });
+    render();
+  }
+  function buildMemoria(rec) {
+    var wrap = el("div", "scroll store-app");
+    wrap.innerHTML = "<h2>Jogo da Memória</h2><p id='memMsg'>Encontre os pares.</p>" +
+      "<div class='mem-grid' id='memGrid'></div>" +
+      "<p><button type='button' class='btn' id='memAgain'>Embaralhar de novo</button></p>";
+    rec.body.appendChild(wrap);
+    function deal() {
+      var syms = ["🦊","🌌","🐧","🛍️","⚙️","💻","🗂️","📝"];
+      var deck = syms.concat(syms).sort(function () { return Math.random()-0.5; });
+      var grid = wrap.querySelector("#memGrid"); grid.innerHTML = "";
+      var open = [], done = 0, lock = false;
+      wrap.querySelector("#memMsg").textContent = "Encontre os pares.";
+      deck.forEach(function (sym) {
+        var b = el("button", "mem-card", "S"); b.type = "button"; b.dataset.sym = sym;
+        b.addEventListener("click", function () {
+          if (lock || b.classList.contains("open")) return;
+          b.textContent = sym; b.classList.add("open"); open.push(b);
+          if (open.length === 2) {
+            if (open[0].dataset.sym === open[1].dataset.sym) {
+              open.forEach(function (x) { x.classList.add("done"); }); open = []; done++;
+              if (done === syms.length) wrap.querySelector("#memMsg").textContent = "Você venceu! 🎉";
+            } else { lock = true;
+              setTimeout(function () { open.forEach(function (x) { x.textContent = "S"; x.classList.remove("open"); });
+                open = []; lock = false; }, 750); }
+          }
+        });
+        grid.appendChild(b);
+      });
+    }
+    wrap.querySelector("#memAgain").addEventListener("click", deal);
+    deal();
+  }
+
+  /* ---------- Firefox: navegador padrão do sistema ---------- */
+  function buildFirefox(rec, opts) {
+    var wrap = el("div", "app firefox");
+    var bar = el("div", "toolbar ff-bar");
+    var bHome = el("button", "", "⌂"); bHome.type = "button"; bHome.title = "Página inicial";
+    var bReload = el("button", "", "↻"); bReload.type = "button"; bReload.title = "Recarregar";
+    var addr = el("input", "ff-addr"); addr.type = "url"; addr.placeholder = "Pesquisar ou digitar endereço";
+    addr.setAttribute("aria-label", "Endereço");
+    var bGo = el("button", "", "Ir"); bGo.type = "button";
+    var bExt = el("button", "", "↗"); bExt.type = "button"; bExt.title = "Abrir no navegador do aparelho";
+    bar.append(bHome, bReload, addr, bGo, bExt);
+    var frame = el("iframe", "ff-frame");
+    frame.title = "Firefox — página";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+    var note = el("p", "ff-note",
+      "Firefox é o navegador padrão do Sinth WebOS. Páginas que proíbem incorporação " +
+      "(X-Frame-Options/CSP) não abrem dentro da janela — use ↗ para abrir no navegador do aparelho.");
+    wrap.append(bar, frame, note); rec.body.appendChild(wrap);
+    var current = "";
+    function startPage() {
+      current = "";
+      addr.value = "";
+      frame.removeAttribute("src");
+      frame.srcdoc = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'>" +
+        "<body style='margin:0;font-family:system-ui;background:linear-gradient(160deg,#0a1830,#123a63);color:#eaf4ff;padding:34px'>" +
+        "<h1 style='font-weight:300'>🦊 Firefox</h1><p>Navegador padrão do Sinth WebOS.</p>" +
+        "<p>Atalhos que abrem dentro da janela:</p><ul style='line-height:2'>" +
+        "<li><a style='color:#a8dcff' href='https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:P%C3%A1gina_principal'>Wikipédia</a></li>" +
+        "<li><a style='color:#a8dcff' href='https://www.openstreetmap.org/export/embed.html'>OpenStreetMap</a></li>" +
+        "<li><a style='color:#a8dcff' href='https://example.org'>example.org</a></li></ul>" +
+        "<p>Digite um endereço ou pesquisa na barra acima.</p></body></html>";
+    }
+    function go(raw) {
+      var q = String(raw || "").trim();
+      if (!q) { startPage(); return; }
+      var url = /^https?:\/\//i.test(q) ? q
+        : (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) ? "https://" + q
+        : "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q));
+      current = url; addr.value = url;
+      frame.removeAttribute("srcdoc");
+      frame.src = url;
+    }
+    bHome.addEventListener("click", startPage);
+    bReload.addEventListener("click", function () { if (current) frame.src = current; else startPage(); });
+    bGo.addEventListener("click", function () { go(addr.value); });
+    addr.addEventListener("keydown", function (e) { if (e.key === "Enter") go(addr.value); });
+    bExt.addEventListener("click", function () { if (current) window.open(current, "_blank", "noopener"); });
+    rec.onShow = function (o) { if (o && o.url) go(o.url); };
+    if (opts && opts.url) go(opts.url); else startPage();
+  }
+  function openLink(url) { openApp("firefox", { url: url }); }
+
+  function buildLoja(rec) {
+    var wrap = el("div", "scroll store");
+    rec.body.appendChild(wrap);
+    function pkgCmd(action, name) {
+      openApp("terminal");
+      var tries = 0;
+      (function send() {
+        if (booted && emulator) {
+          emulator.serial0_send("sudo apt " + action + " " + name + "\n");
+          return;
+        }
+        if (++tries < 90) setTimeout(send, 1000);
+      })();
+    }
+    function render() {
+      wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
+        "<p>Apps do desktop instalam aqui mesmo; pacotes do sistema instalam no Linux real pelo repositório Sinth (o Terminal mostra a instalação).</p>" +
+        "<h3>Apps do desktop</h3><div class='store-grid'>" +
+        STORE_APPS.map(function (a) {
+          var inst = settings.installed.indexOf(a.id) >= 0;
+          return "<div class='store-card'><span class='glyph'>" + a.icon + "</span><b>" + esc(a.name) + "</b>" +
+            "<small>" + esc(a.desc) + "</small>" +
+            (inst
+              ? "<span><button type='button' class='btn' data-open='" + a.id + "'>Abrir</button> " +
+                "<button type='button' class='btn danger' data-uninst='" + a.id + "'>Desinstalar</button></span>"
+              : "<button type='button' class='btn primary' data-inst='" + a.id + "'>Instalar</button>") +
+            "</div>";
+        }).join("") + "</div>" +
+        "<h3>Pacotes do sistema (Linux real)</h3><div class='store-grid'>" +
+        STORE_PKGS.map(function (pk) {
+          var inst = settings.pkgInstalled.indexOf(pk[0]) >= 0;
+          return "<div class='store-card'><span class='glyph'>📦</span><b>" + esc(pk[0]) + "</b>" +
+            "<small>" + esc(pk[1]) + "</small>" +
+            (inst
+              ? "<span><button type='button' class='btn' data-pkgopen='" + pk[0] + "'>Ver no Terminal</button> " +
+                "<button type='button' class='btn danger' data-pkgun='" + pk[0] + "'>Remover</button></span>"
+              : "<button type='button' class='btn primary' data-pkginst='" + pk[0] + "'>Instalar</button>") +
+            "</div>";
+        }).join("") + "</div>";
+      wrap.querySelectorAll("[data-inst]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.installed.push(b.dataset.inst); saveSettings();
+          syncInstalledApps(); renderDeskIcons(); render(); });
+      });
+      wrap.querySelectorAll("[data-uninst]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.installed = settings.installed.filter(function (x) { return x !== b.dataset.uninst; });
+          saveSettings(); syncInstalledApps(); renderDeskIcons(); render(); });
+      });
+      wrap.querySelectorAll("[data-open]").forEach(function (b) {
+        b.addEventListener("click", function () { openApp(b.dataset.open); });
+      });
+      wrap.querySelectorAll("[data-pkginst]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (settings.pkgInstalled.indexOf(b.dataset.pkginst) < 0)
+            settings.pkgInstalled.push(b.dataset.pkginst);
+          saveSettings(); render(); pkgCmd("install", b.dataset.pkginst); });
+      });
+      wrap.querySelectorAll("[data-pkgun]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.pkgInstalled = settings.pkgInstalled.filter(function (x) { return x !== b.dataset.pkgun; });
+          saveSettings(); render(); pkgCmd("remove", b.dataset.pkgun); });
+      });
+      wrap.querySelectorAll("[data-pkgopen]").forEach(function (b) {
+        b.addEventListener("click", function () { openApp("terminal"); });
+      });
+    }
+    rec.onShow = render;
+    render();
+  }
+
+  /* ---------- sessão do usuário: salvar / importar (.config) ---------- */
+  function exportSession() {
+    var data = {
+      formato: "sinth-webos-sessao", versao: 1,
+      exportadoEm: new Date().toISOString(), usuario: "xcape",
+      settings: settings, arquivos: fsRoot,
+      notas: (function () { try { return JSON.parse(localStorage.getItem("sinthos-notes") || "[]"); } catch (e) { return []; } })()
+    };
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)],
+      { type: "application/json;charset=utf-8" }));
+    a.download = "sinth-webos-xcape.config";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  var importInput = null;
+  function importSession() {
+    if (!importInput) {
+      importInput = el("input"); importInput.type = "file";
+      importInput.accept = ".config,application/json";
+      importInput.style.display = "none";
+      document.body.appendChild(importInput);
+      importInput.addEventListener("change", function () {
+        var f = importInput.files && importInput.files[0];
+        importInput.value = "";
+        if (!f) return;
+        f.text().then(function (t) {
+          var data = JSON.parse(t);
+          if (!data || data.formato !== "sinth-webos-sessao")
+            throw new Error("arquivo não é uma sessão do Sinth WebOS");
+          if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
+          if (data.arquivos && data.arquivos.type === "dir") { fsRoot = data.arquivos; saveFs(); }
+          if (Array.isArray(data.notas)) {
+            try { localStorage.setItem("sinthos-notes", JSON.stringify(data.notas)); } catch (e) {}
+          }
+          desktop.className = "desktop " + settings.wallpaper;
+          syncInstalledApps(); renderDeskIcons(); renderPins();
+          alert("Sessão importada: personalizações, apps instalados e arquivos restaurados.");
+        }).catch(function (err) {
+          alert("Não consegui importar: " + ((err && err.message) || err));
+        });
+      });
+    }
+    importInput.click();
+  }
+
   var BUILDERS = {
     terminal: buildTerminal, arquivos: buildArquivos, editor: buildEditor,
-    calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre
+    calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre,
+    firefox: buildFirefox, loja: buildLoja,
+    desenho: buildDesenho, cronometro: buildCronometro, conversor: buildConversor,
+    senhas: buildSenhas, notas: buildNotas, memoria: buildMemoria
   };
 
   /* ---------- ícones, painel, menu ---------- */
-  APPS.filter(function (a) { return a.desk; }).forEach(function (app) {
-    var b = el("button", "desk-icon",
-      '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
-    b.type = "button"; b.dataset.app = app.id;
-    b.addEventListener("click", function () { openApp(app.id); });
-    $("deskIcons").appendChild(b);
-  });
-  APPS.filter(function (a) { return a.pin; }).forEach(function (app) {
-    var b = el("button", "pin", app.icon + '<span class="dot"></span>');
-    b.type = "button"; b.title = app.name; b.dataset.app = app.id;
-    b.setAttribute("aria-label", app.name);
-    b.addEventListener("click", function () { openApp(app.id); });
-    $("panelPins").appendChild(b);
-  });
+  function renderDeskIcons() {
+    var box = $("deskIcons"); box.innerHTML = "";
+    APPS.filter(function (a) { return a.desk; }).forEach(function (app) {
+      var b = el("button", "desk-icon",
+        '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
+      b.type = "button"; b.dataset.app = app.id;
+      b.addEventListener("click", function () { openApp(app.id); });
+      box.appendChild(b);
+    });
+    [["💾", "Salvar sessão", exportSession], ["📥", "Importar sessão", importSession]]
+    .forEach(function (it) {
+      var b = el("button", "desk-icon",
+        '<span class="glyph">' + it[0] + "</span><span>" + esc(it[1]) + "</span>");
+      b.type = "button"; b.title = it[1] + " (.config)";
+      b.addEventListener("click", it[2]);
+      box.appendChild(b);
+    });
+  }
+  function renderPins() {
+    var box = $("panelPins"); box.innerHTML = "";
+    APPS.filter(function (a) { return a.pin; }).forEach(function (app) {
+      var b = el("button", "pin", app.icon + '<span class="dot"></span>');
+      b.type = "button"; b.title = app.name; b.dataset.app = app.id;
+      b.setAttribute("aria-label", app.name);
+      b.addEventListener("click", function () { openApp(app.id); });
+      box.appendChild(b);
+    });
+    refreshPins();
+  }
+  syncInstalledApps();
+  renderDeskIcons();
+  renderPins();
 
   var menu = $("mainMenu"), menuBtn = $("menuBtn");
   function renderMenuApps(filter) {
@@ -732,6 +1104,16 @@
       b.addEventListener("click", function () { toggleMenu(false); openApp(app.id); });
       box.appendChild(b);
     });
+    if (!filter) {
+      [["💾", "Salvar sessão", exportSession], ["📥", "Importar sessão", importSession]]
+      .forEach(function (it) {
+        var b = el("button", "menu-app",
+          '<span class="glyph">' + it[0] + "</span><span>" + esc(it[1]) + "</span>");
+        b.type = "button"; b.title = it[1] + " (.config)";
+        b.addEventListener("click", function () { toggleMenu(false); it[2](); });
+        box.appendChild(b);
+      });
+    }
     if (!box.children.length) box.appendChild(el("p", "menu-note", "Nenhum programa encontrado."));
   }
   function toggleMenu(show) {
@@ -848,6 +1230,10 @@
       openApp("editor", { node: node, path: "/home/xcape/" + node.name });
     } });
     items.push({ icon: "🧮", label: "Calculadora", act: function () { openApp("calculadora"); } });
+    if (appId !== "firefox") items.push({ icon: "🦊", label: "Firefox", act: function () { openApp("firefox"); } });
+    if (appId !== "loja") items.push({ icon: "🛍️", label: "Loja de Apps", act: function () { openApp("loja"); } });
+    items.push({ icon: "💾", label: "Salvar sessão (.config)", act: exportSession });
+    items.push({ icon: "📥", label: "Importar sessão (.config)", act: importSession });
     items.push({ sep: true });
     items.push({ icon: "🌌", label: "Trocar papel de parede", act: function () {
       var next = WALLPAPERS[(WALLPAPERS.indexOf(settings.wallpaper) + 1) % WALLPAPERS.length];
@@ -955,13 +1341,13 @@
     if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); hideCtx(); }
   }, true);
 
-  /* abertura: animação de carregamento enquanto o desktop monta, depois some */
-  splashProgress(24, "Carregando o sistema…");
-  setTimeout(function () { splashProgress(58, "Montando a área de trabalho…"); }, 650);
-  setTimeout(function () { splashProgress(86, "Quase lá…"); }, 1350);
-  setTimeout(function () {
-    splashProgress(100, "Sinth WebOS pronto.");
-    setTimeout(hideSplash, 420);
-  }, 2050);
+  /* abertura: o kernel carrega na inicialização, durante a tela de
+     carregamento — o Terminal abre depois já com o sistema pronto */
+  splashProgress(4, "Ligando o Sinth OS…");
+  var bootWin = openApp("terminal");
+  bootWin.root.classList.add("hidden");
+  bootWin.task.classList.add("hidden");
+  bootWin.task.classList.remove("active");
+  focusedId = null;
   ensureSW();
 })();

@@ -4,7 +4,7 @@
      http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
      e aqui servimos os .apk reais guardados em repo-data/ (base64).
    - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
-var CACHE = "sinthos-v6";
+var CACHE = "sinthos-v8";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {

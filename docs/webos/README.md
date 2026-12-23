@@ -77,3 +77,9 @@ Hardware: RAM do guest adaptada ao aparelho (256–768 MB), detecção de
 núcleos/memória/toque/rede/bateria/armazenamento e teclas extras no Terminal
 para celular. Limite: o navegador não entrega USB/disco/GPU reais — o Linux
 roda em PC x86 emulado.
+
+## Atualização 2026-12-23 — Loja, Firefox, boot e sessão
+- **Loja de Apps** funcional: apps do desktop instaláveis (Desenho, Cronômetro, Conversor, Gerador de Senhas, Notas Adesivas, Jogo da Memória) e pacotes do sistema instalados no Linux real pelo repositório Sinth.
+- **Firefox** é o navegador padrão do sistema (ícone, janela própria, links do sistema abrem nele; páginas que proíbem incorporação abrem pelo botão ↗).
+- O **kernel carrega na inicialização**, durante a tela de carregamento com barra de progresso — o Terminal abre com o sistema pronto.
+- **Salvar sessão** (menu e área de trabalho) exporta `sinth-webos-xcape.config` com personalizações, apps instalados e arquivos; **Importar sessão** restaura de um `.config`.
