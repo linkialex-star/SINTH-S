@@ -105,6 +105,8 @@
       wins[k].task.classList.toggle("active", k === id && !wins[k].root.classList.contains("hidden"));
     });
     if (wins[id]) wins[id].root.style.zIndex = ++zTop;
+    if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(id === "cinnamon");
+    if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(id === "cinnamon");
   }
   function refreshPins() {
     document.querySelectorAll(".pin").forEach(function (p) {
@@ -757,6 +759,8 @@
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
         screen_container: linuxScreen,
         acpi: true,
+      if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
+      if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init",
@@ -787,7 +791,8 @@
             }, 550);
             setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
-            setTimeout(installManualInGuest, 6000);\n            setTimeout(restorePendingPackages, 10000);
+            setTimeout(installManualInGuest, 6000);
+            setTimeout(restorePendingPackages, 10000);
           }
         }
       });
