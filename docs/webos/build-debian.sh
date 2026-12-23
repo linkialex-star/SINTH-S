@@ -115,7 +115,7 @@ def split(src_path, prefix):
         name = f"{prefix}-{i//size:03d}.txt"
         (out / name).write_text(base64.b64encode(raw[i:i+size]).decode())
         names.append(name)
-    return {"size": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "chunks": names}
+    return {"size": len(raw), "chunk_size": size, "sha256": hashlib.sha256(raw).hexdigest(), "chunks": names}
 for pattern in ("kernel-*.txt", "debian-initramfs-*.txt"):
     for p in out.glob(pattern): p.unlink()
 manifest = {
