@@ -1,7 +1,7 @@
 /* Sinth WebOS — desktop elegante em vidro petróleo (preto,
    branco, azul claro e cinza), em programação web,
    com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
-   WebAssembly), distro Sinth OS leve estilo Termux sobre base Alpine.
+   WebAssembly), ambiente Debian GNU/Linux 13 (trixie) sobre kernel Linux x86.
    Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
    O painel é só do sistema — sem barra para outros projetos. */
 (function () {
@@ -41,7 +41,7 @@
         { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
-      { name: "leia-me.txt", type: "file", content: "Sinth OS 1.0 (WebOS Edition)\nKernel Linux 7.3 · distro leve estilo Termux\nUsuário: xcape\n" }
+      { name: "leia-me.txt", type: "file", content: "Sinth OS 1.0 (WebOS Edition)\nDebian GNU/Linux 13 (trixie) · kernel Linux\nUsuário: xcape\n" }
     ] };
     saveFs();
   }
@@ -738,7 +738,7 @@
       var manifest = res[1];
       return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
         .then(function (kernel) {
-          return loadPart(manifest, "initramfs", "Baixando o Sinth OS", 38, 92)
+          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13", 38, 92)
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
@@ -773,13 +773,13 @@
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
-            logEvent("init", "kernel Linux 7.3 no ar, serviços subiram, shell pronto (xcape)");
+            logEvent("init", "kernel Linux + Debian 13 no ar; sessão xcape pronta");
             setTimeout(function () {
               bootEl.classList.add("done"); hideSplash();
               if (!settings.autologin) showLock("login");
               else logEvent("sessao", "login direto (autologin ligado)");
             }, 550);
-            setStatus("Sinth OS 1.0 · kernel Linux 7.3 · " + guestRamMB() + " MB RAM · xcape@sinth");
+            setStatus("Sinth WebOS · Debian 13 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
             setTimeout(installManualInGuest, 6000);
           }
@@ -995,9 +995,9 @@
   function hwRows() {
     var h = hw();
     return [
-      ["Sistema", "Sinth OS 1.0 (WebOS Edition)"],
-      ["Kernel", "Linux 7.3 real, em PC x86 emulado (v86/WebAssembly)"],
-      ["Distro", "Sinth OS leve estilo Termux, base Alpine"],
+      ["Sistema", "Sinth WebOS (Debian Edition)"],
+      ["Kernel", "Linux real, PC x86 emulado (v86/WebAssembly)"],
+      ["Distro", "Debian GNU/Linux 13 (trixie), i386 — minbase"],
       ["Memória do guest", guestRamMB() + " MB" + (settings.ram === "auto" ? " (automática)" : " (escolhida)")],
       ["Processadores do aparelho", h.cores ? h.cores + " núcleos lógicos" : "não informado pelo navegador"],
       ["Memória do aparelho", h.deviceMemoryGB ? "≈ " + h.deviceMemoryGB + " GB" : "não informada pelo navegador"],
@@ -2461,11 +2461,11 @@
       }
       wrap.querySelector("#updCheck").addEventListener("click", function () {
         run("sudo apt update 2>&1; echo '== pacotes com atualização =='; " +
-          "apk version -l '<' 2>/dev/null || echo '(nenhum pacote desatualizado no repositório Sinth)'",
+          "apt list --upgradable 2>/dev/null || true",
           "Verificação concluída ✓");
       });
       wrap.querySelector("#updApply").addEventListener("click", function () {
-        run("sudo apk upgrade 2>&1 | tail -30; echo '== fim =='; apk version -l '<' 2>/dev/null || true",
+        run("sudo apt upgrade -y 2>&1 | tail -40; echo '== fim =='; apt list --upgradable 2>/dev/null || true",
           "Atualizações aplicadas ✓", 180000);
       });
     }
@@ -2478,7 +2478,7 @@
   /* ---------- Manual do sistema: app Help + help/man no Terminal ---------- */
   var MANUAL = [
     ["inicio", "Primeiros passos",
-     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota na inicialização, " +
+     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux boota na inicialização com Debian GNU/Linux 13 (trixie), " +
      "a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho " +
      "abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.\n" +
      "Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. " +
@@ -2489,10 +2489,8 @@
      "help mostra este manual; help <topico> ou man <topico> abre a página do tópico " +
      "(ex.: man apt, man rede, man usuarios). Fechar a janela não mata o kernel: reabrir volta à mesma sessão."],
     ["apt", "Pacotes: apt e pkg",
-     "sudo apt update atualiza o índice do repositório Sinth (123 pacotes). " +
-     "sudo apt install <pacote> instala de verdade (ex.: tree, git, tmux); pkg install <pacote> faz o mesmo no estilo Termux. " +
-     "A camada apt traduz a sintaxe para o gerenciador real (apk) — declarado em apt --help. " +
-     "A Loja de Apps instala pacotes do sistema e apps do desktop; Atualizações verifica e aplica pelo mesmo repositório."],
+     "sudo apt update atualiza os índices oficiais do Debian. sudo apt install <pacote> instala pacotes Debian reais via apt/dpkg; sudo apt remove <pacote> remove pacotes. " +
+     "A Loja de Apps encaminha a instalação para o apt nativo. Não há tradução para apk nem repositório Alpine."],
     ["arquivos", "Arquivos e Editor",
      "Arquivos guarda pastas e documentos neste navegador (criar pasta/arquivo, apagar, abrir no Editor). " +
      "O Editor de Texto edita, salva e baixa o arquivo. USB e Arquivos abre arquivos e pastas reais do aparelho; " +
@@ -2523,7 +2521,7 @@
      "Logs do Sistema reúne eventos do desktop, linhas do boot/kernel (serial do guest) e o dmesg do Linux real, " +
      "com filtros e download em .txt. É o lugar para diagnosticar boot, rede e atualizações."],
     ["atualizacoes", "Atualizações",
-     "Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apk version) e aplica com apk upgrade de verdade. " +
+     "Atualizações verifica pacotes desatualizados com apt list --upgradable e aplica com apt upgrade -y no Debian. " +
      "O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura."],
     ["dispositivos", "Dispositivos, USB e hardware",
      "USB e Arquivos reconhece dispositivos USB (WebUSB: fabricante, produto, VID/PID), abre arquivos/pastas do aparelho, " +
