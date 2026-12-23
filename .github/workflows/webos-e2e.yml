@@ -25,7 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate JavaScript syntax\n        run: node --check docs/webos/sinthos.js\n      - run: npm init -y
+      - name: Validate JavaScript syntax
+        run: node --check docs/webos/sinthos.js
+      - run: npm init -y
       - run: npm install --save-dev @playwright/test
       - run: npx playwright install --with-deps chromium
       - name: Wait for latest GitHub Pages deployment
