@@ -106,6 +106,9 @@ PY
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git stash push -u -m "generated Debian payload"
+git pull --rebase origin main
+git stash pop
 git add "$ROOT/payload"
 git commit -m "Build Debian 13 minimal root filesystem for Sinth WebOS"
 git push
