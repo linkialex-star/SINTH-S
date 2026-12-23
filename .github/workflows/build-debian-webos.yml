@@ -33,16 +33,19 @@ jobs:
           path: _build/v86_64
 
       - name: Install emulator build dependencies
+        if: ${{ hashFiles('docs/webos/vendor/v86_64/build/libv86.js', 'docs/webos/vendor/v86_64/build/v86.wasm') == '' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y clang build-essential default-jre-headless
 
       - name: Install Rust WebAssembly toolchain
+        if: ${{ hashFiles('docs/webos/vendor/v86_64/build/libv86.js', 'docs/webos/vendor/v86_64/build/v86.wasm') == '' }}
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
 
       - name: Build x86-64 browser emulator
+        if: ${{ hashFiles('docs/webos/vendor/v86_64/build/libv86.js', 'docs/webos/vendor/v86_64/build/v86.wasm') == '' }}
         working-directory: _build/v86_64
         run: |
           mkdir -p closure-compiler
@@ -59,8 +62,12 @@ jobs:
       - name: Vendor emulator and BIOS into Sinth WebOS
         run: |
           mkdir -p docs/webos/vendor/v86_64/build docs/webos/vendor/v86_64/bios
-          cp _build/v86_64/build/libv86.js docs/webos/vendor/v86_64/build/
-          cp _build/v86_64/build/v86.wasm docs/webos/vendor/v86_64/build/
+          if [ -s _build/v86_64/build/libv86.js ] && [ -s _build/v86_64/build/v86.wasm ]; then
+            cp _build/v86_64/build/libv86.js docs/webos/vendor/v86_64/build/
+            cp _build/v86_64/build/v86.wasm docs/webos/vendor/v86_64/build/
+          else
+            echo 'Using the already-built x86-64 emulator committed in the repository.'
+          fi
           cp _build/v86_64/bios/seabios.bin docs/webos/vendor/v86_64/bios/
           cp _build/v86_64/bios/vgabios.bin docs/webos/vendor/v86_64/bios/
           cp _build/v86_64/LICENSE docs/webos/vendor/v86_64/
