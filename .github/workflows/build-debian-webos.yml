@@ -45,7 +45,13 @@ jobs:
       - name: Build x86-64 browser emulator
         working-directory: _build/v86_64
         run: |
-          echo 'Rust toolchain and wasm32 target are installed by dtolnay/rust-toolchain.'
+          mkdir -p closure-compiler
+          for url in \
+            https://maven-central.storage-download.googleapis.com/maven2/com/google/javascript/closure-compiler/v20210601/closure-compiler-v20210601.jar \
+            https://repo.maven.apache.org/maven2/com/google/javascript/closure-compiler/v20210601/closure-compiler-v20210601.jar; do
+            if curl -fL --retry 5 --retry-all-errors --retry-delay 4 "$url" -o closure-compiler/compiler.jar; then break; fi
+          done
+          test -s closure-compiler/compiler.jar
           make build/libv86.js build/v86.wasm
 
       - name: Vendor emulator and BIOS into Sinth WebOS
