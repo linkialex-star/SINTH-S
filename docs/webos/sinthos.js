@@ -74,7 +74,7 @@
 
   /* ---------- programas ---------- */
   var APPS = [
-    { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },
+    { id: "terminal", name: "Terminal", icon: "&gt;_", desc: "Kernel Linux real", w: 860, h: 540, desk: true, pin: true },\n    { id: "cinnamon", name: "Desktop Cinnamon", icon: "🖥️", desc: "Sessão Linux Cinnamon real (experimental)", w: 980, h: 680, desk: true, pin: true },
     { id: "firefox", name: "Firefox", icon: "🦊", desc: "Navegador padrão do sistema", w: 920, h: 600, desk: true, pin: true },
     { id: "loja", name: "Loja de Apps", icon: "🛍️", desc: "Instalar apps e pacotes reais", w: 820, h: 580, desk: true, pin: true },
     { id: "remoto", name: "Área de Trabalho Remota", icon: "🖥️", desc: "Conectar via VNC (noVNC)", w: 900, h: 620, desk: true, pin: false },
@@ -1131,7 +1131,7 @@
     { id: "reacao", name: "Teste de Reação", icon: "⚡", desc: "Espere o verde e toque rápido", w: 560, h: 540, cats: ["jogos"] }
   ];
   var STORE_PKGS = [
-    ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
+    ["cinnamon-core","Ambiente desktop Cinnamon — componentes essenciais"],["cinnamon","Shell Cinnamon"],["muffin","Gerenciador de janelas e compositor Cinnamon"],["cinnamon-session","Gerenciador de sessão Cinnamon"],["cinnamon-settings-daemon","Serviços de configuração Cinnamon"],["nemo","Gerenciador de arquivos Cinnamon"],["xserver-xorg","Servidor gráfico X.Org"],["xserver-xorg-video-vesa","Driver gráfico VESA"],["xinit","Inicializador de sessão X11"],["dbus-x11","Sessão D-Bus para aplicações gráficas"],["xterm","Terminal gráfico X11"],["mesa-utils","Ferramentas de diagnóstico OpenGL"],\n    ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
     ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite3","Banco de dados SQLite"],
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
     ["openssh-client","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"],
@@ -2745,8 +2745,83 @@
     });
   }
 
+  /* ---------- Desktop Cinnamon: sessão Linux real na VGA emulada ---------- */
+  function buildCinnamon(rec) {
+    var wrap = el("div", "scroll app");
+    var status = el("p", "term-status", "O desktop gráfico ainda não foi instalado nesta sessão.");
+    var actions = el("div", "toolbar");
+    var install = el("button", "btn primary", "Instalar Cinnamon real pelo APT");
+    var start = el("button", "btn", "Iniciar Cinnamon");
+    var stop = el("button", "btn", "Encerrar sessão gráfica");
+    install.type = start.type = stop.type = "button";
+    actions.append(install, start, stop);
+    var note = el("p", "ff-note",
+      "Esta janela apresenta a saída VGA do mesmo PC Debian amd64 usado pelo Terminal. " +
+      "A instalação usa pacotes oficiais Debian; o compositor pode ficar lento sem aceleração gráfica.");
+    wrap.append(el("h2", "", "Desktop Cinnamon"), status, actions, note);
+    linuxScreen.style.display = "flex";
+    linuxScreen.style.width = "100%";
+    linuxScreen.style.height = "calc(100% - 8px)";
+    linuxScreen.style.minHeight = "320px";
+    rec.body.append(wrap, linuxScreen);
+    linuxScreen.addEventListener("pointerdown", function () {
+      if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(true);
+      if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(true);
+      linuxScreen.focus();
+    });
+    linuxScreen.tabIndex = 0;
+    function setMsg(msg) { status.textContent = msg; }
+    function run(command, timeout) {
+      if (!booted || !emulator) { setMsg("Abra o Terminal e aguarde o Debian terminar de iniciar."); return Promise.resolve(false); }
+      openApp("terminal");
+      return guestRun(command, timeout || 900000).then(function (out) {
+        if (term) term.write("\r\n" + out + "\r\n");
+        setMsg(out.slice(-1800) || "Comando concluído.");
+        return out;
+      }).catch(function (err) { setMsg("Falha: " + err.message); return false; });
+    }
+    install.addEventListener("click", function () {
+      if (!confirm("Instalar Cinnamon, Muffin, GTK, Xorg, D-Bus e driver VESA no Debian desta sessão? O download é grande e a sessão é volátil.")) return;
+      install.disabled = true; setMsg("Atualizando APT e instalando componentes Cinnamon reais…");
+      run("sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cinnamon-core xserver-xorg-video-vesa xserver-xorg-video-fbdev xinit dbus-x11 xterm mesa-utils", 1200000)
+        .then(function (out) {
+          install.disabled = false;
+          var ok = /Setting up cinnamon|cinnamon-core|0 upgraded, [1-9][0-9]* newly installed/i.test(out);
+          setMsg(ok ? "Pacotes solicitados ao APT. Use Iniciar Cinnamon; consulte o Terminal para confirmar o resultado." :
+            "Instalação terminou ou falhou; confira a saída completa no Terminal.");
+          logEvent("cinnamon-apt", "instalação de Cinnamon solicitada");
+        });
+    });
+    start.addEventListener("click", function () {
+      start.disabled = true; setMsg("Preparando Xorg VESA e iniciando a sessão Cinnamon…");
+      run("sudo mkdir -p /etc/X11/xorg.conf.d && sudo sh -c 'printf \"Section \\\"Device\\\"\\n Identifier \\\"SinthVGA\\\"\\n Driver \\\"vesa\\\"\\nEndSection\\n\" > /etc/X11/xorg.conf.d/20-sinth-vesa.conf' && nohup dbus-run-session -- startx /usr/bin/cinnamon-session -- :0 -nolisten tcp >/tmp/sinth-cinnamon.log 2>&1 &", 45000)
+        .then(function () {
+          setTimeout(function () {
+            run("pgrep -a cinnamon || true; pgrep -a Xorg || true; tail -80 /tmp/sinth-cinnamon.log 2>/dev/null || true", 30000)
+              .then(function (out) {
+                start.disabled = false;
+                setMsg(/cinnamon-session|cinnamon --replace|cinnamon\.js/.test(out) ?
+                  "Processos Cinnamon detectados. Clique na tela VGA para capturar teclado e mouse." :
+                  "Não foi possível confirmar a sessão Cinnamon. Consulte o log exibido no Terminal.");
+              });
+          }, 12000);
+        });
+    });
+    stop.addEventListener("click", function () {
+      run("pkill -TERM -f cinnamon-session || true; pkill -TERM Xorg || true; pkill -TERM -f 'startx' || true", 30000)
+        .then(function () { setMsg("Solicitado encerramento da sessão gráfica."); });
+    });
+    rec.onShow = function () { linuxScreen.style.display = "flex"; };
+    rec.onClose = function () {
+      if (emulator && emulator.keyboard_set_status) emulator.keyboard_set_status(false);
+      if (emulator && emulator.mouse_set_status) emulator.mouse_set_status(false);
+      winLayer.appendChild(linuxScreen);
+      linuxScreen.style.display = "none";
+    };
+  }
+
   var BUILDERS = {
-    terminal: buildTerminal, arquivos: buildArquivos, editor: buildEditor,
+    terminal: buildTerminal, cinnamon: buildCinnamon, arquivos: buildArquivos, editor: buildEditor,
     calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre,
     firefox: buildFirefox, loja: buildLoja,
     desenho: buildDesenho, cronometro: buildCronometro, conversor: buildConversor,
