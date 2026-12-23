@@ -14,8 +14,8 @@
     ]
   },
   "initramfs": {
-    "size": 90969921,
-    "sha256": "5c2ad017a2918750c96fcaf5048db4415491770759b2e6c6da8755de0180a804",
+    "size": 90981976,
+    "sha256": "ea2ace84220f994be77c8deec0438b794c728a4b19a8b6d4ac72db9633970a75",
     "chunks": [
       "debian-initramfs-00.txt",
       "debian-initramfs-01.txt",
