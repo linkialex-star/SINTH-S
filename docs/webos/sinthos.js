@@ -604,7 +604,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-debian15", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-debian16", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -730,7 +730,7 @@
       }
       return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
         .then(function (kernel) {
-          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13", 38, 92)
+          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 12", 38, 92)
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
@@ -828,7 +828,7 @@
       wrap.appendChild(keys);
     }
     var status = el("div", "term-status",
-      '<span id="termStatus"><b>Sinth OS</b> · ligando…</span>' +
+      '<span id="termStatus"><b>Sinth WebOS · Debian 12</b> · ligando…</span>' +
       '<span class="hint">Ctrl+Alt+T terminal · Alt+Tab alterna · Ctrl+Shift+C/V copia/cola</span>');
     wrap.appendChild(status);
     statusEl = status.querySelector("#termStatus");
@@ -2217,7 +2217,7 @@
         "<tr><td>Init (Sinth OS)</td><td>" + (booted ? "✅ serviços subiram no boot" : "aguardando o kernel") + "</td></tr>" +
         "<tr><td>Shell (bash, usuário xcape)</td><td>" + (booted ? "✅ pronto no Terminal" : "aguardando") + "</td></tr>" +
         "<tr><td>Rede do guest (ne2k via navegador)</td><td>" + (navigator.onLine ? "✅ navegador online" : "🚫 navegador offline") + "</td></tr>" +
-        "<tr><td>Repositório de pacotes Sinth</td><td>✅ servido pela própria página</td></tr>" +
+        "<tr><td>Repositórios oficiais Debian</td><td>apt/dpkg configurados no guest</td></tr>" +
         "<tr><td>Área de trabalho (vidro petróleo)</td><td>✅ rodando</td></tr>" +
         "<tr><td>Firefox (navegador padrão)</td><td>✅ instalado</td></tr>" +
         "</table>" +
@@ -2437,7 +2437,7 @@
     rec.body.appendChild(wrap);
     function render(out, msg) {
       wrap.innerHTML = "<h2>🔄 Atualizações</h2>" +
-        "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositórios oficiais Debian</b> " +
+        "<p>Verifica e aplica atualizações dos pacotes do sistema pelos <b>repositórios oficiais Debian</b> " +
         "(atualizados com <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
         "publicando uma nova versão da página — o cache troca sozinho na próxima abertura.</p>" +
         guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
