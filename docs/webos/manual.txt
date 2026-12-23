@@ -1,7 +1,7 @@
 Manual do Sinth WebOS — topicos:
   inicio  Primeiros passos
   terminal  Terminal e comandos
-  apt  Pacotes: apt e pkg
+  apt  Pacotes: apt e dpkg
   arquivos  Arquivos e Editor
   firefox  Firefox (navegador padrão)
   loja  Loja de Apps
@@ -21,7 +21,7 @@ Uso: help [topico] | man <topico> | sinth-help [topico]
 Primeiros passos
 ================
 
-O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota com Debian GNU/Linux 12 (bookworm) na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
+O Sinth WebOS é um desktop Linux no navegador: o kernel Linux amd64 boota com Debian GNU/Linux 13 (trixie) na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
 Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. Atalhos: Ctrl+Alt+T Terminal, Super menu, Alt+Tab alterna janelas, Alt+F4 fecha, Alt+F10 maximiza.
 
 @@terminal Terminal e comandos
@@ -107,4 +107,4 @@ Cliente VNC real (noVNC): informe o endereço ws:// ou wss:// de um websockify e
 Limites honestos
 ================
 
-O Linux roda num PC x86 emulado (v86/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. Primeiro boot baixa ~22 MB e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). Nada aqui finge ser o que não é: o que não funciona, o sistema declara.
+O Linux roda num PC x86-64 emulado (v86_64/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. Primeiro boot baixa kernel e initramfs Debian 13 amd64 e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). Nada aqui finge ser o que não é: o que não funciona, o sistema declara.
