@@ -890,9 +890,11 @@
     rec.body.appendChild(wrap);
     rec.onResize = function () { if (fit) try { fit.fit(); } catch (e) {} };
     rec.onShow = function () {
-      boot();
-      setTimeout(function () { if (fit) try { fit.fit(); } catch (e) {} if (term) term.focus(); }, 60);
+      setTimeout(function () { if (fit) try { fit.fit(); } catch (e) {} if (booted && term) term.focus(); }, 60);
     };
+    /* A VM pertence ao ciclo de montagem do sistema, não ao clique do usuário.
+       O logon só é liberado pelo marcador SINTH-OS-BOOT-OK do Debian. */
+    boot();
   }
 
   /* ---------- Arquivos + Editor (guardados neste navegador) ---------- */
@@ -1155,9 +1157,11 @@
 
   /* ---------- Loja de Apps: desktop instalável + pacotes do sistema ---------- */
   var STORE_CATS = [
-    ["produtividade", "✅ Produtividade"], ["criatividade", "🎨 Criatividade"],
-    ["utilidades", "🧰 Utilidades"], ["sistema", "💻 Sistema e Terminal"],
-    ["jogos", "🎮 Jogos e Diversão"]
+    ["todas", "⭐ Destaques"], ["internet", "🌐 Internet"],
+    ["escritorio", "📄 Escritório"], ["desenvolvimento", "⌨️ Desenvolvimento"],
+    ["graficos", "🎨 Gráficos"], ["multimedia", "🎬 Áudio e vídeo"],
+    ["sistema", "⚙️ Sistema"], ["utilidades", "🧰 Utilidades"],
+    ["produtividade", "✅ Produtividade"], ["jogos", "🎮 Jogos"]
   ];
   var STORE_APPS = [
     { id: "tarefas", name: "Tarefas", icon: "✅", desc: "Lista de tarefas guardada no navegador", w: 560, h: 560, cats: ["produtividade"] },
@@ -1211,18 +1215,19 @@
     ["man-db","Páginas de manual"],["manpages","Manuais do Linux"],["bash-completion","Autocompletar comandos"],
     ["systemd","Ferramentas systemd"],["cron","Agendador de tarefas"],["unattended-upgrades","Atualizações automáticas"]
   ];
-  /* 10 sugestões por categoria (apps do desktop e pacotes reais) */
+  /* Seleção editorial de programas comuns no ecossistema Linux.
+     Pacotes são resolvidos e instalados pelos repositórios Debian configurados. */
   var STORE_SUGGESTIONS = {
-    produtividade: ["app:tarefas","app:notas","app:pomodoro","app:cronometro","app:relogio",
-                    "app:palavras","app:senhas","app:conversor","pkg:sqlite3","pkg:lua5.4"],
-    criatividade: ["app:desenho","app:cores","app:piano","app:metronomo","app:emoji",
-                   "app:memoria","app:dados","app:notas","app:palavras","app:relogio"],
-    utilidades: ["app:conversor","app:senhas","app:base64","app:jsonfmt","app:hash",
-                 "app:uuid","app:cronometro","app:relogio","app:palavras","app:emoji"],
-    sistema: ["pkg:git","pkg:tmux","pkg:tree","pkg:rsync","pkg:wget",
-              "pkg:sqlite3","pkg:strace","pkg:socat","pkg:ncdu","pkg:openssh-client"],
-    jogos: ["app:memoria","app:dados","app:jokenpo","app:adivinhe","app:reacao",
-            "app:piano","app:metronomo","app:desenho","app:cores","app:emoji"]
+    todas: ["pkg:firefox-esr","pkg:chromium","pkg:libreoffice-writer","pkg:gimp","pkg:vlc","pkg:git","pkg:htop","pkg:tree","app:tarefas","app:notas"],
+    internet: ["pkg:firefox-esr","pkg:chromium","pkg:curl","pkg:wget","pkg:openssh-client"],
+    escritorio: ["pkg:libreoffice-writer","pkg:libreoffice-calc","app:notas","app:tarefas","app:palavras"],
+    desenvolvimento: ["pkg:git","pkg:build-essential","pkg:python3","pkg:python3-pip","pkg:nodejs","pkg:npm","pkg:sqlite3","pkg:vim","pkg:tmux"],
+    graficos: ["pkg:gimp","pkg:inkscape","pkg:imagemagick","app:desenho","app:cores"],
+    multimedia: ["pkg:vlc","pkg:mpv","pkg:audacity","pkg:ffmpeg","app:piano","app:metronomo"],
+    sistema: ["pkg:cinnamon-core","pkg:nemo","pkg:htop","pkg:btop","pkg:tree","pkg:rsync","pkg:ncdu","pkg:openssh-client"],
+    utilidades: ["pkg:zip","pkg:unzip","pkg:jq","pkg:curl","pkg:wget","pkg:sqlite3","pkg:fastfetch","pkg:man-db","app:conversor","app:senhas"],
+    produtividade: ["app:tarefas","app:notas","app:pomodoro","app:cronometro","app:relogio","app:palavras"],
+    jogos: ["app:memoria","app:dados","app:jokenpo","app:adivinhe","app:reacao","app:piano"]
   };
   function syncInstalledApps() {
     STORE_APPS.forEach(function (a) {
@@ -1836,7 +1841,6 @@
     var query = "", cat = "todas", debResults = [], debStatus = "", debOutput = "";
     function pkgCmd(action, name) {
       if (!/^[a-z0-9][a-z0-9+.-]*$/.test(name)) return Promise.resolve(false);
-      openApp("terminal");
       var started = Date.now();
       function waitBoot() {
         if (booted && emulator) {
@@ -1909,23 +1913,25 @@
             ? "<div class='store-grid'>" + foundApps.map(appCard).join("") + foundPkgs.map(pkgCard).join("") + "</div>"
             : "<p>Nenhum resultado no catálogo local. Use “Pesquisar no Debian” para consultar milhares de pacotes dos repositórios oficiais.</p>");
       } else if (cat === "todas") {
-        body = STORE_CATS.map(function (c) {
-          return "<h3>" + c[1] + " — 10 sugestões</h3><div class='store-grid'>" +
-            STORE_SUGGESTIONS[c[0]].map(cardFor).join("") + "</div>";
-        }).join("") +
-        "<h3>Pacotes Debian em destaque</h3><div class='store-grid'>" + STORE_PKGS.slice(0,24).map(pkgCard).join("") + "</div>";
+        body = "<h3>Mais usados no Linux</h3><p>Seleção inicial de programas populares. A instalação é feita pelo APT do Debian.</p>" +
+          "<div class='store-grid'>" + STORE_SUGGESTIONS.todas.map(cardFor).join("") + "</div>" +
+          "<h3>Aplicativos do Sinth</h3><div class='store-grid'>" + STORE_APPS.slice(0,8).map(appCard).join("") + "</div>";
       } else {
-        var label = STORE_CATS.filter(function (c) { return c[0] === cat; })[0][1];
+        var selectedCat = STORE_CATS.filter(function (c) { return c[0] === cat; })[0];
+        var label = selectedCat ? selectedCat[1] : "Destaques";
         body = "<h3>" + label + "</h3><div class='store-grid'>" +
-          (cat === "sistema" ? STORE_PKGS.map(pkgCard).join("") : STORE_SUGGESTIONS[cat].map(cardFor).join("")) + "</div>";
+          (STORE_SUGGESTIONS[cat] || []).map(cardFor).join("") + "</div>";
       }
       if (debResults.length) body += "<h3>Resultados dos repositórios Debian (" + debResults.length + ")</h3><div class='store-grid'>" +
         debResults.map(pkgCard).join("") + "</div>";
       wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
-        "<p>Instale aplicativos do Sinth WebOS ou pacotes Debian reais pelo APT. A busca consulta os repositórios oficiais. Programas gráficos Debian podem ser instalados, mas ainda precisam de um servidor gráfico para abrir em janelas do WebOS.</p>" +
-        "<p><input id='storeSearch' type='search' placeholder='Buscar apps, ferramentas ou pacotes…' value='" + esc(query) + "' " +
+        "<p>Catálogo Sinth + seleção de aplicativos populares do ecossistema Linux. Pacotes marcados como Debian são consultados e instalados pelo APT; a disponibilidade depende dos repositórios ativos. Aplicativos gráficos só abrem quando houver ambiente gráfico compatível.</p>" +
+        "<p><input id='storeSearch' type='search' placeholder='Buscar aplicativos, categorias ou pacotes…' value='" + esc(query) + "' " +
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
-        "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar no Debian</button>" +
+        "<div class='store-categories'>" + STORE_CATS.map(function (c) {
+          return "<button type='button' class='btn " + (cat === c[0] ? "primary" : "") + "' data-storecat='" + c[0] + "'>" + c[1] + "</button>";
+        }).join("") + "</div>" +
+        "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar nos repositórios Debian</button>" +
         "<button type='button' class='btn' id='aptRefresh'>Atualizar catálogo APT</button></div>" +
         (debStatus ? "<p role='status'>" + esc(debStatus) + "</p>" : "") +
         (debOutput ? "<pre class='term-output'>" + esc(debOutput.slice(-6000)) + "</pre>" : "") + body;
