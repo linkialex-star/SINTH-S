@@ -98,3 +98,8 @@ roda em PC x86 emulado.
 - **Dispositivos**: USB (WebUSB), arquivos/pastas do aparelho, câmera/microfone/saída de áudio enumerados, armazenamento e bateria — limites do navegador declarados.
 - **Manual do sistema**: app **Help** navegável com busca (15 tópicos) e o mesmo manual no Terminal — `help`, `help <topico>`, `man <topico>` (páginas em `/usr/share/sinth/manual.txt`, instaladas no guest na inicialização a partir de `manual.txt`/`sinth-help.sh` desta pasta).
 - **Loja de Apps**: busca de apps e pacotes, categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão) com **10 sugestões instaláveis em cada uma** — novos mini-apps funcionais (Tarefas, Pomodoro, Relógio Mundial, Contador de Palavras, Paleta de Cores, Piano, Metrônomo, Dados, Emojis, Base64/URL, Formatador JSON, Hash SHA-256, UUID, Pedra-Papel-Tesoura, Adivinhe o Número, Teste de Reação) e pacotes do sistema pelo repositório Sinth.
+
+## Atualização 2026-12-23 — tema único Petróleo, espaço e loading cinematográfico
+- **Tema único Petróleo**: seletor Grafite/Gelo removido; sessões antigas migram sozinhas. **Barra de tarefas fina** (34px, 36px no celular) com Iniciar, sem esticar em tema antigo salvo.
+- **Fundo do desktop**: imagem de espaço profundo (`wallpaper.svg`, nebulosa petróleo e Via Láctea) com “Sinth WebOS” discreto.
+- **Loading cinematográfico**: explosão interestelar em canvas (nebulosa, ondas de choque, partículas em profundidade), logo **SINTH** sendo escrito letra a letra em luz com ponta luminosa, **WEB OS** surgindo em seguida, fundo preto e barra branca fina acompanhando o boot real — sem estética WordArt.

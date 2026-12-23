@@ -27,8 +27,8 @@
   var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "petroleo" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
-  if (["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"].indexOf(settings.wallpaper) < 0)
-    settings.wallpaper = "wp-espaco";
+  settings.wallpaper = "wp-espaco"; /* tema único: Petróleo, fundo de espaço */
+  settings.session = "petroleo";
   function saveSettings() { try { localStorage.setItem("sinthos-settings", JSON.stringify(settings)); } catch (e) {} }
   desktop.className = "desktop " + settings.wallpaper;
 
@@ -295,10 +295,96 @@
   function showSplash(msg) {
     if (!splash) return;
     splash.classList.remove("done");
-    /* reinicia a abertura cinematográfica (explosão, ferro/aço, faíscas) */
-    var stage = splash.querySelector(".splash-stage");
-    if (stage) { stage.style.animation = "none"; void stage.offsetWidth; stage.style.animation = ""; }
+    /* reinicia a abertura cinematográfica (explosão interestelar + logo escrito) */
+    splash.classList.remove("play"); void splash.offsetWidth; splash.classList.add("play");
+    startSplashCanvas();
     splashProgress(2, msg || "Carregando o sistema…");
+  }
+
+  /* explosão interestelar da abertura: nebulosa, ondas e partículas em
+     profundidade desenhadas em canvas atrás do logo sendo escrito */
+  var splashAnim = null;
+  function startSplashCanvas() {
+    var cv = $("splashCanvas");
+    if (!cv || !cv.getContext) return;
+    if (splashAnim) cancelAnimationFrame(splashAnim);
+    var ctx = cv.getContext("2d");
+    var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var W = cv.width = Math.round(innerWidth * dpr);
+    var H = cv.height = Math.round(innerHeight * dpr);
+    var cx = W / 2, cy = H * 0.42;
+    var stars = [], parts = [], i;
+    for (i = 0; i < 420; i++) stars.push({ x: Math.random() * W, y: Math.random() * H,
+      r: (Math.random() * 1.3 + .3) * dpr, tw: Math.random() * 6.28, sp: .4 + Math.random() });
+    for (i = 0; i < 340; i++) {
+      var a = Math.random() * 6.283, v = Math.pow(Math.random(), 1.6);
+      parts.push({ a: a, v: .12 + v * 1.15, life: .55 + Math.random() * .9,
+        warm: Math.random() < .34, w: (Math.random() * 1.6 + .5) * dpr });
+    }
+    var nebs = [
+      { x: .68, y: .30, r: .52, c: "23,112,138", a: .34 },
+      { x: .30, y: .66, r: .46, c: "10,70,84", a: .40 },
+      { x: .52, y: .44, r: .34, c: "143,216,242", a: .16 },
+      { x: .58, y: .52, r: .22, c: "232,201,160", a: .10 }
+    ];
+    var t0 = performance.now();
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      /* nebulosa expandindo devagar a partir da explosão */
+      var grow = Math.min(1, .25 + t * .38);
+      nebs.forEach(function (n, k) {
+        var drift = Math.sin(t * .12 + k * 1.7) * 14 * dpr;
+        var g = ctx.createRadialGradient(W * n.x + drift, H * n.y, 0, W * n.x + drift, H * n.y, W * n.r * grow);
+        g.addColorStop(0, "rgba(" + n.c + "," + (n.a * Math.min(1, t * 1.4)) + ")");
+        g.addColorStop(1, "rgba(" + n.c + ",0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      });
+      /* estrelas com cintilação */
+      stars.forEach(function (s) {
+        var o = .35 + .65 * Math.abs(Math.sin(t * s.sp + s.tw));
+        ctx.fillStyle = "rgba(230,246,253," + (o * Math.min(1, t * 2)) + ")";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      });
+      /* clarão central */
+      if (t < 1.5) {
+        var fr = Math.max(W, H) * (.05 + t * .5);
+        var fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
+        var fa = Math.max(0, .95 - t * .72);
+        fg.addColorStop(0, "rgba(255,255,255," + fa + ")");
+        fg.addColorStop(.25, "rgba(205,238,251," + fa * .55 + ")");
+        fg.addColorStop(.6, "rgba(143,216,242," + fa * .18 + ")");
+        fg.addColorStop(1, "rgba(143,216,242,0)");
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+      }
+      /* ondas de choque */
+      [0, .38, .85].forEach(function (delay, k) {
+        var wt = t - delay;
+        if (wt <= 0 || wt > 2.6) return;
+        var rr = Math.pow(wt / 2.6, .62) * Math.max(W, H) * .72;
+        ctx.strokeStyle = "rgba(205,238,251," + (.5 * (1 - wt / 2.6)) + ")";
+        ctx.lineWidth = (2.2 - k * .5) * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+      });
+      /* partículas em profundidade com rastro */
+      ctx.lineCap = "round";
+      parts.forEach(function (p) {
+        var lt = t / p.life;
+        if (lt > 1) return;
+        var dist = Math.pow(lt, .72) * Math.max(W, H) * .58 * p.v;
+        var x = cx + Math.cos(p.a) * dist, y = cy + Math.sin(p.a) * dist * .82;
+        var tail = 26 * dpr * p.v * (1 - lt * .6);
+        var tx = x - Math.cos(p.a) * tail, ty = y - Math.sin(p.a) * tail * .82;
+        var o = Math.sin(Math.min(1, lt) * 3.1416);
+        ctx.strokeStyle = p.warm ? "rgba(255,214,160," + o * .9 + ")" : "rgba(190,232,250," + o * .9 + ")";
+        ctx.lineWidth = p.w;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+      });
+      if (!splash.classList.contains("done") && !reduced)
+        splashAnim = requestAnimationFrame(frame);
+    }
+    if (reduced) frame(t0 + 2600); else splashAnim = requestAnimationFrame(frame);
   }
   function hideSplash() { if (splash) splash.classList.add("done"); }
   function progress(pct, msg) {
@@ -308,7 +394,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-11", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-13", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -716,7 +802,7 @@
     var wrap = el("div", "scroll");
     rec.body.appendChild(wrap);
     function render() {
-      var wps = [["wp-espaco", "Espaço"], ["wp-azul", "Azul claro"], ["wp-grafite", "Grafite"], ["wp-gelo", "Gelo"]];
+      var wps = [["wp-espaco", "Espaço profundo"]];
       var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"]];
       wrap.innerHTML = "<h2>Configurações</h2>" +
         "<h3>Papel de parede</h3><div class='wp-row'>" +
@@ -1622,7 +1708,8 @@
           var data = JSON.parse(t);
           if (!data || data.formato !== "sinth-webos-sessao")
             throw new Error("arquivo não é uma sessão do Sinth WebOS");
-          if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
+          if (data.settings) { Object.assign(settings, data.settings);
+            settings.wallpaper = "wp-espaco"; settings.session = "petroleo"; saveSettings(); }
           if (data.arquivos && data.arquivos.type === "dir") { fsRoot = data.arquivos; saveFs(); }
           if (Array.isArray(data.notas)) {
             try { localStorage.setItem("sinthos-notes", JSON.stringify(data.notas)); } catch (e) {}
@@ -2507,7 +2594,7 @@
 
   /* ---------- menu de contexto: botão direito / pressionar e segurar ---------- */
   var ctxMenu = $("ctxMenu");
-  var WALLPAPERS = ["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"];
+  var WALLPAPERS = ["wp-espaco"];
   function hideCtx() { if (ctxMenu) ctxMenu.classList.add("hidden"); }
   function ctxItems(appId) {
     var items = [];
@@ -2640,29 +2727,18 @@
     if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); hideCtx(); }
   }, true);
 
-  /* aparências Sinth: Petróleo, Grafite e Gelo (seletor de sessão) */
-  function applySession(name) {
-    if (name && name.length === 5) name = "petroleo"; /* migra sessões antigas */
-    else if (name && name.length <= 2) name = name.length === 2 ? "grafite" : "gelo";
-    if (["petroleo", "grafite", "gelo"].indexOf(name) < 0) name = "petroleo";
-    settings.session = name; saveSettings();
-    desktop.dataset.session = name;
-    document.querySelectorAll("[data-session-btn]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.sessionBtn === name));
-    });
+  /* tema único do sistema: Petróleo (sem seletor) */
+  function applySession() {
+    settings.session = "petroleo"; saveSettings();
+    desktop.dataset.session = "petroleo";
   }
-  document.querySelectorAll("[data-session-btn]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      applySession(b.dataset.sessionBtn);
-      logEvent("sessao", "aparência: " + b.textContent);
-    });
-  });
-  applySession(settings.session || "petroleo");
+  applySession();
 
   /* abertura: o kernel carrega na inicialização, durante a tela de
      carregamento — o Terminal abre depois já com o sistema pronto */
   logEvent("init", "ligando o Sinth WebOS (kernel na inicialização)");
   splashProgress(4, "Ligando o Sinth OS…");
+  startSplashCanvas();
   var bootWin = openApp("terminal");
   bootWin.root.classList.add("hidden");
   bootWin.task.classList.add("hidden");
