@@ -35,13 +35,13 @@ h1{font-size:clamp(42px,7vw,84px);letter-spacing:-.035em;line-height:1.02;margin
 .tbtn:hover:not(:disabled){border-color:#38b6d3;color:#38b6d3;transform:scale(1.06)}
 .tbtn:disabled{opacity:.28;cursor:default}
 .scope-wrap{position:relative}
-.scope-panel{position:absolute;left:0;top:calc(100% + 10px);width:min(340px,86vw);background:rgba(28,28,30,.92);backdrop-filter:saturate(180%) blur(24px);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;z-index:30;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.scope-panel{position:fixed;left:12px;top:12px;width:min(340px,calc(100vw - 24px));max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain;background:rgba(28,28,30,.92);backdrop-filter:saturate(180%) blur(24px);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;z-index:9999;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .scope-panel[hidden]{display:none}
 .scope-panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#a1a1a6;margin:2px 0 10px}
 .conts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .cont{border:1px solid rgba(255,255,255,.2);background:transparent;color:#f5f5f7;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .cont.on{background:#f5f5f7;color:#000;border-color:#f5f5f7}
-.countries{max-height:240px;overflow:auto;display:grid;gap:2px;scrollbar-width:thin}
+.countries{max-height:min(38vh,300px);overflow:auto;display:grid;gap:2px;scrollbar-width:thin}
 .country{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:#f5f5f7;padding:8px 10px;border-radius:12px;font-size:14px;cursor:pointer}
 .country:hover{background:rgba(255,255,255,.08)}
 .country.on{background:rgba(56,182,211,.18)}
@@ -293,8 +293,15 @@ function renderScope(){
   });
   if(!pool.length)box.innerHTML='<p class="note">Carregando países…</p>';
 }
-$("scope-btn").onclick=e=>{e.stopPropagation();const p=$("scope-panel");p.hidden=!p.hidden;$("scope-btn").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)renderScope();};
-document.addEventListener("click",e=>{if(!e.target.closest(".scope-wrap"))$("scope-panel").hidden=true;});
+const scopePanel=$("scope-panel");document.body.appendChild(scopePanel);
+function placeScope(){const b=$("scope-btn").getBoundingClientRect(),w=Math.min(340,innerWidth-24);scopePanel.style.width=w+"px";scopePanel.style.left=Math.max(12,Math.min(b.left,innerWidth-w-12))+"px";const below=innerHeight-b.bottom-16,above=b.top-16;if(below>=320||below>=above){scopePanel.style.top=(b.bottom+10)+"px";scopePanel.style.maxHeight=Math.min(560,Math.max(240,below))+"px";}else{scopePanel.style.maxHeight=Math.min(560,Math.max(240,above))+"px";scopePanel.style.top=Math.max(12,b.top-Math.min(560,Math.max(240,above))-10)+"px";}}
+function closeScope(){scopePanel.hidden=true;$("scope-btn").setAttribute("aria-expanded","false");}
+$("scope-btn").onclick=e=>{e.stopPropagation();scopePanel.hidden=!scopePanel.hidden;$("scope-btn").setAttribute("aria-expanded",String(!scopePanel.hidden));if(!scopePanel.hidden){renderScope();placeScope();}};
+scopePanel.addEventListener("click",e=>e.stopPropagation());
+document.addEventListener("click",e=>{if(!e.target.closest(".scope-wrap")&&!e.target.closest("#scope-panel"))closeScope();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeScope();});
+addEventListener("resize",()=>{if(!scopePanel.hidden)placeScope();});
+addEventListener("scroll",()=>{if(!scopePanel.hidden)placeScope();},{passive:true});
 
 
 async function loadTop10(){
