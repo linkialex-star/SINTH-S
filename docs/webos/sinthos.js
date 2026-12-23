@@ -41,7 +41,7 @@
         { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
-      { name: "leia-me.txt", type: "file", content: "Sinth OS 1.0 (WebOS Edition)\nDebian GNU/Linux 13 (trixie) · kernel Linux\nUsuário: xcape\n" }
+      { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 13 (trixie) · kernel Linux\nUsuário: xcape\n" }
     ] };
     saveFs();
   }
@@ -1133,13 +1133,13 @@
   /* 10 sugestões por categoria (apps do desktop e pacotes reais) */
   var STORE_SUGGESTIONS = {
     produtividade: ["app:tarefas","app:notas","app:pomodoro","app:cronometro","app:relogio",
-                    "app:palavras","app:senhas","app:conversor","pkg:sqlite","pkg:lua5.4"],
+                    "app:palavras","app:senhas","app:conversor","pkg:sqlite3","pkg:lua5.4"],
     criatividade: ["app:desenho","app:cores","app:piano","app:metronomo","app:emoji",
                    "app:memoria","app:dados","app:notas","app:palavras","app:relogio"],
     utilidades: ["app:conversor","app:senhas","app:base64","app:jsonfmt","app:hash",
                  "app:uuid","app:cronometro","app:relogio","app:palavras","app:emoji"],
     sistema: ["pkg:git","pkg:tmux","pkg:tree","pkg:rsync","pkg:wget",
-              "pkg:sqlite","pkg:strace","pkg:socat","pkg:ncdu","pkg:openssh"],
+              "pkg:sqlite3","pkg:strace","pkg:socat","pkg:ncdu","pkg:openssh-client"],
     jogos: ["app:memoria","app:dados","app:jokenpo","app:adivinhe","app:reacao",
             "app:piano","app:metronomo","app:desenho","app:cores","app:emoji"]
   };
@@ -2434,7 +2434,7 @@
     function render(out, msg) {
       wrap.innerHTML = "<h2>🔄 Atualizações</h2>" +
         "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositórios oficiais Debian</b> " +
-        "(o mesmo do <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
+        "(repositórios oficiais Debian via <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
         "publicando uma nova versão da página — o cache troca sozinho na próxima abertura.</p>" +
         guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
         "<p><button type='button' class='btn primary' id='updCheck'>Verificar atualizações</button> " +
