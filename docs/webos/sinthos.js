@@ -26,6 +26,7 @@
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
   var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "petroleo" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
+  settings.pkgInstalled = []; /* os pacotes do guest vivem na RAM e não sobrevivem a um reload */
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
   settings.wallpaper = "wp-espaco"; /* tema único: Petróleo, fundo de espaço */
   settings.session = "petroleo";
@@ -726,7 +727,7 @@
     }).then(function (res) {
       var manifest = res[1];
       if (manifest.distribution !== "Debian GNU/Linux 13 (trixie)" || manifest.architecture !== "amd64") {
-        throw new Error("A imagem Debian está sendo preparada. O sistema não iniciará a imagem Alpine antiga. Tente novamente após a atualização.");
+        throw new Error("Imagem incompatível: esperado Debian 13 amd64; recebido " + manifest.distribution + " / " + manifest.architecture + ". Atualize os arquivos do sistema.");
       }
       return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
         .then(function (kernel) {
