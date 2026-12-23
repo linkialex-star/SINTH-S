@@ -724,6 +724,9 @@
       ]);
     }).then(function (res) {
       var manifest = res[1];
+      if (manifest.distribution !== "Debian GNU/Linux 12 (bookworm)" || manifest.architecture !== "i386") {
+        throw new Error("A imagem Debian está sendo preparada. O sistema não iniciará a imagem Alpine antiga. Tente novamente após a atualização.");
+      }
       return loadPart(manifest, "kernel", "Baixando o kernel Linux 7.3", 8, 38)
         .then(function (kernel) {
           return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13", 38, 92)
