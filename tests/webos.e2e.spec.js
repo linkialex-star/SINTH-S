@@ -117,8 +117,30 @@ test.describe("Sinth WebOS browser regression", () => {
     expect(aptUpdate, "apt-get update should fetch Debian package indexes").not.toMatch(/Could not resolve|Temporary failure|Failed to fetch|404 Not Found/);
     const aptInstall = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get install -y tree && tree --version", 180000));
     expect(aptInstall, "APT must install a real Debian package").toMatch(/tree v|tree version/i);
+
+    // Export must include the real guest's manually installed Debian packages.
+    const downloadPromise = page.waitForEvent("download");
+    await page.evaluate(() => window.__SINTH_TEST__.exportSession());
+    const download = await downloadPromise;
+    const backup = JSON.parse(require("fs").readFileSync(await download.path(), "utf8"));
+    expect(backup.formato).toBe("sinth-webos-sessao");
+    expect(backup.versao).toBe(2);
+    expect(backup.pacotesDebian).toContain("tree");
+
     const aptRemove = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get remove -y tree && dpkg -s tree 2>&1", 180000));
     expect(aptRemove, "APT must remove a real Debian package").toMatch(/not installed|no packages found/i);
+
+    // Import the backup and verify that APT reinstalls the removed package.
+    const restoreFile = "/tmp/sinth-session-restore.config";
+    require("fs").writeFileSync(restoreFile, JSON.stringify({
+      formato: "sinth-webos-sessao", versao: 2, settings: {}, pacotesDebian: ["tree"],
+      arquivos: { name: "xcape", type: "dir", children: [] }, notas: []
+    }));
+    page.on("dialog", dialog => dialog.accept());
+    await page.evaluate(() => window.__SINTH_TEST__.importSession());
+    await page.locator('input[type="file"][accept=".config,application/json"]').setInputFiles(restoreFile);
+    const restored = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg -s tree | grep 'Status:'", 240000));
+    expect(restored, "session import must reinstall Debian packages").toContain("install ok installed");
     const helpOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("help", 60000));
     expect(helpOutput, "Debian bash help command").toContain("Manual do Sinth WebOS");
     const manOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("man apt", 60000));
