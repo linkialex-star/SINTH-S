@@ -197,7 +197,7 @@ function setStation(s,autoplay,push=true){
   $("st-name").textContent=s.name.trim();
   $("st-meta").textContent=meta(s);
   $("live-label").textContent="Estação sorteada para você";
-  audio.src=s.url_resolved||s.url;
+  const streamUrl=s.url_resolved||s.url||"";if(streamUrl)audio.src=streamUrl;else{audio.removeAttribute("src");audio.load();}
   updateFavBtn();
   if(autoplay)play();else $("bigplay").textContent="▶";
 }
@@ -353,7 +353,7 @@ addEventListener("scroll",()=>{if(!scopePanel.hidden)placeScope();},{passive:tru
 async function loadTop10(){
   const box=$("top10");box.innerHTML='<p class="note">Sintonizando o TOP 10…</p>';
   try{
-    const list=(await api("/stations/topclick/10?hidebroken=true")).filter(s=>(s.url_resolved||"").startsWith("https://")).slice(0,10);
+    const list=(await api("/stations/topclick/20?hidebroken=true")).filter(s=>(s.url_resolved||"").startsWith("https://")).slice(0,10);
     box.innerHTML="";
     list.forEach((s,i)=>{
       const d=document.createElement("article");d.className="tcard";
