@@ -1779,7 +1779,7 @@
   function buildLoja(rec) {
     var wrap = el("div", "scroll store");
     rec.body.appendChild(wrap);
-    var query = "", cat = "todas", debResults = [], debStatus = "";
+    var query = "", cat = "todas", debResults = [], debStatus = "", debOutput = "";
     function pkgCmd(action, name) {
       if (!/^[a-z0-9][a-z0-9+.-]*$/.test(name)) return Promise.resolve(false);
       openApp("terminal");
@@ -1789,6 +1789,8 @@
           setStatus("Debian · " + (action === "install" ? "instalando " : "removendo ") + name + "…");
           return guestRun("sudo apt-get " + action + " -y " + name + " 2>&1; echo __SINTH_APT_STATUS:$?", 240000)
             .then(function (out) {
+              debOutput = out;
+              if (term) term.write("\r\n" + out + "\r\n");
               var ok = /__SINTH_APT_STATUS:0/.test(out);
               if (ok && action === "install" && settings.pkgInstalled.indexOf(name) < 0) settings.pkgInstalled.push(name);
               if (ok && action === "remove") settings.pkgInstalled = settings.pkgInstalled.filter(function (x) { return x !== name; });
@@ -1871,7 +1873,8 @@
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
         "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar no Debian</button>" +
         "<button type='button' class='btn' id='aptRefresh'>Atualizar catálogo APT</button></div>" +
-        (debStatus ? "<p role='status'>" + esc(debStatus) + "</p>" : "") + body;
+        (debStatus ? "<p role='status'>" + esc(debStatus) + "</p>" : "") +
+        (debOutput ? "<pre class='term-output'>" + esc(debOutput.slice(-6000)) + "</pre>" : "") + body;
       var inp = wrap.querySelector("#storeSearch");
       inp.addEventListener("input", function () {
         query = this.value; debResults = []; render();
@@ -1887,6 +1890,8 @@
         (function wait() {
           if (booted && emulator) {
             guestRun(cmd, 90000).then(function (out) {
+              debOutput = out;
+              if (term) term.write("\r\n" + out + "\r\n");
               debResults = out.split("\n").map(function (line) {
                 var m = line.match(/^([a-z0-9][a-z0-9+.-]*)\s+-\s+(.*)$/i);
                 return m ? [m[1], m[2]] : null;
@@ -1905,6 +1910,8 @@
         (function wait() {
           if (booted && emulator) {
             guestRun("sudo apt-get update", 240000).then(function (out) {
+              debOutput = out;
+              if (term) term.write("\r\n" + out + "\r\n");
               debStatus = /Err:|Failed to fetch|Temporary failure|Could not resolve/.test(out) ?
                 "A atualização do catálogo falhou. Verifique a conexão no Terminal." : "Catálogo Debian atualizado.";
               logEvent("apt", debStatus); render();
