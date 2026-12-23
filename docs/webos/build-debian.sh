@@ -69,7 +69,7 @@ echo
 echo "Debian GNU/Linux 13 (trixie) — Sinth WebOS"
 echo "Kernel Linux real · ambiente Debian i386 · usuário xcape"
 echo "SINTH-OS-BOOT-OK"
-exec setsid -c /bin/su - xcape -s /bin/bash </dev/ttyS0 >/dev/ttyS0 2>&1
+exec setsid -c /bin/su - xcape </dev/ttyS0 >/dev/ttyS0 2>&1
 INIT
 sudo chmod 0755 "$FS/init"
 
