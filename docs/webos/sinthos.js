@@ -1,7 +1,7 @@
 /* Sinth WebOS — desktop elegante em vidro petróleo (preto,
    branco, azul claro e cinza), em programação web,
    com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
-   WebAssembly), ambiente Debian GNU/Linux 13 (trixie) sobre kernel Linux x86.
+   WebAssembly), ambiente Debian GNU/Linux 12 (bookworm) sobre kernel Linux x86.
    Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
    O painel é só do sistema — sem barra para outros projetos. */
 (function () {
@@ -41,7 +41,7 @@
         { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
-      { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 13 (trixie) · kernel Linux\nUsuário: xcape\n" }
+      { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 12 (bookworm) · kernel Linux\nUsuário: xcape\n" }
     ] };
     saveFs();
   }
@@ -761,13 +761,13 @@
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
-            logEvent("init", "kernel Linux + Debian 13 no ar; sessão xcape pronta");
+            logEvent("init", "kernel Linux + Debian 12 no ar; sessão xcape pronta");
             setTimeout(function () {
               bootEl.classList.add("done"); hideSplash();
               if (!settings.autologin) showLock("login");
               else logEvent("sessao", "login direto (autologin ligado)");
             }, 550);
-            setStatus("Sinth WebOS · Debian 13 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
+            setStatus("Sinth WebOS · Debian 12 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
             setTimeout(installManualInGuest, 6000);
           }
@@ -985,7 +985,7 @@
     return [
       ["Sistema", "Sinth WebOS (Debian Edition)"],
       ["Kernel", "Linux real, PC x86 emulado (v86/WebAssembly)"],
-      ["Distro", "Debian GNU/Linux 13 (trixie), i386 — minbase"],
+      ["Distro", "Debian GNU/Linux 12 (bookworm), i386 — minbase"],
       ["Memória do guest", guestRamMB() + " MB" + (settings.ram === "auto" ? " (automática)" : " (escolhida)")],
       ["Processadores do aparelho", h.cores ? h.cores + " núcleos lógicos" : "não informado pelo navegador"],
       ["Memória do aparelho", h.deviceMemoryGB ? "≈ " + h.deviceMemoryGB + " GB" : "não informada pelo navegador"],
@@ -2466,7 +2466,7 @@
   /* ---------- Manual do sistema: app Help + help/man no Terminal ---------- */
   var MANUAL = [
     ["inicio", "Primeiros passos",
-     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux boota na inicialização com Debian GNU/Linux 13 (trixie), " +
+     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux boota na inicialização com Debian GNU/Linux 12 (bookworm), " +
      "a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho " +
      "abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.\n" +
      "Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. " +
