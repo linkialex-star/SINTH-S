@@ -11,7 +11,7 @@ sudo apt-get update
 sudo apt-get install -y debootstrap cpio gzip xz-utils
 
 sudo debootstrap --arch=i386 --foreign --variant=minbase \
-  --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,locales,dialog,whiptail,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,pciutils,usbutils,lsof,strace,git,vim-tiny,man-db,manpages \
+  --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,git,vim-tiny \
   bookworm "$FS" https://deb.debian.org/debian
 
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
@@ -45,7 +45,7 @@ export HISTFILE=/home/xcape/.bash_history
 export PS1="\\u@\\h:\\w\\$ "
 EOF
 apt-get clean
-rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/log/*
+rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/cache/man/* /var/log/* /usr/share/doc/* /usr/share/man/* /usr/share/locale/* /usr/share/i18n/* /usr/share/info/*
 '
 
 sudo tee "$FS/init" >/dev/null <<'INIT'
@@ -74,7 +74,7 @@ INIT
 sudo chmod 0755 "$FS/init"
 
 # initramfs cpio newc, preserving device nodes and permissions.
-sudo bash -c "cd '$FS' && find . -print0 | cpio --null -o --format=newc --owner=0:0 2>/dev/null | gzip -1 > '$WORK/initramfs.cpio.gz'"
+sudo bash -c "cd '$FS' && find . -print0 | cpio --null -o --format=newc --owner=0:0 2>/dev/null | gzip -6 > '$WORK/initramfs.cpio.gz'"
 sudo chown "$(id -u):$(id -g)" "$WORK/initramfs.cpio.gz"
 
 # GitHub Pages and the browser loader use base64 text chunks of 1.5 MB.
