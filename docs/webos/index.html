@@ -28,6 +28,7 @@
   .footer-inner{max-width:1200px;margin:0 auto;padding:22px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
   @media (prefers-reduced-motion:no-preference){.frame{animation:rise .9s cubic-bezier(.22,1,.36,1) both}@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.995)}to{opacity:1;transform:none}}}
 </style>
+<link rel="stylesheet" href="terminal.css" />
 </head>
 <body>
 <nav class="nav" aria-label="Plataformas Sinth"><div class="nav-inner">
@@ -50,6 +51,49 @@
   </div>
   <p class="note">O desktop roda a partir do projeto original do Sinth WebOS (organização sinth-core, repositório xcape) e aparece embutido aqui, sem cópia nem alteração. Se a moldura não carregar no seu navegador, use “Abrir em tela cheia”.</p>
 </main>
+<section class="term-section" aria-label="Terminal do Sinth WebOS">
+  <div class="term-head">
+    <p class="kicker">Terminal · base Linux Mint</p>
+    <h2>Um terminal de verdade,<br />dentro do WebOS.</h2>
+    <p class="sub">Shell estilo bash com arquivos seus, salvos neste navegador: crie pastas, escreva, procure, instale pacotes simulados. Comece com <strong>help</strong> ou <strong>neofetch</strong>.</p>
+  </div>
+  <div class="desktop" id="sinthDesktop">
+    <div class="desk-icons">
+      <button class="desk-icon" id="deskTerminal" type="button" aria-label="Abrir o Terminal">
+        <span class="glyph" aria-hidden="true">&gt;_</span>
+        <span>Terminal</span>
+      </button>
+    </div>
+    <div class="win" id="termWin" role="dialog" aria-label="Janela do Terminal do Sinth WebOS">
+      <div class="win-bar" id="winBar">
+        <span class="win-ico" aria-hidden="true">&gt;_</span>
+        <span class="win-title"><span id="termTitle">xcape@sinth: ~</span> <small>— Terminal</small></span>
+        <span class="win-btns">
+          <button id="winMin" type="button" aria-label="Minimizar">−</button>
+          <button id="winMax" type="button" aria-label="Maximizar">▢</button>
+          <button id="winClose" class="close" type="button" aria-label="Fechar">✕</button>
+        </span>
+      </div>
+      <div class="term" id="termBody">
+        <div id="termOut" aria-live="polite"></div>
+        <div class="term-line">
+          <span class="prompt" id="termPrompt"></span>
+          <input id="termInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Linha de comando do terminal" />
+        </div>
+      </div>
+      <div class="term-status"><span><b>Sinth WebOS</b> · terminal no navegador</span><span>arquivos virtuais salvos neste aparelho</span></div>
+    </div>
+    <div class="dock" aria-label="Dock do Sinth WebOS">
+      <a href="../" aria-label="Sinth — plataformas"><span aria-hidden="true">S</span><span class="tip">Sinth</span></a>
+      <button id="dockTerminal" class="running" type="button" aria-label="Terminal"><span aria-hidden="true">&gt;_</span><span class="tip">Terminal</span><span class="dot"></span></button>
+      <a href="../radio/" aria-label="Sinth Radio"><span aria-hidden="true">◎</span><span class="tip">Radio</span></a>
+      <a href="../tv/" aria-label="Sinth TV"><span aria-hidden="true">▷</span><span class="tip">TV</span></a>
+      <a href="../sobre/" aria-label="Sobre a Sinth"><span aria-hidden="true">i</span><span class="tip">Sobre</span></a>
+    </div>
+  </div>
+  <p class="note">Honestidade do sistema: no navegador não roda um kernel Linux real — este é o terminal funcional do WebOS, com a experiência e os comandos do Mint, sistema de arquivos virtual persistente e <em>apt</em> simulado. Nada é instalado no seu aparelho.</p>
+</section>
+<script src="terminal.js" defer></script>
 <footer><div class="footer-inner"><span>sinth — xcape</span><span>One Core. Infinite Directions.</span><span>2026</span></div></footer>
 </body>
 </html>

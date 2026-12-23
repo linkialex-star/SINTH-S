@@ -1,0 +1,74 @@
+/* Sinth WebOS — Terminal (base Linux Mint, identidade Sinth) */
+.term-section{max-width:1200px;margin:0 auto;padding:8px 22px 72px}
+.term-head h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.025em;line-height:1.08;margin:8px 0 10px}
+.term-head .sub{margin-bottom:22px}
+.desktop{position:relative;border-radius:18px;overflow:hidden;min-height:620px;
+  background:
+    radial-gradient(1100px 520px at 78% -10%,rgba(90,120,220,.35),transparent 60%),
+    radial-gradient(900px 600px at 8% 110%,rgba(64,160,140,.28),transparent 60%),
+    radial-gradient(700px 420px at 55% 55%,rgba(120,80,200,.16),transparent 65%),
+    linear-gradient(160deg,#0b1226 0%,#0a1c33 45%,#071018 100%);
+  box-shadow:0 30px 70px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
+.desktop::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.85;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent 60%),
+    radial-gradient(1px 1px at 32% 68%,#cfe0ff,transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 14%,#fff,transparent 60%),
+    radial-gradient(1px 1px at 74% 44%,#ffe9c4,transparent 60%),
+    radial-gradient(1.5px 1.5px at 88% 78%,#fff,transparent 60%),
+    radial-gradient(1px 1px at 44% 88%,#cfe0ff,transparent 60%),
+    radial-gradient(1px 1px at 6% 52%,#fff,transparent 60%),
+    radial-gradient(1.5px 1.5px at 94% 18%,#fff,transparent 60%)}
+.win{position:absolute;left:50%;top:34px;transform:translateX(-50%);width:min(920px,calc(100% - 28px));
+  display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:#1b1e1a;color:#e8e8e3;
+  box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.09);transition:width .25s ease,height .25s ease,left .25s ease,top .25s ease,transform .25s ease,opacity .2s ease}
+.win.max{left:10px;top:10px;transform:none;width:calc(100% - 20px);height:calc(100% - 86px)}
+.win.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(14px) scale(.98)}
+.win.max.hidden{transform:translateY(14px) scale(.99)}
+.win-bar{display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;height:42px;flex:0 0 auto;cursor:grab;user-select:none;touch-action:none;
+  background:linear-gradient(#343a33,#262b25);border-bottom:1px solid rgba(0,0,0,.5)}
+.win-bar:active{cursor:grabbing}
+.win-ico{width:18px;height:18px;flex:0 0 auto;border-radius:4px;background:#111;display:grid;place-items:center;color:#92b372;font:700 11px/1 ui-monospace,Menlo,Consolas,monospace}
+.win-title{font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-title small{color:#a9b3a4;font-weight:400}
+.win-btns{margin-left:auto;display:flex;gap:4px}
+.win-btns button{width:34px;height:28px;border:0;border-radius:6px;background:transparent;color:#d8dcd2;font-size:14px;line-height:1;cursor:pointer}
+.win-btns button:hover{background:rgba(255,255,255,.12)}
+.win-btns button.close:hover{background:#c0392b;color:#fff}
+.term{flex:1 1 auto;height:440px;overflow-y:auto;padding:14px 16px 10px;cursor:text;
+  font:14px/1.55 "Ubuntu Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  background:rgba(16,19,16,.96);scrollbar-width:thin;scrollbar-color:#3c453a transparent}
+.win.max .term{height:auto}
+.term pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit}
+.term-line{display:flex;align-items:baseline;gap:0}
+.term-line .prompt{white-space:pre;flex:0 0 auto}
+.term-line input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#f2f2ec;padding:0;margin:0;
+  font:inherit;caret-color:#92b372}
+.term-status{flex:0 0 auto;padding:6px 14px;font-size:11.5px;color:#9aa695;background:#22271f;border-top:1px solid rgba(0,0,0,.45);
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.term-status b{color:#b7c9a8;font-weight:600}
+.dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end;
+  padding:8px 10px;border-radius:16px;background:rgba(18,22,18,.62);backdrop-filter:blur(14px) saturate(150%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.45)}
+.dock button,.dock a{position:relative;width:46px;height:46px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer;
+  background:linear-gradient(160deg,#2e352c,#1d221c);color:#eef1e8;text-decoration:none;font:700 15px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);transition:transform .15s ease}
+.dock button:hover,.dock a:hover{transform:translateY(-4px) scale(1.06)}
+.dock .dot{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#92b372;opacity:0}
+.dock .running .dot{opacity:1}
+.dock .tip{position:absolute;bottom:56px;left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;font-size:11.5px;font-weight:500;
+  background:rgba(10,12,10,.88);color:#fff;padding:4px 9px;border-radius:7px;opacity:0;pointer-events:none;transition:.15s ease}
+.dock button:hover .tip,.dock a:hover .tip{opacity:1;transform:translateX(-50%)}
+@media (max-width:640px){
+  .desktop{min-height:560px}
+  .win{top:14px;width:calc(100% - 16px)}
+  .term{height:400px;font-size:13px;padding:12px}
+  .dock button,.dock a{width:42px;height:42px}
+}
+@media (prefers-reduced-motion:reduce){.win,.dock button,.dock a{transition:none}}
+.desk-icons{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:14px;z-index:1}
+.desk-icon{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:10px 4px 8px;border:0;border-radius:12px;background:transparent;cursor:pointer;color:#fff;font:500 12.5px/1.2 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.desk-icon:hover,.desk-icon:focus-visible{background:rgba(255,255,255,.12);outline:none}
+.desk-icon .glyph{width:52px;height:52px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(160deg,#232823,#101310);color:#92b372;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14)}
+.win{z-index:2}.dock{z-index:3}
+@media (max-width:640px){.desk-icons{top:10px;left:8px}.desk-icon{width:72px}}
