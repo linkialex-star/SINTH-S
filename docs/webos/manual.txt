@@ -21,7 +21,7 @@ Uso: help [topico] | man <topico> | sinth-help [topico]
 Primeiros passos
 ================
 
-O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
+O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota com Debian GNU/Linux 13 (trixie) na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
 Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. Atalhos: Ctrl+Alt+T Terminal, Super menu, Alt+Tab alterna janelas, Alt+F4 fecha, Alt+F10 maximiza.
 
 @@terminal Terminal e comandos
@@ -35,7 +35,7 @@ help mostra este manual; help <topico> ou man <topico> abre a página do tópico
 Pacotes: apt e pkg
 ==================
 
-sudo apt update atualiza o índice do repositório Sinth (123 pacotes). sudo apt install <pacote> instala de verdade (ex.: tree, git, tmux); pkg install <pacote> faz o mesmo no estilo Termux. A camada apt traduz a sintaxe para o gerenciador real (apk) — declarado em apt --help. A Loja de Apps instala pacotes do sistema e apps do desktop; Atualizações verifica e aplica pelo mesmo repositório.
+sudo apt update atualiza os índices oficiais do Debian. sudo apt install <pacote> instala pacotes reais usando apt/dpkg. sudo apt remove <pacote> remove pacotes; apt list --upgradable lista atualizações. A Loja de Apps instala pacotes do sistema e apps do desktop; Atualizações verifica e aplica pelo mesmo repositório.
 
 @@arquivos Arquivos e Editor
 Arquivos e Editor
@@ -71,7 +71,7 @@ Na abertura, o kernel boota e o init do Sinth OS sobe os serviços (shell, rede 
 Usuários e permissões
 =====================
 
-O usuário da sessão é xcape (uid 1000, grupo wheel = sudo sem senha); o root é alcançado via sudo. O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (wheel) de verdade. Vale enquanto a sessão vive: recarregar a página reinicia o guest.
+O usuário da sessão é xcape (uid 1000, grupo sudo = sudo sem senha); o root é alcançado via sudo. O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (grupo sudo) de verdade. Vale enquanto a sessão vive: recarregar a página reinicia o guest.
 
 @@rede Rede
 Rede
@@ -89,7 +89,7 @@ Logs do Sistema reúne eventos do desktop, linhas do boot/kernel (serial do gues
 Atualizações
 ============
 
-Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apk version) e aplica com apk upgrade de verdade. O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura.
+Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apt list --upgradable) e aplica com apt upgrade de verdade. O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura.
 
 @@dispositivos Dispositivos, USB e hardware
 Dispositivos, USB e hardware
