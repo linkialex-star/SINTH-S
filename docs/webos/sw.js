@@ -1,9 +1,7 @@
 /* Sinth OS service worker:
    - cache do payload (kernel/initramfs) para boot rápido nas próximas visitas
-   - repositórios oficiais Debian: o guest consulta
-     http://dl-cdn.alpinelinux.org/sinth/main/x86/<arquivo>
-     via relay de rede HTTP/CORS do navegador.
-   - outros pedidos do guest (rede online) tentam direto e via proxies CORS. */
+   - o guest Debian acessa os repositórios oficiais pelo relay fetch/CORS do navegador.
+   - outros pedidos do guest tentam direto e via proxies CORS. */
 var CACHE = "sinthos-debian-amd64-v20";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
