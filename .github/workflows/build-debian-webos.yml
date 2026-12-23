@@ -1,0 +1,29 @@
+name: Build Debian WebOS rootfs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-debian-webos.yml"
+      - "docs/webos/build-debian.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sinth-webos-debian-rootfs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Build Debian 13 i386 initramfs
+        run: bash docs/webos/build-debian.sh
