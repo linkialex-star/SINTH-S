@@ -2774,8 +2774,8 @@
     install.type = start.type = stop.type = "button";
     actions.append(install, start, stop);
     var note = el("p", "ff-note",
-      "Esta janela apresenta a saída VGA do mesmo PC Debian amd64 usado pelo Terminal. " +
-      "A instalação usa pacotes oficiais Debian; o compositor pode ficar lento sem aceleração gráfica.");
+      "Abra o Terminal uma vez para iniciar o Debian; depois instale e inicie a sessão por aqui. " +
+      "Esta janela apresenta a VGA real do mesmo PC amd64. A instalação usa APT oficial; sem GPU passthrough, o compositor pode ficar lento.");
     wrap.append(el("h2", "", "Desktop Cinnamon"), status, actions, note);
     linuxScreen.style.display = "flex";
     linuxScreen.style.width = "100%";
