@@ -632,3 +632,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
  .splash-console{right:6px;top:50%;bottom:auto;transform:translateY(-18%);width:34vw;height:138px;
   padding:5px 6px;font-size:8px;line-height:1.4;opacity:.38;border-left-color:rgba(150,205,255,.35)}
 }
+
+.boot-retry{padding:8px 16px;border:1px solid rgba(126,200,255,.55);border-radius:8px;background:rgba(45,100,155,.34);color:#eaf4ff;font-size:13px}
+.boot-retry:hover{background:rgba(75,145,205,.5)}
+.boot-retry[hidden]{display:none!important}
