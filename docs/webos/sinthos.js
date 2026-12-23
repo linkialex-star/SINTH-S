@@ -28,7 +28,7 @@
      página (installRepoRelay abaixo) e o SW só acelera o cache. */
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js")
+    return navigator.serviceWorker.register("sw.js?v=20261223-3", { updateViaCache: "none" })
       .then(function () { return true; })
       .catch(function () { return false; });
   }

@@ -22,13 +22,12 @@
   .more{color:var(--link);text-decoration:none;font-size:15px}
   .stage{max-width:1200px;margin:8px auto 0;padding:0 22px 64px}
   .frame{border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.28),inset 0 0 0 1px var(--line);background:#0a1c33}
-  iframe{display:block;width:100%;height:min(78vh,820px);min-height:520px;border:0}
   .note{color:var(--muted);font-size:13px;line-height:1.55;margin-top:16px;max-width:760px}
   footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px}
   .footer-inner{max-width:1200px;margin:0 auto;padding:22px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
   @media (prefers-reduced-motion:no-preference){.frame{animation:rise .9s cubic-bezier(.22,1,.36,1) both}@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.995)}to{opacity:1;transform:none}}}
 </style>
-<link rel="stylesheet" href="terminal.css" />
+<link rel="stylesheet" href="terminal.css?v=20261223-3" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
@@ -40,19 +39,13 @@
 <header>
   <p class="kicker">Sinth WebOS · Beta 1.0</p>
   <h1>Um computador<br />dentro do navegador.</h1>
-  <p class="sub">Área de trabalho com janelas e programas instalados — o sistema operacional da Sinth, sem instalar nada. Use aqui mesmo ou abra em tela cheia.</p>
+  <p class="sub">Área de trabalho com <strong>Linux de verdade</strong>: kernel real bootando no navegador, bash, sudo e pacotes reais. Toque no Terminal aqui embaixo.</p>
   <div class="ctas">
-    <a class="btn" href="https://sinth-core.github.io/xcape/sinth-webos/desktop.html" target="_blank" rel="noopener">Abrir em tela cheia</a>
+    <a class="btn" href="#terminal">Abrir o Terminal</a>
     <a class="more" href="../">Voltar às plataformas&nbsp;›</a>
   </div>
 </header>
-<main class="stage">
-  <div class="frame">
-    <iframe src="https://sinth-core.github.io/xcape/sinth-webos/desktop.html" title="Sinth WebOS Beta 1.0 — área de trabalho" loading="lazy" allow="fullscreen"></iframe>
-  </div>
-  <p class="note">O desktop roda a partir do projeto original do Sinth WebOS (organização sinth-core, repositório xcape) e aparece embutido aqui, sem cópia nem alteração. Se a moldura não carregar no seu navegador, use “Abrir em tela cheia”.</p>
-</main>
-<section class="term-section" aria-label="Terminal do Sinth WebOS">
+<section class="term-section" id="terminal" aria-label="Terminal do Sinth WebOS">
   <div class="term-head">
     <p class="kicker">Sinth OS · Linux de verdade</p>
     <h2>Um Linux de verdade,<br />dentro do WebOS.</h2>
@@ -98,7 +91,7 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js" defer></script>
+<script src="sinthos.js?v=20261223-3" defer></script>
 <footer><div class="footer-inner"><span>sinth — xcape</span><span>One Core. Infinite Directions.</span><span>2026</span></div></footer>
 </body>
 </html>
