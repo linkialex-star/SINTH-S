@@ -1,4 +1,5 @@
-/* Sinth WebOS — desktop estilo Linux Mint (Cinnamon) em programação web,
+/* Sinth WebOS — desktop minimalista e futurista em aero glass (preto,
+   branco, azul claro e cinza), em programação web,
    com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
    WebAssembly), distro Sinth OS leve estilo Termux sobre base Alpine.
    Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
@@ -23,8 +24,11 @@
   }
 
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
-  var settings = { wallpaper: "wp-verde", ram: "auto" };
+  var settings = { wallpaper: "wp-espaco", ram: "auto" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
+  /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
+  if (["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"].indexOf(settings.wallpaper) < 0)
+    settings.wallpaper = "wp-espaco";
   function saveSettings() { try { localStorage.setItem("sinthos-settings", JSON.stringify(settings)); } catch (e) {} }
   desktop.className = "desktop " + settings.wallpaper;
 
@@ -34,7 +38,7 @@
   if (!fsRoot || fsRoot.type !== "dir") {
     fsRoot = { name: "xcape", type: "dir", children: [
       { name: "Documentos", type: "dir", children: [
-        { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop estilo Linux Mint rodando no navegador.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
+        { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
       { name: "leia-me.txt", type: "file", content: "Sinth OS 1.0 (WebOS Edition)\nKernel Linux 7.3 · distro leve estilo Termux\nUsuário: xcape\n" }
@@ -217,6 +221,9 @@
   function showSplash(msg) {
     if (!splash) return;
     splash.classList.remove("done");
+    /* reinicia a animação de abertura (planeta, metálico, WebOS surgindo) */
+    var stage = splash.querySelector(".splash-stage");
+    if (stage) { stage.style.animation = "none"; void stage.offsetWidth; stage.style.animation = ""; }
     splashProgress(2, msg || "Carregando o sistema…");
   }
   function hideSplash() { if (splash) splash.classList.add("done"); }
@@ -227,7 +234,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-5", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-6", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -314,8 +321,8 @@
     term = new window.Terminal({
       cursorBlink: true, fontSize: 14, lineHeight: 1.25,
       fontFamily: '"Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-      theme: { background: "#101310", foreground: "#e8e8e3", cursor: "#92b372",
-               selectionBackground: "rgba(146,179,114,.35)" },
+      theme: { background: "#030812", foreground: "#eaf4ff", cursor: "#7ec8ff",
+               selectionBackground: "rgba(126,200,255,.35)" },
       scrollback: 5000, allowProposedApi: true
     });
     fit = new window.FitAddon.FitAddon();
@@ -621,7 +628,7 @@
     var wrap = el("div", "scroll");
     rec.body.appendChild(wrap);
     function render() {
-      var wps = [["wp-verde", "Verde Mint"], ["wp-azul", "Azul"], ["wp-grafite", "Grafite"], ["wp-roxo", "Roxo"]];
+      var wps = [["wp-espaco", "Espaço"], ["wp-azul", "Azul claro"], ["wp-grafite", "Grafite"], ["wp-gelo", "Gelo"]];
       var rams = [["auto", "Automática"], ["256", "256 MB"], ["384", "384 MB"], ["512", "512 MB"], ["768", "768 MB"]];
       wrap.innerHTML = "<h2>Configurações</h2>" +
         "<h3>Papel de parede</h3><div class='wp-row'>" +
@@ -667,7 +674,7 @@
     rec.body.appendChild(wrap);
     function render() {
       wrap.innerHTML = "<h2>Sinth WebOS</h2>" +
-        "<p>Desktop estilo Linux Mint em programação web, com <b>Linux de verdade</b> dentro: " +
+        "<p>Desktop minimalista e futurista em aero glass, em programação web, com <b>Linux de verdade</b> dentro: " +
         "o Terminal boota um kernel Linux real, com bash, sudo e pacotes reais " +
         "(<b>pkg</b> e <b>sudo apt update</b>). Usuário: <b>xcape</b>.</p>" +
         "<h3>Este computador</h3><table>" +
@@ -701,7 +708,7 @@
   APPS.filter(function (a) { return a.desk; }).forEach(function (app) {
     var b = el("button", "desk-icon",
       '<span class="glyph">' + app.icon + "</span><span>" + esc(app.name) + "</span>");
-    b.type = "button";
+    b.type = "button"; b.dataset.app = app.id;
     b.addEventListener("click", function () { openApp(app.id); });
     $("deskIcons").appendChild(b);
   });
@@ -818,6 +825,107 @@
   }
   $("trayFull").addEventListener("click", toggleFullscreen);
 
+
+  /* ---------- menu de contexto: botão direito / pressionar e segurar ---------- */
+  var ctxMenu = $("ctxMenu");
+  var WALLPAPERS = ["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"];
+  function hideCtx() { if (ctxMenu) ctxMenu.classList.add("hidden"); }
+  function ctxItems(appId) {
+    var items = [];
+    if (appId) {
+      var app = appById(appId);
+      items.push({ icon: app.icon, label: "Abrir " + app.name, act: function () { openApp(appId); } });
+      items.push({ sep: true });
+    }
+    items.push({ head: "Área de trabalho" });
+    if (appId !== "terminal") items.push({ icon: "&gt;_", label: "Abrir Terminal", key: "Ctrl+Alt+T", act: function () { openApp("terminal"); } });
+    if (appId !== "arquivos") items.push({ icon: "🗂️", label: "Arquivos", act: function () { openApp("arquivos"); } });
+    items.push({ icon: "📝", label: "Novo documento de texto", act: function () {
+      var node = { name: "novo.txt", type: "file", content: "" }, i = 2;
+      while (fsRoot.children.some(function (n) { return n.name === node.name; }))
+        node.name = "novo " + (i++) + ".txt";
+      fsRoot.children.push(node); saveFs();
+      openApp("editor", { node: node, path: "/home/xcape/" + node.name });
+    } });
+    items.push({ icon: "🧮", label: "Calculadora", act: function () { openApp("calculadora"); } });
+    items.push({ sep: true });
+    items.push({ icon: "🌌", label: "Trocar papel de parede", act: function () {
+      var next = WALLPAPERS[(WALLPAPERS.indexOf(settings.wallpaper) + 1) % WALLPAPERS.length];
+      settings.wallpaper = next; saveSettings();
+      desktop.className = "desktop " + next;
+    } });
+    if (appId !== "configuracoes") items.push({ icon: "⚙️", label: "Configurações", act: function () { openApp("configuracoes"); } });
+    if (appId !== "sobre") items.push({ icon: "💻", label: "Sobre o Sistema", act: function () { openApp("sobre"); } });
+    items.push({ sep: true });
+    items.push({ icon: "⛶", label: "Tela cheia", act: toggleFullscreen });
+    items.push({ icon: "🔒", label: "Bloquear a tela", act: function () { showLock("lock"); } });
+    return items;
+  }
+  function showCtx(x, y, appId) {
+    if (!ctxMenu) return;
+    ctxMenu.innerHTML = "";
+    ctxItems(appId).forEach(function (it) {
+      if (it.sep) { ctxMenu.appendChild(el("div", "ctx-sep")); return; }
+      if (it.head) { ctxMenu.appendChild(el("div", "ctx-head", esc(it.head))); return; }
+      var b = el("button", "ctx-item",
+        '<span class="ctx-ico">' + it.icon + "</span><span>" + esc(it.label) + "</span>" +
+        (it.key ? '<span class="ctx-key">' + esc(it.key) + "</span>" : ""));
+      b.type = "button"; b.setAttribute("role", "menuitem");
+      b.addEventListener("click", function () { hideCtx(); it.act(); });
+      ctxMenu.appendChild(b);
+    });
+    ctxMenu.classList.remove("hidden");
+    var r = desktop.getBoundingClientRect();
+    var w = ctxMenu.offsetWidth, h = ctxMenu.offsetHeight;
+    ctxMenu.style.left = Math.max(6, Math.min(x - r.left, r.width - w - 6)) + "px";
+    ctxMenu.style.top = Math.max(6, Math.min(y - r.top, r.height - h - 52)) + "px";
+    var first = ctxMenu.querySelector(".ctx-item");
+    if (first) first.focus({ preventScroll: true });
+  }
+  function ctxTargetApp(e) {
+    var icon = e.target.closest ? e.target.closest(".desk-icon") : null;
+    return icon ? icon.dataset.app : null;
+  }
+  function ctxAllowed(e) {
+    /* só na área de trabalho e nos ícones: janelas, painel, menus e campos
+       mantêm o comportamento normal do navegador/sistema */
+    return !e.target.closest(".win, .panel, .menu, .calendar, .lock, .boot-splash, .ctx-menu, input, textarea");
+  }
+  desktop.addEventListener("contextmenu", function (e) {
+    if (!ctxAllowed(e)) return;
+    e.preventDefault();
+    toggleMenu(false);
+    showCtx(e.clientX, e.clientY, ctxTargetApp(e));
+  });
+  /* pressionar e segurar no touch-screen = botão direito */
+  var pressTimer = null, pressStart = null, pressFired = false;
+  desktop.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "touch" || !ctxAllowed(e)) return;
+    pressFired = false;
+    pressStart = { x: e.clientX, y: e.clientY, app: ctxTargetApp(e) };
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      pressFired = true;
+      if (navigator.vibrate) navigator.vibrate(12);
+      toggleMenu(false);
+      showCtx(pressStart.x, pressStart.y, pressStart.app);
+    }, 550);
+  });
+  desktop.addEventListener("pointermove", function (e) {
+    if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12) {
+      clearTimeout(pressTimer); pressStart = null;
+    }
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    desktop.addEventListener(ev, function () { clearTimeout(pressTimer); });
+  });
+  /* o clique que vem depois do toque longo não abre o ícone por baixo */
+  desktop.addEventListener("click", function (e) {
+    if (pressFired) { pressFired = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (!ctxMenu.classList.contains("hidden") && !ctxMenu.contains(e.target)) hideCtx();
+  }, true);
+  window.addEventListener("resize", hideCtx);
+
   /* atalhos padrão Linux */
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey && e.altKey && (e.key === "t" || e.key === "T")) {
@@ -844,14 +952,16 @@
       wins[focusedId].root.classList.toggle("max");
       if (wins[focusedId].onResize) setTimeout(wins[focusedId].onResize, 60);
     }
-    if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); }
+    if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); hideCtx(); }
   }, true);
 
   /* abertura: animação de carregamento enquanto o desktop monta, depois some */
-  splashProgress(70, "Carregando o sistema…");
-  requestAnimationFrame(function () {
+  splashProgress(24, "Carregando o sistema…");
+  setTimeout(function () { splashProgress(58, "Montando a área de trabalho…"); }, 650);
+  setTimeout(function () { splashProgress(86, "Quase lá…"); }, 1350);
+  setTimeout(function () {
     splashProgress(100, "Sinth WebOS pronto.");
-    setTimeout(hideSplash, 450);
-  });
+    setTimeout(hideSplash, 420);
+  }, 2050);
   ensureSW();
 })();

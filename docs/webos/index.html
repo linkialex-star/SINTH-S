@@ -4,17 +4,20 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sinth WebOS — Desktop Linux no navegador</title>
-<meta name="description" content="Sinth WebOS: desktop estilo Linux Mint com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
-<link rel="stylesheet" href="terminal.css?v=20261223-5" />
+<meta name="description" content="Sinth WebOS: desktop minimalista e futurista em aero glass, com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
+<link rel="stylesheet" href="terminal.css?v=20261223-6" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
-<div class="desktop wp-verde" id="sinthDesktop">
+<div class="desktop wp-espaco" id="sinthDesktop">
   <!-- ícones da área de trabalho -->
   <div class="desk-icons" id="deskIcons" aria-label="Área de trabalho"></div>
 
   <!-- janelas são criadas pelo gerenciador em sinthos.js -->
   <div id="winLayer"></div>
+
+  <!-- menu de contexto: botão direito no desktop / pressionar e segurar no toque -->
+  <div class="ctx-menu hidden" id="ctxMenu" role="menu" aria-label="Menu de contexto da área de trabalho"></div>
 
   <!-- menu principal -->
   <div class="menu hidden" id="mainMenu" role="menu" aria-label="Menu do Sinth WebOS">
@@ -29,11 +32,11 @@
     <div class="menu-main">
       <input id="menuSearch" type="search" placeholder="Pesquisar programas…" aria-label="Pesquisar programas" autocomplete="off" />
       <div class="menu-apps" id="menuApps"></div>
-      <p class="menu-note">Kernel Linux real no Terminal · <b>Ctrl+Alt+T</b> abre · <b>Super</b> abre este menu</p>
+      <p class="menu-note">Kernel Linux real no Terminal · <b>Ctrl+Alt+T</b> abre · <b>Super</b> abre este menu · botão direito no desktop abre o menu de contexto</p>
     </div>
   </div>
 
-  <!-- painel inferior estilo Cinnamon/Mint: só do sistema, sem links para outros projetos -->
+  <!-- painel inferior: só do sistema, sem links para outros projetos -->
   <div class="panel" id="panel">
     <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">
       <span class="menu-mark" aria-hidden="true">S</span><span class="menu-label">Menu</span>
@@ -50,10 +53,14 @@
   <!-- calendário do relógio -->
   <div class="calendar hidden" id="calendar" role="dialog" aria-label="Calendário"></div>
 
-  <!-- tela de carregamento do sistema: animação + barra de progresso do boot real -->
+  <!-- abertura: Sinth metálico, WebOS surgindo, logo-planeta girando no espaço
+       + barra de progresso honesta do boot real -->
   <div class="boot-splash" id="bootSplash" role="status" aria-label="Carregando o Sinth WebOS">
-    <div class="splash-mark" aria-hidden="true"><span>S</span><i class="splash-ring"></i></div>
-    <div class="splash-name">sinth <b>WebOS</b></div>
+    <div class="splash-stars" aria-hidden="true"></div>
+    <div class="splash-stage" aria-hidden="true">
+      <div class="planet"><span class="planet-s">S</span><i class="planet-ring"></i><i class="planet-shade"></i></div>
+      <div class="splash-word"><span class="splash-sinth">sinth</span><span class="splash-webos">WebOS</span></div>
+    </div>
     <div class="splash-bar"><div id="splashBarFill"></div></div>
     <p class="splash-msg" id="splashMsg">Carregando o sistema…</p>
     <p class="splash-pct" id="splashPct"></p>
@@ -70,6 +77,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js?v=20261223-5" defer></script>
+<script src="sinthos.js?v=20261223-6" defer></script>
 </body>
 </html>
