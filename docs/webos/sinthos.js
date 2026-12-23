@@ -21,19 +21,70 @@
     if (bootMsg && msg) bootMsg.textContent = msg;
   }
 
-  /* ---------- service worker: cache do payload + repositório local ---------- */
+  /* ---------- service worker: SÓ cache (nunca caminho crítico) ----------
+     Correção 2026-12-23: o apt dependia do SW controlar a página; no
+     celular ele pode demorar/não controlar, e o pedido do guest caía no
+     404 do GitHub Pages. Agora o repositório é servido pela própria
+     página (installRepoRelay abaixo) e o SW só acelera o cache. */
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js").then(function () {
-      if (navigator.serviceWorker.controller) return true;
-      return new Promise(function (resolve) {
-        var done = false;
-        navigator.serviceWorker.addEventListener("controllerchange", function () {
-          if (!done) { done = true; resolve(true); }
+    return navigator.serviceWorker.register("sw.js")
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+
+  /* ---------- repositório de pacotes servido pela página ----------
+     O guest pede http(s)://dl-cdn.alpinelinux.org/sinth/main/x86/<arq>;
+     o relay de rede do v86 transforma em fetch("repo-proxy?url=...").
+     Interceptamos esse fetch aqui e respondemos com os .apk reais de
+     repo-data/ — sem depender de service worker. */
+  var repoCache = {};
+  function installRepoRelay() {
+    if (window.__sinthRepoRelay) return;
+    window.__sinthRepoRelay = true;
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var marker = "repo-proxy?url=";
+      var at = url.indexOf(marker);
+      if (at < 0) return origFetch(input, init);
+      var target = decodeURIComponent(url.slice(at + marker.length));
+      var m = target.match(/dl-cdn\.alpinelinux\.org\/sinth\/main\/x86\/([^/?#]+)$/);
+      if (!m) {
+        /* rede online do guest: direto; CORS pode barrar conforme o site */
+        return origFetch(target, init).catch(function () {
+          return origFetch("https://api.codetabs.com/v1/proxy/?quest=" +
+            encodeURIComponent(target), init);
         });
-        setTimeout(function () { if (!done) { done = true; resolve(!!navigator.serviceWorker.controller); } }, 2500);
+      }
+      var file = m[1];
+      if (!repoCache[file]) {
+        repoCache[file] = origFetch("repo-data/" + file + ".b64.txt")
+          .then(function (r) {
+            if (!r.ok) throw new Error("repo HTTP " + r.status);
+            return r.text();
+          })
+          .then(function (t) { return b64ToBuffer(t.trim()); });
+      }
+      return repoCache[file].then(function (buf) {
+        return new Response(buf.slice(0), {
+          status: 200,
+          headers: { "Content-Type": "application/octet-stream" }
+        });
+      }).catch(function (err) {
+        delete repoCache[file];
+        return new Response("repo error: " + err.message, { status: 502 });
       });
-    }).catch(function () { return false; });
+    };
+  }
+
+  /* ---------- RAM adaptativa: celular recebe menos, desktop mais ---------- */
+  function guestRamMB() {
+    var dm = navigator.deviceMemory || 0; /* GB, Chrome/Android */
+    var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || "");
+    if (dm && dm <= 2) return 256;
+    if (mobile) return dm && dm <= 4 ? 320 : 384;
+    return 512;
   }
 
   /* ---------- payload em chunks base64 (kernel + initramfs) ---------- */
@@ -43,17 +94,50 @@
     return bytes.buffer;
   }
   function loadPart(manifest, key, label, from, to) {
-    var part = manifest[key], texts = new Array(part.chunks.length), done = 0;
-    return Promise.all(part.chunks.map(function (fn, i) {
-      return fetch("payload/" + fn).then(function (r) {
-        if (!r.ok) throw new Error("chunk " + fn + " HTTP " + r.status);
-        return r.text();
-      }).then(function (t) {
-        texts[i] = t; done++;
-        progress(from + (to - from) * done / part.chunks.length,
-          label + " (" + done + "/" + part.chunks.length + ")");
-      });
-    })).then(function () { return b64ToBuffer(texts.join("")); });
+    /* 3 chunks por vez, decodificando cada um direto no buffer final:
+       nao segura 28 MB de texto base64 nem abre 20 conexoes no celular. */
+    var part = manifest[key];
+    var out = new Uint8Array(part.size);
+    var done = 0, next = 0, offset = 0;
+    var offsets = part.chunks.map(function () { return 0; });
+    return new Promise(function (resolve, reject) {
+      function worker() {
+        if (next >= part.chunks.length) return Promise.resolve();
+        var i = next++, fn = part.chunks[i];
+        return fetch("payload/" + fn).then(function (r) {
+          if (!r.ok) throw new Error("chunk " + fn + " HTTP " + r.status);
+          return r.text();
+        }).then(function (t) {
+          var bin = atob(t.trim());
+          offsets[i] = bin.length;
+          var pos = 0;
+          for (var j = 0; j < i; j++) pos += offsets[j];
+          /* chunks fora de ordem: guarda e monta no fim se preciso */
+          if (pos + bin.length <= out.length && offsets.slice(0, i).every(function (v) { return v > 0; })) {
+            for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
+          } else {
+            part._pending = part._pending || {};
+            part._pending[i] = bin;
+          }
+          done++;
+          progress(from + (to - from) * done / part.chunks.length,
+            label + " (" + done + "/" + part.chunks.length + ")");
+          return worker();
+        });
+      }
+      Promise.all([worker(), worker(), worker()]).then(function () {
+        if (part._pending) {
+          var pos = 0;
+          for (var i = 0; i < part.chunks.length; i++) {
+            var bin = part._pending[i];
+            if (bin) for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
+            pos += offsets[i];
+          }
+          delete part._pending;
+        }
+        resolve(out.buffer);
+      }, reject);
+    });
   }
 
   function loadScript(src) {
@@ -103,6 +187,7 @@
     booting = true;
     bootEl.classList.remove("done");
     progress(2, "Preparando o Sinth OS…");
+    installRepoRelay();
     ensureSW().then(function () {
       progress(5, "Baixando o emulador…");
       return Promise.all([
@@ -121,7 +206,7 @@
       if (!term) makeTerm();
       emulator = new window.V86({
         wasm_path: V86_BASE + "v86.wasm",
-        memory_size: 512 * 1024 * 1024,
+        memory_size: guestRamMB() * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
         bios: { url: BIOS_BASE + "seabios.bin" },
         vga_bios: { url: BIOS_BASE + "vgabios.bin" },
@@ -142,7 +227,7 @@
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
             setTimeout(function () { bootEl.classList.add("done"); }, 350);
-            setStatus("Sinth OS 1.0 · kernel Linux 7.3 · xcape@sinth");
+            setStatus("Sinth OS 1.0 · kernel Linux 7.3 · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
           }
         }
