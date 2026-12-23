@@ -39,7 +39,7 @@
   if (!fsRoot || fsRoot.type !== "dir") {
     fsRoot = { name: "xcape", type: "dir", children: [
       { name: "Documentos", type: "dir", children: [
-        { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  pkg install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
+        { name: "boas-vindas.txt", type: "file", content: "Bem-vindo ao Sinth WebOS.\n\nEste é um desktop minimalista e futurista rodando no navegador.\nBotão direito no desktop (ou pressionar e segurar no toque)\nabre o menu de contexto.\nO Terminal boota um kernel Linux de verdade: experimente\n\n  neofetch\n  sudo apt update\n  sudo apt install tree\n\nOs arquivos daqui ficam guardados neste navegador.\n" }
       ] },
       { name: "Notas", type: "dir", children: [] },
       { name: "leia-me.txt", type: "file", content: "Sinth WebOS Debian Edition\nDebian GNU/Linux 13 (trixie), amd64 · kernel Linux\nUsuário: xcape\n" }
@@ -2543,9 +2543,9 @@
      "cd, cat, echo, mkdir, grep, find, tree (após instalar), htop, ps, ip addr.\n" +
      "help mostra este manual; help <topico> ou man <topico> abre a página do tópico " +
      "(ex.: man apt, man rede, man usuarios). Fechar a janela não mata o kernel: reabrir volta à mesma sessão."],
-    ["apt", "Pacotes: apt e pkg",
+    ["apt", "Pacotes: apt e dpkg",
      "sudo apt update atualiza os índices oficiais do Debian. sudo apt install <pacote> instala pacotes Debian reais via apt/dpkg; sudo apt remove <pacote> remove pacotes. " +
-     "A Loja de Apps encaminha a instalação para o apt nativo. Não há tradução para apk nem repositório Alpine."],
+     "A Loja de Apps encaminha a instalação para o apt nativo. Pacotes gráficos exigem um ambiente gráfico Linux, ainda não integrado às janelas do WebOS. Os pacotes são os oficiais do Debian; não há tradução para apk nem repositório Alpine."],
     ["arquivos", "Arquivos e Editor",
      "Arquivos guarda pastas e documentos neste navegador (criar pasta/arquivo, apagar, abrir no Editor). " +
      "O Editor de Texto edita, salva e baixa o arquivo. USB e Arquivos abre arquivos e pastas reais do aparelho; " +
