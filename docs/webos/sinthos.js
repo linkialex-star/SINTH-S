@@ -408,7 +408,7 @@
       });
     }).catch(function (err) {
       booting = false;
-      progress(0, "Falha ao baixar o sistema: " + err.message + " — toque para fechar e reabra o Terminal.");
+      progress(0, "Falha ao baixar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — toque para fechar e reabra o Terminal.");
       if (splash) splash.onclick = function () { hideSplash(); splash.onclick = null; };
       setStatus("Erro de download — reabra o Terminal");
     });

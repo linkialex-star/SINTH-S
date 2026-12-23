@@ -12,6 +12,14 @@
          dados locais neste navegador; o que exige servidor está rotulado
          como serviço completo dentro do próprio app. -->
     <link rel="stylesheet" href="./app.css" />
+    <style>
+      /* Revisão 23/12: no celular o cabeçalho estourava 19px (nav 409px em
+         tela de 390px) e cortava o último botão. Compacta só no mobile. */
+      @media (max-width: 480px) {
+        nav.ml-auto { gap: 0.25rem; }
+        nav.ml-auto button { padding-left: 0.5rem; padding-right: 0.5rem; }
+      }
+    </style>
     <script src="./app.js" type="module"></script>
   </head>
   <body>
