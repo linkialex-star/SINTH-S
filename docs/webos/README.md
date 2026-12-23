@@ -101,4 +101,4 @@ roda em PC x86 emulado.
 
 ## Migração para 64 bits — Debian 13 Trixie
 
-O terminal agora usa a arquitetura **amd64/x86-64**, com Debian 13 Trixie (stable) e kernel Linux amd64 empacotado pelo próprio Debian. O motor v86 original não executa kernels de 64 bits; por isso a compilação foi migrada para o projeto v86_64, que mantém a API JavaScript compatível e adiciona long mode x86-64. O emulador e BIOS são compilados/empacotados no workflow do projeto. A loja mantém apps WebOS e passa a instalar pacotes Debian reais com apt/dpkg no guest.
+O terminal agora usa a arquitetura **amd64/x86-64**, com Debian 13 Trixie (stable) e kernel Linux amd64 empacotado pelo próprio Debian. O motor v86 original não executa kernels de 64 bits; por isso a compilação foi migrada para o projeto v86_64, que mantém a API JavaScript compatível e adiciona long mode x86-64. O emulador e BIOS são compilados/empacotados no workflow do projeto. A loja mantém apps WebOS e instala pacotes Debian reais com apt/dpkg no guest. Os aplicativos gráficos nativos do Debian exigem um servidor gráfico no guest; o desktop WebOS não transforma automaticamente um pacote CLI em uma janela gráfica.
