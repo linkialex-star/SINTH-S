@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm init -y
+      - name: Validate JavaScript syntax\n        run: node --check docs/webos/sinthos.js\n      - run: npm init -y
       - run: npm install --save-dev @playwright/test
       - run: npx playwright install --with-deps chromium
       - name: Wait for latest GitHub Pages deployment
@@ -37,8 +37,8 @@ jobs:
             size="$(printf '%s' "$manifest" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("initramfs",{}).get("size",0))' 2>/dev/null || echo 0)"
             arch="$(printf '%s' "$manifest" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("architecture",""))' 2>/dev/null || true)"
             distro="$(printf '%s' "$manifest" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("distribution",""))' 2>/dev/null || true)"
-            if printf '%s' "$page" | grep -q "sinthos.js?v=20261223-amd64-25" && [ "$size" -gt 0 ] && [ "$size" -lt 500000000 ] && [ "$arch" = "amd64" ] && [ "$distro" = "Debian GNU/Linux 13 (trixie)" ]; then
-              echo "Latest Debian 13 amd64 assets and initramfs are published ($size bytes)."
+            if printf '%s' "$page" | grep -q "sinthos.js?v=20261223-amd64-25" && [ "$size" -gt 0 ] && [ "$size" -lt 300000000 ] && [ "$arch" = "amd64" ] && [ "$distro" = "Debian GNU/Linux 13 (trixie)" ]; then
+              echo "Optimized Debian 13 amd64 assets and initramfs are published ($size bytes)."
               exit 0
             fi
             sleep 10
