@@ -1,0 +1,34 @@
+{
+ "kernel": {
+  "size": 8716800,
+  "sha256": "1aabeeaf8932512fee73c071150f5255796902deaae379a819a7ae8ac7d1239b",
+  "chunks": [
+   "kernel-00.txt",
+   "kernel-01.txt",
+   "kernel-02.txt",
+   "kernel-03.txt",
+   "kernel-04.txt",
+   "kernel-05.txt",
+   "kernel-06.txt",
+   "kernel-07.txt"
+  ]
+ },
+ "initramfs": {
+  "size": 12893220,
+  "sha256": "ff1d3365501121d354b03f6d14505e7956eab3471d7fa3a684626414bdbaa781",
+  "chunks": [
+   "initramfs-00.txt",
+   "initramfs-01.txt",
+   "initramfs-02.txt",
+   "initramfs-03.txt",
+   "initramfs-04.txt",
+   "initramfs-05.txt",
+   "initramfs-06.txt",
+   "initramfs-07.txt",
+   "initramfs-08.txt",
+   "initramfs-09.txt",
+   "initramfs-10.txt",
+   "initramfs-11.txt"
+  ]
+ }
+}

@@ -29,6 +29,7 @@
   @media (prefers-reduced-motion:no-preference){.frame{animation:rise .9s cubic-bezier(.22,1,.36,1) both}@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.995)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="terminal.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
 <nav class="nav" aria-label="Plataformas Sinth"><div class="nav-inner">
@@ -53,9 +54,9 @@
 </main>
 <section class="term-section" aria-label="Terminal do Sinth WebOS">
   <div class="term-head">
-    <p class="kicker">Terminal · base Linux Mint</p>
-    <h2>Um terminal de verdade,<br />dentro do WebOS.</h2>
-    <p class="sub">Shell estilo bash com arquivos seus, salvos neste navegador: crie pastas, escreva, procure, instale pacotes simulados. Comece com <strong>help</strong> ou <strong>neofetch</strong>.</p>
+    <p class="kicker">Sinth OS · Linux de verdade</p>
+    <h2>Um Linux de verdade,<br />dentro do WebOS.</h2>
+    <p class="sub">Distro própria e leve, estilo Termux: kernel Linux 7.3 bootando no seu navegador, bash, sudo, <strong>pkg</strong> e <strong>sudo apt update</strong> instalando pacotes reais. Toque no Terminal e espere o boot.</p>
   </div>
   <div class="desktop" id="sinthDesktop">
     <div class="desk-icons">
@@ -75,13 +76,15 @@
         </span>
       </div>
       <div class="term" id="termBody">
-        <div id="termOut" aria-live="polite"></div>
-        <div class="term-line">
-          <span class="prompt" id="termPrompt"></span>
-          <input id="termInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Linha de comando do terminal" />
+        <div id="xterm" aria-label="Terminal do Sinth OS"></div>
+        <div class="boot-overlay" id="bootOverlay">
+          <div class="boot-logo" aria-hidden="true">&gt;_</div>
+          <p id="bootMsg">Toque no Terminal para ligar o Sinth OS.</p>
+          <div class="boot-bar"><div id="bootBarFill"></div></div>
+          <p class="boot-note">Primeira vez baixa o sistema (~22 MB) e guarda em cache. O boot do kernel leva alguns segundos.</p>
         </div>
       </div>
-      <div class="term-status"><span><b>Sinth WebOS</b> · terminal no navegador</span><span>arquivos virtuais salvos neste aparelho</span></div>
+      <div class="term-status"><span id="termStatus"><b>Sinth OS</b> · desligado — toque no Terminal</span><span>Ctrl+Alt+T abre · Alt+Tab alterna · Ctrl+Shift+C/V copia/cola</span></div>
     </div>
     <div class="dock" aria-label="Dock do Sinth WebOS">
       <a href="../" aria-label="Sinth — plataformas"><span aria-hidden="true">S</span><span class="tip">Sinth</span></a>
@@ -91,9 +94,11 @@
       <a href="../sobre/" aria-label="Sobre a Sinth"><span aria-hidden="true">i</span><span class="tip">Sobre</span></a>
     </div>
   </div>
-  <p class="note">Honestidade do sistema: no navegador não roda um kernel Linux real — este é o terminal funcional do WebOS, com a experiência e os comandos do Mint, sistema de arquivos virtual persistente e <em>apt</em> simulado. Nada é instalado no seu aparelho.</p>
+  <p class="note">Honestidade do sistema: é um kernel Linux 7.3 real emulando um PC x86 no seu navegador (v86/WebAssembly), com a distro Sinth OS (base Alpine, leve estilo Termux). <em>pkg</em> e <em>apt</em> instalam pacotes reais do repositório Sinth; a rede online do guest passa pelo navegador e pode falhar conforme o site. A sessão vive na memória: recarregar a página reinicia o sistema. Nada é instalado no seu aparelho.</p>
 </section>
-<script src="terminal.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
+<script src="sinthos.js" defer></script>
 <footer><div class="footer-inner"><span>sinth — xcape</span><span>One Core. Infinite Directions.</span><span>2026</span></div></footer>
 </body>
 </html>
