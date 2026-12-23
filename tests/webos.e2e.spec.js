@@ -15,7 +15,7 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.locator("#menuBtn").click();
     const menuApps = page.locator("#menuApps .menu-app[data-app]");
     const ids = await menuApps.evaluateAll(nodes => [...new Set(nodes.map(n => n.dataset.app))]);
-    expect(ids.length).toBeGreaterThanOrEqual(17);
+    expect(ids.length).toBeGreaterThanOrEqual(19);
     await page.locator("#menuBtn").click(); // close menu before the launch loop
 
     // Launch every application exposed in the Start menu.
@@ -62,6 +62,24 @@ test.describe("Sinth WebOS browser regression", () => {
     await expect(page.locator("#menuApps .menu-app")).toHaveCount(1);
     await page.locator("#menuApps .menu-app").click();
     await expect(page.locator("#winLayer .win")).toBeVisible();
+
+    // Control panel, quick settings, brightness and show-desktop behavior.
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("painel"));
+    const control = page.locator('#winLayer .win[data-app="painel"]');
+    await expect(control).toBeVisible();
+    for (const label of ["Som","Rede","Bluetooth","Localização","Tela e brilho","Aplicativos"]) {
+      await expect(control.getByText(label,{exact:true})).toBeVisible();
+    }
+    await page.locator("#trayQuick").click();
+    await expect(page.locator("#quickPanel")).not.toHaveClass(/hidden/);
+    await expect(page.locator("#quickCalendar .cal-grid")).toBeVisible();
+    await page.locator("#quickBrightness").fill("85");
+    await expect(page.locator("#quickBrightnessValue")).toHaveText("85%");
+    await page.locator("#quickClose").click();
+    await page.locator("#showDesktop").click();
+    await expect(control).toHaveClass(/hidden/);
+    await page.locator("#showDesktop").click();
+    await expect(control).toBeVisible();
 
     // Clock/calendar and network tray.
     await page.locator("#trayClock").click();
