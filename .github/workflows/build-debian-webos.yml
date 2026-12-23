@@ -58,6 +58,8 @@ jobs:
           printf '%s\n' 'v86_64 from portlandhodl/v86_64 (BSD-2-Clause); built from master in CI.' > docs/webos/vendor/v86_64/ORIGIN.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo _build/ >> .git/info/exclude
+          git pull --rebase origin main
           git add docs/webos/vendor/v86_64
           git commit -m "Vendor x86-64 v86_64 emulator for Debian amd64" || true
           git push
