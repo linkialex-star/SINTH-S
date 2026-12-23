@@ -87,7 +87,7 @@
     { id: "usuarios", name: "Usuários", icon: "👥", desc: "Usuários, grupos e sudo", w: 760, h: 600, desk: false, pin: false },
     { id: "rede", name: "Rede", icon: "🌐", desc: "Conectividade, IP e DNS", w: 760, h: 580, desk: false, pin: false },
     { id: "logs", name: "Logs do Sistema", icon: "📜", desc: "Boot, kernel e eventos", w: 820, h: 600, desk: false, pin: false },
-    { id: "atualizacoes", name: "Atualizações", icon: "🔄", desc: "Verificar e aplicar pelo repositório Sinth", w: 760, h: 560, desk: false, pin: false },
+    { id: "atualizacoes", name: "Atualizações", icon: "🔄", desc: "Verificar e aplicar atualizações Debian", w: 760, h: 560, desk: false, pin: false },
     { id: "help", name: "Help", icon: "📖", desc: "Manual completo do sistema", w: 820, h: 620, desk: true, pin: false },
     { id: "sobre", name: "Sobre o Sistema", icon: "💻", desc: "Kernel, hardware e limites", w: 680, h: 560, desk: true, pin: false }
   ];
@@ -1126,9 +1126,9 @@
   ];
   var STORE_PKGS = [
     ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
-    ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite","Banco de dados SQLite"],
+    ["rsync","Sincronização de arquivos"],["wget","Baixar arquivos pela rede"],["sqlite3","Banco de dados SQLite"],
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
-    ["openssh","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"]
+    ["openssh-client","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"]
   ];
   /* 10 sugestões por categoria (apps do desktop e pacotes reais) */
   var STORE_SUGGESTIONS = {
@@ -1821,7 +1821,7 @@
       }
       wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
         "<p>Busque, navegue pelas categorias e instale de verdade: apps do desktop ganham ícone; " +
-        "pacotes do sistema instalam no Linux real pelo repositório Sinth.</p>" +
+        "pacotes do sistema instalam pelo apt nativo do Debian.</p>" +
         "<p><input id='storeSearch' type='search' placeholder='Buscar apps e pacotes…' value='" + esc(query) + "' " +
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
         "<div class='seg'>" +
@@ -2241,7 +2241,7 @@
     rec.body.appendChild(wrap);
     function render(out, msg) {
       wrap.innerHTML = "<h2>👥 Usuários e permissões</h2>" +
-        "<p>Usuários e grupos do Linux real (guest). Criar, remover e dar sudo (grupo <code>wheel</code>) " +
+        "<p>Usuários e grupos do Linux real (guest). Criar, remover e dar sudo (grupo <code>sudo</code>) " +
         "acontece de verdade no sistema — vale enquanto a sessão vive; recarregar a página reinicia o guest.</p>" +
         guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
         "<p><button type='button' class='btn primary' id='usrRefresh'>Ler usuários do guest</button></p>" +
@@ -2253,7 +2253,7 @@
         "<h3>Gerenciar</h3>" +
         "<p><input id='usrTarget' placeholder='usuário alvo' autocomplete='off' " +
         "style='padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'> " +
-        "<button type='button' class='btn' id='usrSudo'>Dar sudo (wheel)</button> " +
+        "<button type='button' class='btn' id='usrSudo'>Dar sudo (sudo)</button> " +
         "<button type='button' class='btn' id='usrNoSudo'>Tirar sudo</button> " +
         "<button type='button' class='btn danger' id='usrDel'>Remover usuário</button></p>" +
         "<p>O usuário <b>xcape</b> é o dono da sessão, com sudo sem senha. O <b>root</b> existe no guest e é alcançado via <code>sudo</code>.</p>";
@@ -2272,7 +2272,7 @@
       wrap.querySelector("#usrAdd").addEventListener("click", function () {
         var name = wrap.querySelector("#usrName").value.trim();
         if (!validName(name)) { render(out, "Nome inválido: use letras minúsculas, números, _ ou -."); return; }
-        guestRun("sudo adduser -D -h /home/" + name + " -s /bin/sh " + name + " </dev/null 2>&1; id " + name, 30000)
+        guestRun("sudo useradd -m -d /home/" + name + " -s /bin/bash " + name + " </dev/null 2>&1; id " + name, 30000)
           .then(function () { logEvent("usuarios", "usuário criado: " + name); readUsers("Usuário " + name + " criado no guest ✓"); })
           .catch(function (e) { render(out, e.message); });
       });
@@ -2286,19 +2286,19 @@
       }
       wrap.querySelector("#usrSudo").addEventListener("click", function () {
         var name = target(); if (!name) return;
-        guestRun("sudo addgroup " + name + " wheel 2>&1; id " + name, 30000)
-          .then(function () { readUsers(name + " entrou no grupo wheel (sudo) ✓"); })
+        guestRun("sudo usermod -aG " + name + " sudo 2>&1; id " + name, 30000)
+          .then(function () { readUsers(name + " entrou no grupo sudo (sudo) ✓"); })
           .catch(function (e) { render(out, e.message); });
       });
       wrap.querySelector("#usrNoSudo").addEventListener("click", function () {
         var name = target(); if (!name) return;
-        guestRun("sudo delgroup " + name + " wheel 2>&1; id " + name, 30000)
-          .then(function () { readUsers(name + " saiu do grupo wheel ✓"); })
+        guestRun("sudo gpasswd -d " + name + " sudo 2>&1; id " + name, 30000)
+          .then(function () { readUsers(name + " saiu do grupo sudo ✓"); })
           .catch(function (e) { render(out, e.message); });
       });
       wrap.querySelector("#usrDel").addEventListener("click", function () {
         var name = target(); if (!name) return;
-        guestRun("sudo deluser " + name + " 2>&1; id " + name + " 2>&1", 30000)
+        guestRun("sudo userdel -r " + name + " 2>&1; id " + name + " 2>&1", 30000)
           .then(function () { logEvent("usuarios", "usuário removido: " + name); readUsers("Usuário " + name + " removido do guest ✓"); })
           .catch(function (e) { render(out, e.message); });
       });
@@ -2427,13 +2427,13 @@
     render();
   }
 
-  /* Atualizações: repositório Sinth de verdade, verificar e aplicar */
+  /* Atualizações: repositórios oficiais Debian de verdade, verificar e aplicar */
   function buildAtualizacoes(rec) {
     var wrap = el("div", "scroll");
     rec.body.appendChild(wrap);
     function render(out, msg) {
       wrap.innerHTML = "<h2>🔄 Atualizações</h2>" +
-        "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositório Sinth</b> " +
+        "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositórios oficiais Debian</b> " +
         "(o mesmo do <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
         "publicando uma nova versão da página — o cache troca sozinho na próxima abertura.</p>" +
         guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
@@ -2489,7 +2489,7 @@
     ["loja", "Loja de Apps",
      "A Loja tem busca e categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão), " +
      "com 10 sugestões em cada uma. Apps do desktop instalam ícone na área de trabalho e no menu; " +
-     "pacotes do sistema instalam no Linux real pelo repositório Sinth, com a instalação visível no Terminal. Desinstalar remove de verdade."],
+     "pacotes do sistema instalam no Linux real pelo repositórios oficiais Debian, com a instalação visível no Terminal. Desinstalar remove de verdade."],
     ["sessao", "Salvar e importar sessão (.config)",
      "Salvar sessão (menu Início, área de trabalho, menu de contexto e Configurações) exporta sinth-webos-xcape.config " +
      "com papel de parede, memória, apps instalados, pacotes, arquivos e notas. Importar sessão carrega um .config e restaura tudo na hora."],
@@ -2498,8 +2498,8 @@
      "a tela de carregamento mostra a barra de progresso e a última linha do boot. O app Serviços mostra o estado real, " +
      "processos (ps), uptime e scripts de init lidos ao vivo do guest."],
     ["usuarios", "Usuários e permissões",
-     "O usuário da sessão é xcape (uid 1000, grupo wheel = sudo sem senha); o root é alcançado via sudo. " +
-     "O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (wheel) de verdade. " +
+     "O usuário da sessão é xcape (uid 1000, grupo sudo = sudo sem senha); o root é alcançado via sudo. " +
+     "O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (sudo) de verdade. " +
      "Vale enquanto a sessão vive: recarregar a página reinicia o guest."],
     ["rede", "Rede",
      "O app Rede mostra conectividade, tipo e estimativas do navegador, testa IP público e DNS de verdade e lê a rede do guest " +
