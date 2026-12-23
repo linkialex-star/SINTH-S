@@ -24,9 +24,9 @@ cat > /etc/hosts <<EOF
 127.0.1.1 sinth
 EOF
 cat > /etc/apt/sources.list <<EOF
-deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
-deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
-deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
+deb https://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
+deb https://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
+deb https://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 EOF
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bash-completion
@@ -110,5 +110,5 @@ git stash push -u -m "generated Debian payload"
 git pull --rebase origin main
 git stash pop
 git add "$ROOT/payload"
-git commit -m "Build Debian 13 minimal root filesystem for Sinth WebOS"
+git commit -m "Build Debian 12 minimal root filesystem for Sinth WebOS"
 git push
