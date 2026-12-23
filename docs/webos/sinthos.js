@@ -67,8 +67,7 @@
     if (settings.ram !== "auto") return parseInt(settings.ram, 10);
     var h = hw();
     if (h.deviceMemoryGB && h.deviceMemoryGB <= 2) return 256;
-    if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 384 : 512;
-    if (h.deviceMemoryGB >= 8 && h.cores >= 8) return 1024;
+    if (h.mobile) return h.deviceMemoryGB && h.deviceMemoryGB <= 4 ? 256 : 384;
     return 512;
   }
 
@@ -611,14 +610,26 @@
     }, wait);
   }
 
+  var splashConsoleLines = [];
+  function splashConsoleWrite(line) {
+    var panel = $("splashConsole");
+    if (!panel || !line) return;
+    var clean = stripAnsi(String(line)).replace(/\\s+/g, " ").trim();
+    if (!clean) return;
+    splashConsoleLines.push(clean.slice(0, 150));
+    if (splashConsoleLines.length > 10) splashConsoleLines.shift();
+    panel.textContent = splashConsoleLines.join("\\n");
+    panel.scrollTop = panel.scrollHeight;
+  }
   function progress(pct, msg) {
     if (bootBar) bootBar.style.width = Math.round(pct) + "%";
     if (bootMsg && msg) bootMsg.textContent = msg;
+    if (msg) splashConsoleWrite("[" + Math.round(pct) + "%] " + msg);
     splashProgress(pct, msg);
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-24", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-25", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -650,36 +661,37 @@
   }
   function loadPart(manifest, key, label, from, to) {
     var part = manifest[key];
+    if (!part || !part.size || !Array.isArray(part.chunks) || !part.chunks.length) {
+      return Promise.reject(new Error("Manifesto inválido para " + key + "."));
+    }
     var out = new Uint8Array(part.size);
-    var done = 0, next = 0, offsets = part.chunks.map(function () { return 0; });
-    return new Promise(function (resolve, reject) {
-      function worker() {
-        if (next >= part.chunks.length) return Promise.resolve();
-        var i = next++, fn = part.chunks[i];
-        return fetch("payload/" + fn).then(function (r) {
+    var done = 0, offset = 0, started = performance.now();
+    return part.chunks.reduce(function (chain, fn) {
+      return chain.then(function () {
+        return fetch("payload/" + fn, { cache: "force-cache" }).then(function (r) {
           if (!r.ok) throw new Error("chunk " + fn + " HTTP " + r.status);
           return r.text();
-        }).then(function (t) {
-          var bin = atob(t.trim());
-          offsets[i] = bin.length;
-          part._pending = part._pending || {};
-          part._pending[i] = bin;
+        }).then(function (encoded) {
+          var binary = atob(encoded.trim());
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          if (offset + bytes.length > out.length) throw new Error("Chunk excede o tamanho declarado: " + fn);
+          out.set(bytes, offset);
+          offset += bytes.length;
           done++;
-          progress(from + (to - from) * done / part.chunks.length,
-            label + " (" + done + "/" + part.chunks.length + ")");
-          return worker();
+          if (done === 1 || done % 4 === 0 || done === part.chunks.length) {
+            var elapsed = Math.max(0.25, (performance.now() - started) / 1000);
+            var mb = (offset / 1048576).toFixed(1);
+            var speed = (offset / 1048576 / elapsed).toFixed(1);
+            progress(from + (to - from) * done / part.chunks.length,
+              label + " · " + mb + " / " + (part.size / 1048576).toFixed(1) + " MB · " + speed + " MB/s");
+          }
+          encoded = null; binary = null; bytes = null;
         });
-      }
-      Promise.all([worker(), worker(), worker()]).then(function () {
-        var pos = 0;
-        for (var i = 0; i < part.chunks.length; i++) {
-          var bin = part._pending && part._pending[i];
-          if (bin) for (var k = 0; k < bin.length; k++) out[pos + k] = bin.charCodeAt(k);
-          pos += offsets[i];
-        }
-        delete part._pending;
-        resolve(out.buffer);
-      }, reject);
+      });
+    }, Promise.resolve()).then(function () {
+      if (offset !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + offset + "/" + part.size + " bytes).");
+      return out.buffer;
     });
   }
   function loadScript(src) {
@@ -735,7 +747,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
+        fetch("payload/manifest.json?v=20261223-amd64-25", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
@@ -748,7 +760,7 @@
             .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
         });
     }).then(function (img) {
-      progress(95, "Ligando a máquina…");
+      progress(94, "Criando a máquina virtual x86-64…");
       if (!term) makeTerm();
       var h = hw();
       emulator = new window.V86({
@@ -782,7 +794,7 @@
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
-            progress(100, "Sinth OS no ar.");
+            progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
             setTimeout(function () {
               bootEl.classList.add("done"); hideSplash();
@@ -797,7 +809,7 @@
         }
       });
       emulator.add_listener("emulator-ready", function () {
-        progress(97, "Boot do kernel Linux… (pode levar alguns segundos)");
+        progress(96, "Emulador pronto · aguardando kernel e Debian…");
       });
     }).catch(function (err) {
       booting = false;
@@ -2721,11 +2733,11 @@
     if (manualInstalled || !booted) return;
     manualInstalled = true;
     Promise.all([
-      fetch("manual.txt?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) {
+      fetch("manual.txt?v=20261223-amd64-25", { cache: "no-store" }).then(function (r) {
         if (!r.ok) throw new Error("manual HTTP " + r.status);
         return r.text();
       }),
-      fetch("sinth-help.sh?v=20261223-amd64-24", { cache: "no-store" }).then(function (r) {
+      fetch("sinth-help.sh?v=20261223-amd64-25", { cache: "no-store" }).then(function (r) {
         if (!r.ok) throw new Error("help HTTP " + r.status);
         return r.text();
       })
