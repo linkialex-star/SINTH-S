@@ -9,6 +9,10 @@ on:
       - "tests/webos.e2e.spec.js"
       - ".github/workflows/webos-e2e.yml"
 
+concurrency:
+  group: sinth-webos-e2e
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
