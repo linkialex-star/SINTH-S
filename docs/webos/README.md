@@ -37,7 +37,7 @@ kernel.
 - Primeiro boot baixa kernel + initramfs Debian 13 amd64 (tamanho verificado no manifesto) (kernel + initramfs em chunks) e guarda em
   cache via service worker; o boot leva alguns segundos.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
-  persistência ainda. Emulador x86 32-bit, 512 MB de RAM.
+  persistência ainda. Emulador x86-64, 512 MB de RAM.
 - A rede online do guest passa pelo navegador (CORS): o repositórios oficiais Debian
   sempre funciona; sites externos podem falhar conforme o destino.
 - Nada é instalado no aparelho do visitante. Nenhuma senha ou chave
