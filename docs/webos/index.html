@@ -5,11 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sinth WebOS — Desktop Linux no navegador</title>
 <meta name="description" content="Sinth WebOS: desktop minimalista e futurista em aero glass, com kernel Linux real, terminal, arquivos e programas funcionais, direto no navegador." />
-<link rel="stylesheet" href="terminal.css?v=20261223-9" />
+<link rel="stylesheet" href="terminal.css?v=20261223-11" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
 </head>
 <body>
-<div class="desktop wp-espaco" id="sinthDesktop">
+<div class="desktop wp-espaco" id="sinthDesktop" data-session="vista">
+  <div class="brand" aria-hidden="true"><span class="brand-mark">S</span><span>SINTH WEBOS</span></div>
+  <div class="session-switcher" role="group" aria-label="Aparência do sistema">
+    <button type="button" data-session-btn="vista">Vista Aero</button>
+    <button type="button" data-session-btn="xp">XP</button>
+    <button type="button" data-session-btn="7">7 Aero</button>
+  </div>
   <!-- ícones da área de trabalho -->
   <div class="desk-icons" id="deskIcons" aria-label="Área de trabalho"></div>
 
@@ -53,17 +59,22 @@
   <!-- calendário do relógio -->
   <div class="calendar hidden" id="calendar" role="dialog" aria-label="Calendário"></div>
 
-  <!-- abertura: Sinth metálico, WebOS surgindo, logo-planeta girando no espaço
-       + barra de progresso honesta do boot real -->
+  <!-- abertura cinematográfica: fundo preto, explosão no espaço, Sinth Web OS
+       moldado em ferro/aço com faíscas, barra branca do boot real -->
   <div class="boot-splash" id="bootSplash" role="status" aria-label="Carregando o Sinth WebOS">
     <div class="splash-stars" aria-hidden="true"></div>
+    <div class="blast" aria-hidden="true"></div>
+    <div class="shockwave" aria-hidden="true"></div>
+    <div class="shockwave late" aria-hidden="true"></div>
+    <div class="sparks" aria-hidden="true"><i style="--x:-55px;--y:69px;--d:1.04s;--s:2.2px"></i><i style="--x:-169px;--y:-24px;--d:0.09s;--s:3.3px"></i><i style="--x:184px;--y:27px;--d:0.11s;--s:2.2px"></i><i style="--x:-249px;--y:79px;--d:0.20s;--s:2.6px"></i><i style="--x:-214px;--y:-137px;--d:0.92s;--s:3.0px"></i><i style="--x:99px;--y:-9px;--d:1.37s;--s:2.7px"></i><i style="--x:72px;--y:57px;--d:0.49s;--s:4.0px"></i><i style="--x:94px;--y:125px;--d:1.02s;--s:2.9px"></i><i style="--x:-99px;--y:-19px;--d:0.10s;--s:2.5px"></i><i style="--x:-79px;--y:-105px;--d:0.50s;--s:3.5px"></i><i style="--x:-152px;--y:28px;--d:1.27s;--s:3.7px"></i><i style="--x:8px;--y:137px;--d:0.84s;--s:4.2px"></i><i style="--x:-20px;--y:-96px;--d:1.57s;--s:2.3px"></i><i style="--x:-229px;--y:80px;--d:0.24s;--s:3.2px"></i><i style="--x:236px;--y:36px;--d:1.22s;--s:3.4px"></i><i style="--x:114px;--y:-70px;--d:1.11s;--s:3.5px"></i><i style="--x:-170px;--y:-58px;--d:1.34s;--s:4.4px"></i><i style="--x:-239px;--y:24px;--d:0.10s;--s:3.8px"></i><i style="--x:-191px;--y:-157px;--d:1.32s;--s:2.7px"></i><i style="--x:-183px;--y:99px;--d:0.04s;--s:3.2px"></i><i style="--x:57px;--y:63px;--d:0.09s;--s:3.9px"></i><i style="--x:101px;--y:66px;--d:0.63s;--s:4.2px"></i><i style="--x:169px;--y:58px;--d:0.88s;--s:4.2px"></i><i style="--x:121px;--y:-162px;--d:0.45s;--s:3.0px"></i><i style="--x:-185px;--y:141px;--d:1.53s;--s:2.4px"></i><i style="--x:64px;--y:79px;--d:0.37s;--s:3.2px"></i><i style="--x:-127px;--y:-49px;--d:0.01s;--s:3.0px"></i><i style="--x:-150px;--y:99px;--d:1.52s;--s:3.7px"></i><i style="--x:-230px;--y:-13px;--d:1.08s;--s:2.1px"></i><i style="--x:217px;--y:-98px;--d:1.40s;--s:4.0px"></i><i style="--x:-141px;--y:70px;--d:0.17s;--s:3.6px"></i><i style="--x:97px;--y:24px;--d:0.33s;--s:2.4px"></i><i style="--x:-54px;--y:53px;--d:0.00s;--s:2.4px"></i><i style="--x:139px;--y:64px;--d:0.04s;--s:4.2px"></i><i style="--x:-93px;--y:-50px;--d:0.40s;--s:2.9px"></i><i style="--x:-77px;--y:55px;--d:1.36s;--s:4.5px"></i></div>
     <div class="splash-stage" aria-hidden="true">
-      <div class="planet"><span class="planet-s">S</span><i class="planet-ring"></i><i class="planet-shade"></i></div>
-      <div class="splash-word"><span class="splash-sinth">sinth</span><span class="splash-webos">WebOS</span></div>
+      <div class="splash-word"><span class="splash-sinth">Sinth</span><span class="splash-webos">Web&nbsp;OS</span></div>
+      <div class="steel-line" aria-hidden="true"></div>
     </div>
     <div class="splash-bar"><div id="splashBarFill"></div></div>
     <p class="splash-msg" id="splashMsg">Carregando o sistema…</p>
     <p class="splash-pct" id="splashPct"></p>
+    <p class="splash-svc" id="splashSvc" aria-hidden="true"></p>
   </div>
 
   <!-- tela de bloqueio / desligado -->
@@ -71,12 +82,13 @@
     <div class="lock-clock" id="lockClock"></div>
     <div class="lock-user"><span class="avatar big" aria-hidden="true">x</span><b>xcape</b></div>
     <button class="lock-btn" id="lockBtn" type="button">Entrar</button>
+    <label class="lock-auto" id="lockAutoRow"><input type="checkbox" id="lockAutologin" /> Entrar direto na próxima vez</label>
     <p class="lock-note" id="lockNote"></p>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" defer></script>
-<script src="sinthos.js?v=20261223-9" defer></script>
+<script src="sinthos.js?v=20261223-11" defer></script>
 </body>
 </html>

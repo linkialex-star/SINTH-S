@@ -1,0 +1,110 @@
+Manual do Sinth WebOS — topicos:
+  inicio  Primeiros passos
+  terminal  Terminal e comandos
+  apt  Pacotes: apt e pkg
+  arquivos  Arquivos e Editor
+  firefox  Firefox (navegador padrão)
+  loja  Loja de Apps
+  sessao  Salvar e importar sessão (.config)
+  servicos  Serviços e inicialização
+  usuarios  Usuários e permissões
+  rede  Rede
+  logs  Logs do sistema
+  atualizacoes  Atualizações
+  dispositivos  Dispositivos, USB e hardware
+  remoto  Área de Trabalho Remota
+  limites  Limites honestos
+
+Uso: help [topico] | man <topico> | sinth-help [topico]
+
+@@inicio Primeiros passos
+Primeiros passos
+================
+
+O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota na inicialização, a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.
+Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. Atalhos: Ctrl+Alt+T Terminal, Super menu, Alt+Tab alterna janelas, Alt+F4 fecha, Alt+F10 maximiza.
+
+@@terminal Terminal e comandos
+Terminal e comandos
+===================
+
+O Terminal fala com a serial do kernel real — nada é simulado. Experimente: neofetch, uname -a, ls, cd, cat, echo, mkdir, grep, find, tree (após instalar), htop, ps, ip addr.
+help mostra este manual; help <topico> ou man <topico> abre a página do tópico (ex.: man apt, man rede, man usuarios). Fechar a janela não mata o kernel: reabrir volta à mesma sessão.
+
+@@apt Pacotes: apt e pkg
+Pacotes: apt e pkg
+==================
+
+sudo apt update atualiza o índice do repositório Sinth (123 pacotes). sudo apt install <pacote> instala de verdade (ex.: tree, git, tmux); pkg install <pacote> faz o mesmo no estilo Termux. A camada apt traduz a sintaxe para o gerenciador real (apk) — declarado em apt --help. A Loja de Apps instala pacotes do sistema e apps do desktop; Atualizações verifica e aplica pelo mesmo repositório.
+
+@@arquivos Arquivos e Editor
+Arquivos e Editor
+=================
+
+Arquivos guarda pastas e documentos neste navegador (criar pasta/arquivo, apagar, abrir no Editor). O Editor de Texto edita, salva e baixa o arquivo. USB e Arquivos abre arquivos e pastas reais do aparelho; texto abre direto no Editor. Os arquivos do desktop são separados do sistema de arquivos do guest Linux.
+
+@@firefox Firefox (navegador padrão)
+Firefox (navegador padrão)
+==========================
+
+O Firefox é o navegador padrão: barra de endereço/pesquisa, página inicial com atalhos e páginas abrindo dentro da janela. Sites que proíbem incorporação (X-Frame-Options) usam o botão ↗ para abrir fora — limite do site, declarado na janela.
+
+@@loja Loja de Apps
+Loja de Apps
+============
+
+A Loja tem busca e categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão), com 10 sugestões em cada uma. Apps do desktop instalam ícone na área de trabalho e no menu; pacotes do sistema instalam no Linux real pelo repositório Sinth, com a instalação visível no Terminal. Desinstalar remove de verdade.
+
+@@sessao Salvar e importar sessão (.config)
+Salvar e importar sessão (.config)
+==================================
+
+Salvar sessão (menu Início, área de trabalho, menu de contexto e Configurações) exporta sinth-webos-xcape.config com papel de parede, memória, apps instalados, pacotes, arquivos e notas. Importar sessão carrega um .config e restaura tudo na hora.
+
+@@servicos Serviços e inicialização
+Serviços e inicialização
+========================
+
+Na abertura, o kernel boota e o init do Sinth OS sobe os serviços (shell, rede do guest, repositório, desktop, Firefox); a tela de carregamento mostra a barra de progresso e a última linha do boot. O app Serviços mostra o estado real, processos (ps), uptime e scripts de init lidos ao vivo do guest.
+
+@@usuarios Usuários e permissões
+Usuários e permissões
+=====================
+
+O usuário da sessão é xcape (uid 1000, grupo wheel = sudo sem senha); o root é alcançado via sudo. O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (wheel) de verdade. Vale enquanto a sessão vive: recarregar a página reinicia o guest.
+
+@@rede Rede
+Rede
+====
+
+O app Rede mostra conectividade, tipo e estimativas do navegador, testa IP público e DNS de verdade e lê a rede do guest (ip addr, rotas, /etc/resolv.conf). O ícone de rede no painel abre o app. O navegador não expõe IP local nem o DNS configurado; sites externos do guest podem barrar por CORS.
+
+@@logs Logs do sistema
+Logs do sistema
+===============
+
+Logs do Sistema reúne eventos do desktop, linhas do boot/kernel (serial do guest) e o dmesg do Linux real, com filtros e download em .txt. É o lugar para diagnosticar boot, rede e atualizações.
+
+@@atualizacoes Atualizações
+Atualizações
+============
+
+Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apk version) e aplica com apk upgrade de verdade. O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura.
+
+@@dispositivos Dispositivos, USB e hardware
+Dispositivos, USB e hardware
+============================
+
+USB e Arquivos reconhece dispositivos USB (WebUSB: fabricante, produto, VID/PID), abre arquivos/pastas do aparelho, enumera câmera/microfone/saída de áudio e mostra armazenamento e bateria. O Gerenciador do Sistema mostra recursos ao vivo e hardware detectado. Limite honesto: sem acesso cru a disco, GPU ou USB dentro do guest — o navegador expõe só as APIs próprias.
+
+@@remoto Área de Trabalho Remota
+Área de Trabalho Remota
+=======================
+
+Cliente VNC real (noVNC): informe o endereço ws:// ou wss:// de um websockify e a senha, se houver; mouse e teclado funcionam na tela remota. VNC TCP puro (porta 5900) precisa de websockify na frente, pois o navegador não abre TCP direto.
+
+@@limites Limites honestos
+Limites honestos
+================
+
+O Linux roda num PC x86 emulado (v86/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. Primeiro boot baixa ~22 MB e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). Nada aqui finge ser o que não é: o que não funciona, o sistema declara.

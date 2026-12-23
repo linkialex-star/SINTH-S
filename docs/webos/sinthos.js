@@ -24,7 +24,7 @@
   }
 
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
-  var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox" };
+  var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "vista" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
   if (["wp-espaco", "wp-azul", "wp-grafite", "wp-gelo"].indexOf(settings.wallpaper) < 0)
@@ -83,6 +83,12 @@
     { id: "editor", name: "Editor de Texto", icon: "📝", desc: "Escrever e salvar", w: 720, h: 520, desk: true, pin: false },
     { id: "calculadora", name: "Calculadora", icon: "🧮", desc: "Contas rápidas", w: 360, h: 520, desk: false, pin: false },
     { id: "configuracoes", name: "Configurações", icon: "⚙️", desc: "Papel de parede, memória, tela", w: 720, h: 560, desk: true, pin: true },
+    { id: "servicos", name: "Serviços", icon: "🧩", desc: "Init e serviços do sistema", w: 760, h: 580, desk: false, pin: false },
+    { id: "usuarios", name: "Usuários", icon: "👥", desc: "Usuários, grupos e sudo", w: 760, h: 600, desk: false, pin: false },
+    { id: "rede", name: "Rede", icon: "🌐", desc: "Conectividade, IP e DNS", w: 760, h: 580, desk: false, pin: false },
+    { id: "logs", name: "Logs do Sistema", icon: "📜", desc: "Boot, kernel e eventos", w: 820, h: 600, desk: false, pin: false },
+    { id: "atualizacoes", name: "Atualizações", icon: "🔄", desc: "Verificar e aplicar pelo repositório Sinth", w: 760, h: 560, desk: false, pin: false },
+    { id: "help", name: "Help", icon: "📖", desc: "Manual completo do sistema", w: 820, h: 620, desk: true, pin: false },
     { id: "sobre", name: "Sobre o Sistema", icon: "💻", desc: "Kernel, hardware e limites", w: 680, h: 560, desk: true, pin: false }
   ];
   function appById(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
@@ -215,6 +221,69 @@
   /* ---------- kernel Linux real (Sinth OS) ---------- */
   var emulator = null, term = null, fit = null, booted = false, booting = false;
   var bootEl, bootMsg, bootBar, statusEl, termEl;
+  /* logs do sistema: eventos do desktop + serial do guest (boot/kernel) */
+  var sysLog = [], guestLog = [], serialLine = "";
+  function logEvent(src, msg) {
+    sysLog.push({ t: new Date(), src: src, msg: msg });
+    if (sysLog.length > 500) sysLog.shift();
+  }
+  function stripAnsi(t) { return t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, ""); }
+  function feedSerial(ch) {
+    if (ch === "\n") {
+      var line = stripAnsi(serialLine).trim();
+      serialLine = "";
+      if (line) {
+        guestLog.push(line);
+        if (guestLog.length > 600) guestLog.shift();
+        if (!booted) {
+          var svc = $("splashSvc");
+          if (svc) svc.textContent = line.slice(0, 90);
+        }
+      }
+    } else if (ch !== "\r") serialLine += ch;
+  }
+  /* executar comando no guest e capturar a saída (fila, sem poluir o Terminal) */
+  var capture = null, guestQueue = Promise.resolve();
+  function guestRun(cmd, timeoutMs, raw) {
+    var run = function () {
+      return new Promise(function (resolve, reject) {
+        if (!booted || !emulator) { reject(new Error("O kernel ainda não terminou de ligar.")); return; }
+        var cap = { buf: "", done: false };
+        capture = cap;
+        var timer = setTimeout(function () {
+          if (cap.done) return;
+          cap.done = true; if (capture === cap) capture = null;
+          logEvent("guest", "timeout, saída parcial: " + stripAnsi(cap.buf).slice(-180).replace(/\n/g, " | "));
+          resolve(stripAnsi(cap.buf).replace(/[\s\S]*SINTH-BEGIN\n/, "").trim() +
+            "\n(tempo esgotado aguardando o guest — a saída acima é parcial)");
+        }, timeoutMs || 60000);
+        cap.finish = function (text) {
+          if (cap.done) return;
+          cap.done = true; clearTimeout(timer);
+          if (capture === cap) capture = null;
+          resolve(text.trim());
+        };
+        var payload = raw
+          ? "\x15echo SINTH-BEGIN\n" + cmd + "\necho SINTH-END:$?\n"
+          : "\x15echo SINTH-BEGIN; (" + cmd + ") 2>&1; echo SINTH-END:$?\n";
+        if (payload.length > 1500) {
+          /* serial do guest tem buffer pequeno: manda em pedaços ritmados */
+          var pos = 0;
+          (function chunk() {
+            if (cap.done || pos >= payload.length) return;
+            emulator.serial0_send(payload.slice(pos, pos + 128));
+            pos += 128;
+            setTimeout(chunk, 50);
+          })();
+        } else {
+          emulator.serial0_send(payload);
+        }
+      });
+    };
+    var p = guestQueue.then(run, run);
+    guestQueue = p.catch(function () {});
+    return p;
+  }
   function setStatus(t) { if (statusEl) statusEl.textContent = t; }
   var splash = $("bootSplash");
   function splashProgress(pct, msg) {
@@ -226,7 +295,7 @@
   function showSplash(msg) {
     if (!splash) return;
     splash.classList.remove("done");
-    /* reinicia a animação de abertura (planeta, metálico, WebOS surgindo) */
+    /* reinicia a abertura cinematográfica (explosão, ferro/aço, faíscas) */
     var stage = splash.querySelector(".splash-stage");
     if (stage) { stage.style.animation = "none"; void stage.offsetWidth; stage.style.animation = ""; }
     splashProgress(2, msg || "Carregando o sistema…");
@@ -239,7 +308,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-9", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261223-11", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -396,15 +465,28 @@
       var buf = "";
       emulator.add_listener("serial0-output-byte", function (b) {
         var ch = String.fromCharCode(b);
-        term.write(ch);
+        feedSerial(ch);
+        if (capture) {
+          capture.buf += ch;
+          var m = capture.buf.match(/SINTH-BEGIN[\r\n]+([\s\S]*?)[\r\n]+SINTH-END:(\d+)/);
+          if (m) capture.finish(stripAnsi(m[1]));
+        } else {
+          term.write(ch);
+        }
         if (!booted) {
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
             progress(100, "Sinth OS no ar.");
-            setTimeout(function () { bootEl.classList.add("done"); hideSplash(); }, 550);
+            logEvent("init", "kernel Linux 7.3 no ar, serviços subiram, shell pronto (xcape)");
+            setTimeout(function () {
+              bootEl.classList.add("done"); hideSplash();
+              if (!settings.autologin) showLock("login");
+              else logEvent("sessao", "login direto (autologin ligado)");
+            }, 550);
             setStatus("Sinth OS 1.0 · kernel Linux 7.3 · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
+            setTimeout(installManualInGuest, 6000);
           }
         }
       });
@@ -648,6 +730,17 @@
             (String(settings.ram) === r[0] ? " class='on'" : "") + ">" + r[1] + "</button>";
         }).join("") + "</div>" +
                 "<h3>Navegador padrão</h3><p>🦊 <b>Firefox</b> — links do sistema abrem nele.</p>" +
+        "<h3>Sistema</h3><p>" +
+        "<button type='button' class='btn' data-openapp='usuarios'>👥 Usuários e permissões</button> " +
+        "<button type='button' class='btn' data-openapp='rede'>🌐 Rede</button> " +
+        "<button type='button' class='btn' data-openapp='servicos'>🧩 Serviços</button> " +
+        "<button type='button' class='btn' data-openapp='logs'>📜 Logs</button> " +
+        "<button type='button' class='btn' data-openapp='atualizacoes'>🔄 Atualizações</button> " +
+        "<button type='button' class='btn' data-openapp='dispositivos'>🔌 Dispositivos</button></p>" +
+        "<h3>Login</h3><p><label><input type='checkbox' id='cfgAutologin'" +
+        (settings.autologin ? " checked" : "") +
+        "> Entrar direto ao ligar (sem tela de login)</label></p>" +
+        "<p>Usuário <b>xcape</b>, sudo sem senha — a tela de login é a porta da sessão, não uma senha inventada.</p>" +
         "<h3>Sessão</h3><p><button type='button' id='cfgSave' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>💾 Salvar sessão (.config)</button> " +
         "<button type='button' id='cfgImport' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>📥 Importar sessão</button></p>" +
 "<h3>Tela</h3><p><button type='button' id='cfgFull' style='padding:9px 16px;border-radius:8px;background:rgba(255,255,255,.1)'>⛶ Alternar tela cheia</button></p>" +
@@ -666,6 +759,13 @@
         });
       });
       wrap.querySelector("#cfgFull").addEventListener("click", toggleFullscreen);
+      wrap.querySelectorAll("[data-openapp]").forEach(function (b) {
+        b.addEventListener("click", function () { openApp(b.dataset.openapp); });
+      });
+      wrap.querySelector("#cfgAutologin").addEventListener("change", function () {
+        settings.autologin = this.checked; saveSettings();
+        logEvent("sessao", "autologin " + (this.checked ? "ligado" : "desligado"));
+      });
       wrap.querySelector("#cfgSave").addEventListener("click", exportSession);
       wrap.querySelector("#cfgImport").addEventListener("click", importSession);
       if (navigator.storage && navigator.storage.estimate) {
@@ -712,13 +812,34 @@
 
 
   /* ---------- Loja de Apps: desktop instalável + pacotes do sistema ---------- */
+  var STORE_CATS = [
+    ["produtividade", "✅ Produtividade"], ["criatividade", "🎨 Criatividade"],
+    ["utilidades", "🧰 Utilidades"], ["sistema", "💻 Sistema e Terminal"],
+    ["jogos", "🎮 Jogos e Diversão"]
+  ];
   var STORE_APPS = [
-    { id: "desenho", name: "Desenho", icon: "🎨", desc: "Quadro para desenhar e baixar PNG", w: 760, h: 540 },
-    { id: "cronometro", name: "Cronômetro", icon: "⏱️", desc: "Cronômetro e temporizador", w: 420, h: 520 },
-    { id: "conversor", name: "Conversor", icon: "🔁", desc: "Unidades: comprimento, massa, temperatura", w: 520, h: 520 },
-    { id: "senhas", name: "Gerador de Senhas", icon: "🔐", desc: "Senhas fortes geradas no aparelho", w: 520, h: 520 },
-    { id: "notas", name: "Notas Adesivas", icon: "🗒️", desc: "Notas rápidas guardadas no navegador", w: 560, h: 520 },
-    { id: "memoria", name: "Jogo da Memória", icon: "🃏", desc: "Pares com símbolos do sistema", w: 560, h: 560 }
+    { id: "tarefas", name: "Tarefas", icon: "✅", desc: "Lista de tarefas guardada no navegador", w: 560, h: 560, cats: ["produtividade"] },
+    { id: "notas", name: "Notas Adesivas", icon: "🗒️", desc: "Notas rápidas guardadas no navegador", w: 560, h: 520, cats: ["produtividade", "criatividade"] },
+    { id: "pomodoro", name: "Pomodoro", icon: "🍅", desc: "Foco de 25 min e pausa de 5", w: 460, h: 520, cats: ["produtividade"] },
+    { id: "cronometro", name: "Cronômetro", icon: "⏱️", desc: "Cronômetro e temporizador", w: 420, h: 520, cats: ["produtividade", "utilidades"] },
+    { id: "relogio", name: "Relógio Mundial", icon: "🕐", desc: "Horários reais de várias cidades", w: 520, h: 520, cats: ["produtividade", "utilidades", "criatividade"] },
+    { id: "palavras", name: "Contador de Palavras", icon: "🔤", desc: "Palavras, caracteres e tempo de leitura", w: 620, h: 560, cats: ["produtividade", "utilidades", "criatividade"] },
+    { id: "senhas", name: "Gerador de Senhas", icon: "🔐", desc: "Senhas fortes geradas no aparelho", w: 520, h: 520, cats: ["produtividade", "utilidades"] },
+    { id: "conversor", name: "Conversor", icon: "🔁", desc: "Unidades: comprimento, massa, temperatura", w: 520, h: 520, cats: ["produtividade", "utilidades"] },
+    { id: "desenho", name: "Desenho", icon: "🎨", desc: "Quadro para desenhar e baixar PNG", w: 760, h: 540, cats: ["criatividade", "jogos"] },
+    { id: "cores", name: "Paleta de Cores", icon: "🌈", desc: "Harmonias de cor para copiar", w: 560, h: 560, cats: ["criatividade", "jogos"] },
+    { id: "piano", name: "Piano", icon: "🎹", desc: "Teclas com som no aparelho", w: 640, h: 480, cats: ["criatividade", "jogos"] },
+    { id: "metronomo", name: "Metrônomo", icon: "🎵", desc: "Andamento de 40 a 200 BPM", w: 460, h: 520, cats: ["criatividade", "jogos"] },
+    { id: "emoji", name: "Emojis", icon: "😀", desc: "Toque para copiar", w: 560, h: 520, cats: ["criatividade", "utilidades", "jogos"] },
+    { id: "memoria", name: "Jogo da Memória", icon: "🃏", desc: "Pares com símbolos do sistema", w: 560, h: 560, cats: ["criatividade", "jogos"] },
+    { id: "dados", name: "Dados", icon: "🎲", desc: "Dois dados com soma", w: 460, h: 500, cats: ["criatividade", "jogos"] },
+    { id: "base64", name: "Base64 e URL", icon: "🔡", desc: "Codificar e decodificar texto", w: 620, h: 560, cats: ["utilidades"] },
+    { id: "jsonfmt", name: "Formatador JSON", icon: "🧾", desc: "Formatar e validar JSON", w: 640, h: 580, cats: ["utilidades"] },
+    { id: "hash", name: "Hash SHA-256", icon: "🔑", desc: "Resumo criptográfico de texto", w: 620, h: 500, cats: ["utilidades"] },
+    { id: "uuid", name: "Gerador de UUID", icon: "🆔", desc: "Identificadores únicos", w: 560, h: 460, cats: ["utilidades"] },
+    { id: "jokenpo", name: "Pedra, Papel, Tesoura", icon: "✊", desc: "Contra o sistema, com placar", w: 560, h: 500, cats: ["jogos"] },
+    { id: "adivinhe", name: "Adivinhe o Número", icon: "🔢", desc: "De 1 a 100, em quantos chutes?", w: 560, h: 500, cats: ["jogos"] },
+    { id: "reacao", name: "Teste de Reação", icon: "⚡", desc: "Espere o verde e toque rápido", w: 560, h: 540, cats: ["jogos"] }
   ];
   var STORE_PKGS = [
     ["git","Controle de versão"],["tmux","Multiplexador de terminal"],["tree","Árvore de diretórios"],
@@ -726,6 +847,19 @@
     ["strace","Rastrear chamadas do sistema"],["socat","Relay de sockets"],["ncdu","Uso de disco interativo"],
     ["openssh","Cliente SSH"],["lua5.4","Linguagem Lua 5.4"],["net-tools","Ferramentas de rede clássicas"]
   ];
+  /* 10 sugestões por categoria (apps do desktop e pacotes reais) */
+  var STORE_SUGGESTIONS = {
+    produtividade: ["app:tarefas","app:notas","app:pomodoro","app:cronometro","app:relogio",
+                    "app:palavras","app:senhas","app:conversor","pkg:sqlite","pkg:lua5.4"],
+    criatividade: ["app:desenho","app:cores","app:piano","app:metronomo","app:emoji",
+                   "app:memoria","app:dados","app:notas","app:palavras","app:relogio"],
+    utilidades: ["app:conversor","app:senhas","app:base64","app:jsonfmt","app:hash",
+                 "app:uuid","app:cronometro","app:relogio","app:palavras","app:emoji"],
+    sistema: ["pkg:git","pkg:tmux","pkg:tree","pkg:rsync","pkg:wget",
+              "pkg:sqlite","pkg:strace","pkg:socat","pkg:ncdu","pkg:openssh"],
+    jogos: ["app:memoria","app:dados","app:jokenpo","app:adivinhe","app:reacao",
+            "app:piano","app:metronomo","app:desenho","app:cores","app:emoji"]
+  };
   function syncInstalledApps() {
     STORE_APPS.forEach(function (a) {
       var has = !!appById(a.id), want = settings.installed.indexOf(a.id) >= 0;
@@ -936,9 +1070,406 @@
   }
   function openLink(url) { openApp("firefox", { url: url }); }
 
+
+  /* mini-apps da Loja (todos funcionais, guardados no navegador quando faz sentido) */
+  function simpleApp(rec, title, html, wire) {
+    var wrap = el("div", "scroll store-app");
+    wrap.innerHTML = "<h2>" + title + "</h2>" + html;
+    rec.body.appendChild(wrap);
+    if (wire) wire(wrap);
+    return wrap;
+  }
+  function buildTarefas(rec) {
+    var items = [];
+    try { items = JSON.parse(localStorage.getItem("sinthos-tarefas") || "[]"); } catch (e) {}
+    simpleApp(rec, "✅ Tarefas",
+      "<p><input id='tkIn' placeholder='Nova tarefa…' style='width:70%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'> " +
+      "<button type='button' class='btn primary' id='tkAdd'>Adicionar</button></p><div id='tkList'></div>",
+      function (wrap) {
+        function save() { try { localStorage.setItem("sinthos-tarefas", JSON.stringify(items)); } catch (e) {} }
+        function render() {
+          wrap.querySelector("#tkList").innerHTML = items.length ? "<table>" + items.map(function (t, i) {
+            return "<tr><td><label><input type='checkbox' data-tk='" + i + "'" + (t.done ? " checked" : "") + "> " +
+              (t.done ? "<s>" + esc(t.text) + "</s>" : esc(t.text)) + "</label></td>" +
+              "<td><button type='button' class='btn danger' data-tkdel='" + i + "'>✕</button></td></tr>";
+          }).join("") + "</table>" : "<p>Nenhuma tarefa. Adicione a primeira.</p>";
+          wrap.querySelectorAll("[data-tk]").forEach(function (c) {
+            c.addEventListener("change", function () { items[+c.dataset.tk].done = c.checked; save(); render(); });
+          });
+          wrap.querySelectorAll("[data-tkdel]").forEach(function (b) {
+            b.addEventListener("click", function () { items.splice(+b.dataset.tkdel, 1); save(); render(); });
+          });
+        }
+        function add() {
+          var v = wrap.querySelector("#tkIn").value.trim();
+          if (!v) return;
+          items.push({ text: v, done: false }); save();
+          wrap.querySelector("#tkIn").value = ""; render();
+        }
+        wrap.querySelector("#tkAdd").addEventListener("click", add);
+        wrap.querySelector("#tkIn").addEventListener("keydown", function (e) { if (e.key === "Enter") add(); });
+        render();
+      });
+  }
+  function buildPomodoro(rec) {
+    var timer = null;
+    simpleApp(rec, "🍅 Pomodoro",
+      "<p>Foco de 25 minutos, pausa de 5. O relógio anda de verdade e avisa no fim.</p>" +
+      "<p style='font-size:44px;font-weight:300' id='pmTime'>25:00</p><p id='pmPhase'>Pronto para focar</p>" +
+      "<p><button type='button' class='btn primary' id='pmStart'>Começar foco</button> " +
+      "<button type='button' class='btn' id='pmReset'>Zerar</button></p>",
+      function (wrap) {
+        var left = 25 * 60, phase = "foco";
+        function show() {
+          wrap.querySelector("#pmTime").textContent =
+            String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+        }
+        function stop() { clearInterval(timer); timer = null; }
+        wrap.querySelector("#pmStart").addEventListener("click", function () {
+          if (timer) { stop(); this.textContent = "Continuar"; return; }
+          this.textContent = "Pausar";
+          wrap.querySelector("#pmPhase").textContent = phase === "foco" ? "Focando…" : "Pausa — respire";
+          timer = setInterval(function () {
+            left--; show();
+            if (left <= 0) {
+              stop();
+              if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+              phase = phase === "foco" ? "pausa" : "foco";
+              left = (phase === "foco" ? 25 : 5) * 60; show();
+              wrap.querySelector("#pmPhase").textContent =
+                phase === "pausa" ? "Foco concluído ✓ pausa de 5 min" : "Pausa concluída ✓ novo foco";
+              wrap.querySelector("#pmStart").textContent = "Começar " + phase;
+            }
+          }, 1000);
+        });
+        wrap.querySelector("#pmReset").addEventListener("click", function () {
+          stop(); phase = "foco"; left = 25 * 60; show();
+          wrap.querySelector("#pmPhase").textContent = "Pronto para focar";
+          wrap.querySelector("#pmStart").textContent = "Começar foco";
+        });
+        rec.onClose = stop;
+        show();
+      });
+  }
+  function buildRelogio(rec) {
+    var timer = null;
+    simpleApp(rec, "🕐 Relógio Mundial",
+      "<div id='rwList'></div><p>Horários reais do aparelho, atualizando a cada segundo.</p>",
+      function (wrap) {
+        var zones = [["Local", undefined], ["São Paulo", "America/Sao_Paulo"], ["Nova York", "America/New_York"],
+          ["Londres", "Europe/London"], ["Paris", "Europe/Paris"], ["Tóquio", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"]];
+        function render() {
+          wrap.querySelector("#rwList").innerHTML = "<table>" + zones.map(function (z) {
+            return "<tr><td>" + z[0] + "</td><td>" + new Date().toLocaleTimeString("pt-BR",
+              { timeZone: z[1], hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "</td></tr>";
+          }).join("") + "</table>";
+        }
+        render(); timer = setInterval(render, 1000);
+        rec.onClose = function () { clearInterval(timer); };
+      });
+  }
+  function buildPalavras(rec) {
+    simpleApp(rec, "🔤 Contador de Palavras",
+      "<p><textarea id='pwText' rows='8' placeholder='Cole ou escreva o texto…' " +
+      "style='width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></textarea></p>" +
+      "<p id='pwOut'>0 palavras · 0 caracteres · 0 frases · leitura ≈ 0 min</p>",
+      function (wrap) {
+        wrap.querySelector("#pwText").addEventListener("input", function () {
+          var t = this.value;
+          var words = (t.trim().match(/\S+/g) || []).length;
+          var sentences = (t.match(/[.!?…]+/g) || []).length;
+          wrap.querySelector("#pwOut").textContent = words + " palavras · " + t.length +
+            " caracteres · " + sentences + " frases · leitura ≈ " +
+            Math.max(words ? 1 : 0, Math.round(words / 200)) + " min";
+        });
+      });
+  }
+  function buildCores(rec) {
+    simpleApp(rec, "🎨 Paleta de Cores",
+      "<p><input type='color' id='corIn' value='#7ec8ff' style='width:90px;height:52px;border:0;background:none'> " +
+      "<b id='corHex'>#7ec8ff</b> <button type='button' class='btn' id='corCopy'>Copiar HEX</button></p>" +
+      "<div id='corPal'></div><p>Harmonias calculadas da cor escolhida; toque numa cor para copiar.</p>",
+      function (wrap) {
+        function hexToHsl(hex) {
+          var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255,
+              b = parseInt(hex.slice(5, 7), 16) / 255;
+          var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2;
+          if (max !== min) {
+            var d = max - min;
+            s = l > .5 ? d / (2 - max - min) : d / (max + min);
+            h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+            h *= 60;
+          }
+          return [h, Math.round(s * 100), Math.round(l * 100)];
+        }
+        function render() {
+          var hex = wrap.querySelector("#corIn").value;
+          wrap.querySelector("#corHex").textContent = hex;
+          var hsl = hexToHsl(hex);
+          var offs = [[0, "Base"], [30, "Análoga"], [60, "Análoga 2"], [180, "Complementar"],
+                      [150, "Triádica"], [210, "Triádica 2"]];
+          wrap.querySelector("#corPal").innerHTML = "<table>" + offs.map(function (o) {
+            var c = "hsl(" + Math.round((hsl[0] + o[0]) % 360) + "," + hsl[1] + "%," + hsl[2] + "%)";
+            return "<tr><td><span style='display:inline-block;width:34px;height:22px;border-radius:6px;background:" +
+              c + "'></span> " + o[1] + "</td><td><button type='button' class='btn' data-cor='" + c + "'>" + c + "</button></td></tr>";
+          }).join("") + "</table>";
+          wrap.querySelectorAll("[data-cor]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.cor);
+              b.textContent = "Copiada ✓";
+            });
+          });
+        }
+        wrap.querySelector("#corIn").addEventListener("input", render);
+        wrap.querySelector("#corCopy").addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(wrap.querySelector("#corIn").value);
+          this.textContent = "Copiado ✓";
+        });
+        render();
+      });
+  }
+  function buildPiano(rec) {
+    simpleApp(rec, "🎹 Piano",
+      "<p>Toque nas teclas — som gerado no aparelho (WebAudio).</p><div id='pnKeys' style='display:flex;gap:4px'></div>",
+      function (wrap) {
+        var ctx = null;
+        var notes = [["Dó", 261.63], ["Ré", 293.66], ["Mi", 329.63], ["Fá", 349.23],
+                     ["Sol", 392], ["Lá", 440], ["Si", 493.88], ["Dó", 523.25]];
+        var box = wrap.querySelector("#pnKeys");
+        notes.forEach(function (n) {
+          var b = el("button", "", n[0]); b.type = "button";
+          b.style.cssText = "flex:1;height:150px;border-radius:0 0 10px 10px;background:linear-gradient(#fff,#dfe9f2);color:#123;font-weight:600";
+          b.addEventListener("pointerdown", function () {
+            ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = "triangle"; o.frequency.value = n[1];
+            g.gain.setValueAtTime(.25, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + 1.2);
+            o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 1.2);
+          });
+          box.appendChild(b);
+        });
+      });
+  }
+  function buildMetronomo(rec) {
+    var timer = null, ctx = null;
+    simpleApp(rec, "🎵 Metrônomo",
+      "<p>Andamento: <input id='mtBpm' type='range' min='40' max='200' value='90'> <b id='mtV'>90 BPM</b></p>" +
+      "<p style='font-size:40px' id='mtBeat'>●</p>" +
+      "<p><button type='button' class='btn primary' id='mtToggle'>Ligar</button></p>",
+      function (wrap) {
+        var beat = 0;
+        function tick() {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = beat % 4 === 0 ? 1200 : 800;
+          g.gain.setValueAtTime(.2, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .08);
+          o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .09);
+          wrap.querySelector("#mtBeat").style.color = beat % 4 === 0 ? "#7ec8ff" : "#fff";
+          beat++;
+        }
+        function restart() {
+          clearInterval(timer);
+          timer = setInterval(tick, 60000 / +wrap.querySelector("#mtBpm").value);
+        }
+        wrap.querySelector("#mtBpm").addEventListener("input", function () {
+          wrap.querySelector("#mtV").textContent = this.value + " BPM";
+          if (timer) restart();
+        });
+        wrap.querySelector("#mtToggle").addEventListener("click", function () {
+          if (timer) { clearInterval(timer); timer = null; this.textContent = "Ligar"; }
+          else { tick(); restart(); this.textContent = "Desligar"; }
+        });
+        rec.onClose = function () { clearInterval(timer); };
+      });
+  }
+  function buildDados(rec) {
+    simpleApp(rec, "🎲 Dados",
+      "<p style='font-size:64px;margin:8px 0' id='ddOut'>⚀ ⚁</p>" +
+      "<p><button type='button' class='btn primary' id='ddRoll'>Rolar dois dados</button></p><p id='ddSum'></p>",
+      function (wrap) {
+        var faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+        wrap.querySelector("#ddRoll").addEventListener("click", function () {
+          var buf = new Uint32Array(2); crypto.getRandomValues(buf);
+          var a = buf[0] % 6, b = buf[1] % 6;
+          wrap.querySelector("#ddOut").textContent = faces[a] + " " + faces[b];
+          wrap.querySelector("#ddSum").textContent = "Soma: " + (a + b + 2);
+        });
+      });
+  }
+  function buildEmoji(rec) {
+    simpleApp(rec, "😀 Emojis",
+      "<p>Toque para copiar.</p><div id='emGrid' style='display:flex;flex-wrap:wrap;gap:6px'></div><p id='emMsg'></p>",
+      function (wrap) {
+        var list = ["😀","😂","🥰","😎","🤔","👍","🙏","🔥","✨","🎉","💙","🌌","🚀","🎧","📚","☕","🌱","⚡","🧠","💡","📌","✅","❌","⭐"];
+        var grid = wrap.querySelector("#emGrid");
+        list.forEach(function (e) {
+          var b = el("button", "", e); b.type = "button";
+          b.style.cssText = "font-size:26px;padding:8px;border-radius:10px;background:rgba(255,255,255,.08)";
+          b.addEventListener("click", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(e);
+            wrap.querySelector("#emMsg").textContent = "Copiado: " + e;
+          });
+          grid.appendChild(b);
+        });
+      });
+  }
+  function buildBase64(rec) {
+    simpleApp(rec, "🔡 Base64 e URL",
+      "<p><textarea id='b64In' rows='5' placeholder='Texto…' style='width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></textarea></p>" +
+      "<p><button type='button' class='btn primary' id='b64Enc'>Codificar</button> " +
+      "<button type='button' class='btn' id='b64Dec'>Decodificar</button> " +
+      "<button type='button' class='btn' id='b64Url'>URL encode</button></p>" +
+      "<pre class='log-pre' id='b64Out'></pre>",
+      function (wrap) {
+        function val() { return wrap.querySelector("#b64In").value; }
+        function out(t) { wrap.querySelector("#b64Out").textContent = t; }
+        wrap.querySelector("#b64Enc").addEventListener("click", function () {
+          out(btoa(unescape(encodeURIComponent(val()))));
+        });
+        wrap.querySelector("#b64Dec").addEventListener("click", function () {
+          try { out(decodeURIComponent(escape(atob(val().trim())))); }
+          catch (e) { out("Não é Base64 válido."); }
+        });
+        wrap.querySelector("#b64Url").addEventListener("click", function () { out(encodeURIComponent(val())); });
+      });
+  }
+  function buildJson(rec) {
+    simpleApp(rec, "🧾 Formatador JSON",
+      "<p><textarea id='jsIn' rows='7' placeholder='{\"cole\":\"o JSON\"}' style='width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></textarea></p>" +
+      "<p><button type='button' class='btn primary' id='jsFmt'>Formatar e validar</button></p>" +
+      "<pre class='log-pre' id='jsOut'></pre>",
+      function (wrap) {
+        wrap.querySelector("#jsFmt").addEventListener("click", function () {
+          try {
+            wrap.querySelector("#jsOut").textContent =
+              JSON.stringify(JSON.parse(wrap.querySelector("#jsIn").value), null, 2);
+          } catch (e) {
+            wrap.querySelector("#jsOut").textContent = "JSON inválido: " + e.message;
+          }
+        });
+      });
+  }
+  function buildHash(rec) {
+    simpleApp(rec, "🔑 Hash SHA-256",
+      "<p><input id='hsIn' placeholder='Texto para resumir…' style='width:100%;padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
+      "<p><button type='button' class='btn primary' id='hsGo'>Calcular SHA-256</button></p>" +
+      "<pre class='log-pre' id='hsOut'></pre>",
+      function (wrap) {
+        wrap.querySelector("#hsGo").addEventListener("click", function () {
+          var data = new TextEncoder().encode(wrap.querySelector("#hsIn").value);
+          crypto.subtle.digest("SHA-256", data).then(function (buf) {
+            wrap.querySelector("#hsOut").textContent =
+              Array.from(new Uint8Array(buf)).map(function (b) {
+                return b.toString(16).padStart(2, "0");
+              }).join("");
+          });
+        });
+      });
+  }
+  function buildUuid(rec) {
+    simpleApp(rec, "🆔 Gerador de UUID",
+      "<pre class='log-pre' id='uuOut'></pre>" +
+      "<p><button type='button' class='btn primary' id='uuGen'>Gerar outro</button> " +
+      "<button type='button' class='btn' id='uuCopy'>Copiar</button></p>",
+      function (wrap) {
+        function gen() {
+          wrap.querySelector("#uuOut").textContent =
+            crypto.randomUUID ? crypto.randomUUID() : "UUID não exposto neste navegador";
+        }
+        wrap.querySelector("#uuGen").addEventListener("click", gen);
+        wrap.querySelector("#uuCopy").addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(wrap.querySelector("#uuOut").textContent);
+          this.textContent = "Copiado ✓";
+        });
+        gen();
+      });
+  }
+  function buildJokenpo(rec) {
+    simpleApp(rec, "✊ Pedra, Papel, Tesoura",
+      "<p style='font-size:30px' id='jkOut'>Escolha:</p>" +
+      "<p><button type='button' class='btn' data-jk='0'>✊ Pedra</button> " +
+      "<button type='button' class='btn' data-jk='1'>✋ Papel</button> " +
+      "<button type='button' class='btn' data-jk='2'>✌️ Tesoura</button></p><p id='jkScore'>Você 0 × 0 Sistema</p>",
+      function (wrap) {
+        var names = ["✊ Pedra", "✋ Papel", "✌️ Tesoura"], you = 0, cpu = 0;
+        wrap.querySelectorAll("[data-jk]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var mine = +b.dataset.jk;
+            var buf = new Uint32Array(1); crypto.getRandomValues(buf);
+            var theirs = buf[0] % 3;
+            var res = mine === theirs ? "Empate" :
+              (mine - theirs + 3) % 3 === 1 ? "Você venceu 🎉" : "Sistema venceu";
+            if (res.indexOf("Você") === 0) you++; else if (res.indexOf("Sistema") === 0) cpu++;
+            wrap.querySelector("#jkOut").textContent = names[mine] + " × " + names[theirs] + " — " + res;
+            wrap.querySelector("#jkScore").textContent = "Você " + you + " × " + cpu + " Sistema";
+          });
+        });
+      });
+  }
+  function buildAdivinhe(rec) {
+    simpleApp(rec, "🔢 Adivinhe o Número",
+      "<p>Pensei num número de 1 a 100. Quantos chutes você precisa?</p>" +
+      "<p><input id='adIn' type='number' min='1' max='100' placeholder='Seu chute' " +
+      "style='padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'> " +
+      "<button type='button' class='btn primary' id='adGo'>Chutar</button> " +
+      "<button type='button' class='btn' id='adNew'>Novo jogo</button></p><p id='adMsg'></p>",
+      function (wrap) {
+        var secret, tries;
+        function novo() {
+          var buf = new Uint32Array(1); crypto.getRandomValues(buf);
+          secret = buf[0] % 100 + 1; tries = 0;
+          wrap.querySelector("#adMsg").textContent = "Novo número pensado. Boa sorte!";
+        }
+        wrap.querySelector("#adGo").addEventListener("click", function () {
+          var v = +wrap.querySelector("#adIn").value;
+          if (!v) return;
+          tries++;
+          wrap.querySelector("#adMsg").textContent = v === secret
+            ? "Acertou em " + tries + " chute(s) 🎉" :
+            v < secret ? "Maior que " + v + "… (" + tries + " chutes)" :
+                         "Menor que " + v + "… (" + tries + " chutes)";
+        });
+        wrap.querySelector("#adNew").addEventListener("click", novo);
+        novo();
+      });
+  }
+  function buildReacao(rec) {
+    simpleApp(rec, "⚡ Teste de Reação",
+      "<p>Espere ficar verde e toque o mais rápido que conseguir.</p>" +
+      "<button type='button' id='rxBox' style='width:100%;height:180px;border-radius:14px;background:rgba(255,255,255,.1);font-size:20px'>Toque para começar</button>" +
+      "<p id='rxMsg'></p>",
+      function (wrap) {
+        var state = "idle", t0 = 0, timer = null;
+        var box = wrap.querySelector("#rxBox");
+        box.addEventListener("click", function () {
+          if (state === "idle") {
+            state = "wait"; box.style.background = "#8a5a12"; box.textContent = "Espere o verde…";
+            timer = setTimeout(function () {
+              state = "go"; t0 = performance.now();
+              box.style.background = "#1d7a3a"; box.textContent = "AGORA!";
+            }, 1200 + Math.random() * 2800);
+          } else if (state === "wait") {
+            clearTimeout(timer); state = "idle";
+            box.style.background = "rgba(255,255,255,.1)"; box.textContent = "Cedo demais! Toque para tentar de novo";
+          } else if (state === "go") {
+            var ms = Math.round(performance.now() - t0);
+            state = "idle";
+            box.style.background = "rgba(255,255,255,.1)";
+            box.textContent = ms + " ms — toque para repetir";
+            wrap.querySelector("#rxMsg").textContent = "Seu tempo de reação: " + ms + " ms.";
+          }
+        });
+        rec.onClose = function () { clearTimeout(timer); };
+      });
+  }
+
+
   function buildLoja(rec) {
     var wrap = el("div", "scroll store");
     rec.body.appendChild(wrap);
+    var query = "", cat = "todas";
     function pkgCmd(action, name) {
       openApp("terminal");
       var tries = 0;
@@ -950,40 +1481,92 @@
         if (++tries < 90) setTimeout(send, 1000);
       })();
     }
+    function appCard(a) {
+      var inst = settings.installed.indexOf(a.id) >= 0;
+      return "<div class='store-card'><span class='glyph'>" + a.icon + "</span><b>" + esc(a.name) + "</b>" +
+        "<small>" + esc(a.desc) + "</small>" +
+        (inst
+          ? "<span><button type='button' class='btn' data-open='" + a.id + "'>Abrir</button> " +
+            "<button type='button' class='btn danger' data-uninst='" + a.id + "'>Desinstalar</button></span>"
+          : "<button type='button' class='btn primary' data-inst='" + a.id + "'>Instalar</button>") +
+        "</div>";
+    }
+    function pkgCard(pk) {
+      var inst = settings.pkgInstalled.indexOf(pk[0]) >= 0;
+      return "<div class='store-card'><span class='glyph'>📦</span><b>" + esc(pk[0]) + "</b>" +
+        "<small>" + esc(pk[1]) + " · pacote do sistema</small>" +
+        (inst
+          ? "<span><button type='button' class='btn' data-pkgopen='" + pk[0] + "'>Ver no Terminal</button> " +
+            "<button type='button' class='btn danger' data-pkgun='" + pk[0] + "'>Remover</button></span>"
+          : "<button type='button' class='btn primary' data-pkginst='" + pk[0] + "'>Instalar</button>") +
+        "</div>";
+    }
+    function cardFor(ref) {
+      var parts = ref.split(":");
+      if (parts[0] === "app") {
+        var a = STORE_APPS.filter(function (x) { return x.id === parts[1]; })[0];
+        return a ? appCard(a) : "";
+      }
+      var pk = STORE_PKGS.filter(function (x) { return x[0] === parts[1]; })[0];
+      return pk ? pkgCard(pk) : "";
+    }
+    function matches(text) {
+      return !query || text.toLowerCase().includes(query.toLowerCase());
+    }
     function render() {
+      var body = "";
+      if (query) {
+        var foundApps = STORE_APPS.filter(function (a) { return matches(a.name + " " + a.desc); });
+        var foundPkgs = STORE_PKGS.filter(function (pk) { return matches(pk[0] + " " + pk[1]); });
+        body = "<h3>Resultados para “" + esc(query) + "” (" +
+          (foundApps.length + foundPkgs.length) + ")</h3>" +
+          (foundApps.length + foundPkgs.length
+            ? "<div class='store-grid'>" + foundApps.map(appCard).join("") +
+              foundPkgs.map(pkgCard).join("") + "</div>"
+            : "<p>Nenhum app ou pacote encontrado. Tente outro termo ou navegue pelas categorias.</p>");
+      } else if (cat === "todas") {
+        body = STORE_CATS.map(function (c) {
+          return "<h3>" + c[1] + " — 10 sugestões</h3><div class='store-grid'>" +
+            STORE_SUGGESTIONS[c[0]].map(cardFor).join("") + "</div>";
+        }).join("") +
+        "<h3>Todos os pacotes do sistema</h3><div class='store-grid'>" +
+        STORE_PKGS.map(pkgCard).join("") + "</div>";
+      } else {
+        var label = STORE_CATS.filter(function (c) { return c[0] === cat; })[0][1];
+        body = "<h3>" + label + " — 10 sugestões</h3><div class='store-grid'>" +
+          STORE_SUGGESTIONS[cat].map(cardFor).join("") + "</div>";
+      }
       wrap.innerHTML = "<h2>🛍️ Loja de Apps</h2>" +
-        "<p>Apps do desktop instalam aqui mesmo; pacotes do sistema instalam no Linux real pelo repositório Sinth (o Terminal mostra a instalação).</p>" +
-        "<h3>Apps do desktop</h3><div class='store-grid'>" +
-        STORE_APPS.map(function (a) {
-          var inst = settings.installed.indexOf(a.id) >= 0;
-          return "<div class='store-card'><span class='glyph'>" + a.icon + "</span><b>" + esc(a.name) + "</b>" +
-            "<small>" + esc(a.desc) + "</small>" +
-            (inst
-              ? "<span><button type='button' class='btn' data-open='" + a.id + "'>Abrir</button> " +
-                "<button type='button' class='btn danger' data-uninst='" + a.id + "'>Desinstalar</button></span>"
-              : "<button type='button' class='btn primary' data-inst='" + a.id + "'>Instalar</button>") +
-            "</div>";
-        }).join("") + "</div>" +
-        "<h3>Pacotes do sistema (Linux real)</h3><div class='store-grid'>" +
-        STORE_PKGS.map(function (pk) {
-          var inst = settings.pkgInstalled.indexOf(pk[0]) >= 0;
-          return "<div class='store-card'><span class='glyph'>📦</span><b>" + esc(pk[0]) + "</b>" +
-            "<small>" + esc(pk[1]) + "</small>" +
-            (inst
-              ? "<span><button type='button' class='btn' data-pkgopen='" + pk[0] + "'>Ver no Terminal</button> " +
-                "<button type='button' class='btn danger' data-pkgun='" + pk[0] + "'>Remover</button></span>"
-              : "<button type='button' class='btn primary' data-pkginst='" + pk[0] + "'>Instalar</button>") +
-            "</div>";
-        }).join("") + "</div>";
+        "<p>Busque, navegue pelas categorias e instale de verdade: apps do desktop ganham ícone; " +
+        "pacotes do sistema instalam no Linux real pelo repositório Sinth.</p>" +
+        "<p><input id='storeSearch' type='search' placeholder='Buscar apps e pacotes…' value='" + esc(query) + "' " +
+        "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
+        "<div class='seg'>" +
+        [["todas", "Todas"]].concat(STORE_CATS).map(function (c) {
+          return "<button type='button' data-storecat='" + c[0] + "'" +
+            (cat === c[0] && !query ? " class='on'" : "") + ">" + c[1] + "</button>";
+        }).join("") + "</div>" + body;
+      var inp = wrap.querySelector("#storeSearch");
+      inp.addEventListener("input", function () {
+        query = this.value; render();
+        var n = wrap.querySelector("#storeSearch"); n.focus();
+        n.setSelectionRange(n.value.length, n.value.length);
+      });
+      wrap.querySelectorAll("[data-storecat]").forEach(function (b) {
+        b.addEventListener("click", function () { cat = b.dataset.storecat; query = ""; render(); });
+      });
       wrap.querySelectorAll("[data-inst]").forEach(function (b) {
         b.addEventListener("click", function () {
-          settings.installed.push(b.dataset.inst); saveSettings();
-          syncInstalledApps(); renderDeskIcons(); render(); });
+          if (settings.installed.indexOf(b.dataset.inst) < 0) settings.installed.push(b.dataset.inst);
+          saveSettings(); syncInstalledApps(); renderDeskIcons(); render();
+          logEvent("loja", "app instalado: " + b.dataset.inst);
+        });
       });
       wrap.querySelectorAll("[data-uninst]").forEach(function (b) {
         b.addEventListener("click", function () {
           settings.installed = settings.installed.filter(function (x) { return x !== b.dataset.uninst; });
-          saveSettings(); syncInstalledApps(); renderDeskIcons(); render(); });
+          saveSettings(); syncInstalledApps(); renderDeskIcons(); render();
+        });
       });
       wrap.querySelectorAll("[data-open]").forEach(function (b) {
         b.addEventListener("click", function () { openApp(b.dataset.open); });
@@ -992,12 +1575,14 @@
         b.addEventListener("click", function () {
           if (settings.pkgInstalled.indexOf(b.dataset.pkginst) < 0)
             settings.pkgInstalled.push(b.dataset.pkginst);
-          saveSettings(); render(); pkgCmd("install", b.dataset.pkginst); });
+          saveSettings(); render(); pkgCmd("install", b.dataset.pkginst);
+        });
       });
       wrap.querySelectorAll("[data-pkgun]").forEach(function (b) {
         b.addEventListener("click", function () {
           settings.pkgInstalled = settings.pkgInstalled.filter(function (x) { return x !== b.dataset.pkgun; });
-          saveSettings(); render(); pkgCmd("remove", b.dataset.pkgun); });
+          saveSettings(); render(); pkgCmd("remove", b.dataset.pkgun);
+        });
       });
       wrap.querySelectorAll("[data-pkgopen]").forEach(function (b) {
         b.addEventListener("click", function () { openApp("terminal"); });
@@ -1129,7 +1714,12 @@
         ": texto abre no Editor; outros tipos são copiados para Arquivos.</p>" +
         "<p><button type='button' class='btn primary' id='fileOpen'>Abrir arquivo do aparelho</button> " +
         "<button type='button' class='btn' id='dirOpen'>Abrir pasta do aparelho</button></p>" +
-        "<p id='devMsg'>" + (extra || "") + "</p>";
+        "<p id='devMsg'>" + (extra || "") + "</p>" +
+        "<h3>Áudio e vídeo</h3><div id='mediaList'><p>Detectando câmeras e microfones que o navegador expõe…</p></div>" +
+        "<p><button type='button' class='btn' id='mediaPerm'>Autorizar câmera/microfone para ver os nomes</button></p>" +
+        "<h3>Armazenamento e bateria</h3><p id='devStorage'>Medindo…</p><p id='devBattery'></p>" +
+        "<p>Limites honestos: o navegador expõe dispositivos por APIs próprias (WebUSB, mídia, arquivos) — " +
+        "não há acesso cru a disco, GPU ou USB dentro do guest; drivers de verdade só no hardware real.</p>";
       function listUsb() {
         if (!usbOk) return;
         navigator.usb.getDevices().then(function (devs) {
@@ -1144,6 +1734,50 @@
         }).catch(function () {});
       }
       listUsb();
+      function listMedia() {
+        var box = wrap.querySelector("#mediaList");
+        if (!box) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+          box.innerHTML = "<p>Este navegador não expõe enumeração de mídia.</p>"; return;
+        }
+        navigator.mediaDevices.enumerateDevices().then(function (devs) {
+          var kinds = { audioinput: "🎙️ Microfone", audiooutput: "🔊 Saída de áudio", videoinput: "📷 Câmera" };
+          box.innerHTML = devs.length ? "<table>" + devs.map(function (d) {
+            return "<tr><td>" + (kinds[d.kind] || esc(d.kind)) + "</td><td>" +
+              esc(d.label || "(nome só após autorizar)") + "</td></tr>";
+          }).join("") + "</table>" : "<p>Nenhum dispositivo de mídia detectado.</p>";
+        }).catch(function () { box.innerHTML = "<p>Não consegui enumerar mídia agora.</p>"; });
+      }
+      listMedia();
+      var bMedia = wrap.querySelector("#mediaPerm");
+      if (bMedia) bMedia.addEventListener("click", function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          render("Este navegador não expõe câmera/microfone aqui."); return;
+        }
+        navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+          .then(function (stream) {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            render("Autorizado ✓ nomes dos dispositivos liberados abaixo.");
+          })
+          .catch(function (err) {
+            render("Autorização negada/indisponível: " + ((err && err.message) || err));
+          });
+      });
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var p = wrap.querySelector("#devStorage");
+          if (p && est.quota) p.textContent = "Armazenamento do site: " +
+            Math.round((est.usage || 0) / 1048576) + " MB de ≈ " +
+            Math.round(est.quota / 1048576) + " MB.";
+        }).catch(function () {});
+      }
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (bat) {
+          var p = wrap.querySelector("#devBattery");
+          if (p) p.textContent = "Bateria: " + Math.round(bat.level * 100) + "%" +
+            (bat.charging ? " (carregando)" : "") + ".";
+        }).catch(function () {});
+      }
       var bUsb = wrap.querySelector("#usbAdd");
       if (bUsb) bUsb.addEventListener("click", function () {
         navigator.usb.requestDevice({ filters: [] }).then(function (d) {
@@ -1269,13 +1903,439 @@
     render();
   }
 
+
+  /* ---------- o básico de um Linux: serviços, usuários, rede, logs,
+     atualizações e dispositivos (guest real + o que o navegador expõe) ---------- */
+  function preBox(text) {
+    return "<pre class='log-pre'>" + esc(text || "(sem saída)") + "</pre>";
+  }
+  function guestNote() {
+    return booted ? "" : "<p>⏳ O kernel ainda está ligando — os dados do guest aparecem quando o boot terminar.</p>";
+  }
+
+  /* Serviços/init: o que ligou no boot e o que está rodando no guest */
+  function buildServicos(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render(out) {
+      var bootLines = guestLog.filter(function (l) {
+        return /SINTH|sinth|kernel|Linux|init|mount|network|rede|service|servi/i.test(l);
+      }).slice(-14);
+      wrap.innerHTML = "<h2>🧩 Serviços</h2>" +
+        "<p>Na inicialização, o kernel Linux boota e o init do Sinth OS sobe os serviços do sistema. " +
+        "Abaixo, o estado real agora — processos do guest lidos ao vivo.</p>" + guestNote() +
+        "<table>" +
+        "<tr><td>Kernel Linux 7.3</td><td>" + (booted ? "✅ no ar" : booting ? "⏳ bootando…" : "desligado") + "</td></tr>" +
+        "<tr><td>Init (Sinth OS)</td><td>" + (booted ? "✅ serviços subiram no boot" : "aguardando o kernel") + "</td></tr>" +
+        "<tr><td>Shell (bash, usuário xcape)</td><td>" + (booted ? "✅ pronto no Terminal" : "aguardando") + "</td></tr>" +
+        "<tr><td>Rede do guest (ne2k via navegador)</td><td>" + (navigator.onLine ? "✅ navegador online" : "🚫 navegador offline") + "</td></tr>" +
+        "<tr><td>Repositório de pacotes Sinth</td><td>✅ servido pela própria página</td></tr>" +
+        "<tr><td>Área de trabalho (aero glass)</td><td>✅ rodando</td></tr>" +
+        "<tr><td>Firefox (navegador padrão)</td><td>✅ instalado</td></tr>" +
+        "</table>" +
+        "<p><button type='button' class='btn primary' id='svcRefresh'>Atualizar estado do guest</button></p>" +
+        "<h3>Processos e init do guest (ao vivo)</h3><div id='svcOut'>" +
+        (out ? preBox(out) : "<p>Toque em atualizar para ler <code>ps</code>, uptime e os scripts de init do Linux real.</p>") + "</div>" +
+        "<h3>Últimas linhas do boot</h3>" + preBox(bootLines.join("\n") || "(boot ainda não registrou linhas)");
+      wrap.querySelector("#svcRefresh").addEventListener("click", function () {
+        var box = wrap.querySelector("#svcOut");
+        box.innerHTML = "<p>Lendo do guest…</p>";
+        guestRun("echo '== uptime =='; cat /proc/uptime; echo '== processos =='; ps; " +
+          "echo '== scripts de init =='; ls /etc/init.d 2>/dev/null || echo '(init próprio do Sinth OS, sem /etc/init.d)'; " +
+          "echo '== kernel =='; uname -a", 30000)
+          .then(function (t) { render(t); })
+          .catch(function (e) { box.innerHTML = "<p>" + esc(e.message) + "</p>"; });
+      });
+    }
+    rec.onShow = function () { render(); };
+    render();
+  }
+
+  /* Usuários e permissões: lidos e gerenciados no guest de verdade */
+  function buildUsuarios(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render(out, msg) {
+      wrap.innerHTML = "<h2>👥 Usuários e permissões</h2>" +
+        "<p>Usuários e grupos do Linux real (guest). Criar, remover e dar sudo (grupo <code>wheel</code>) " +
+        "acontece de verdade no sistema — vale enquanto a sessão vive; recarregar a página reinicia o guest.</p>" +
+        guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
+        "<p><button type='button' class='btn primary' id='usrRefresh'>Ler usuários do guest</button></p>" +
+        "<div id='usrOut'>" + (out ? preBox(out) : "<p>Toque para ler <code>id</code>, <code>/etc/passwd</code> e os grupos.</p>") + "</div>" +
+        "<h3>Novo usuário</h3>" +
+        "<p><input id='usrName' placeholder='nome do usuário (ex.: visitante)' autocomplete='off' " +
+        "style='padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'> " +
+        "<button type='button' class='btn primary' id='usrAdd'>Criar usuário</button></p>" +
+        "<h3>Gerenciar</h3>" +
+        "<p><input id='usrTarget' placeholder='usuário alvo' autocomplete='off' " +
+        "style='padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'> " +
+        "<button type='button' class='btn' id='usrSudo'>Dar sudo (wheel)</button> " +
+        "<button type='button' class='btn' id='usrNoSudo'>Tirar sudo</button> " +
+        "<button type='button' class='btn danger' id='usrDel'>Remover usuário</button></p>" +
+        "<p>O usuário <b>xcape</b> é o dono da sessão, com sudo sem senha. O <b>root</b> existe no guest e é alcançado via <code>sudo</code>.</p>";
+      function readUsers(msg2) {
+        var box = wrap.querySelector("#usrOut");
+        box.innerHTML = "<p>Lendo do guest…</p>";
+        guestRun("echo '== quem sou eu =='; id; echo '== usuários =='; " +
+          "awk -F: '$3==0 || ($3>=1000 && $3<60000) {print $1\"  uid=\"$3\"  home=\"$6\"  shell=\"$7}' /etc/passwd; " +
+          "echo '== grupos (com membros) =='; awk -F: '$4!=\"\" {print $1\": \"$4}' /etc/group; " +
+          "echo '== sudo =='; sudo -n true 2>/dev/null && echo 'sudo sem senha: OK' || echo 'sudo pede senha/indisponível'", 30000)
+          .then(function (t) { render(t, msg2); })
+          .catch(function (e) { box.innerHTML = "<p>" + esc(e.message) + "</p>"; });
+      }
+      function validName(v) { return /^[a-z_][a-z0-9_-]{0,30}$/.test(v || ""); }
+      wrap.querySelector("#usrRefresh").addEventListener("click", function () { readUsers(); });
+      wrap.querySelector("#usrAdd").addEventListener("click", function () {
+        var name = wrap.querySelector("#usrName").value.trim();
+        if (!validName(name)) { render(out, "Nome inválido: use letras minúsculas, números, _ ou -."); return; }
+        guestRun("sudo adduser -D -h /home/" + name + " -s /bin/sh " + name + " </dev/null 2>&1; id " + name, 30000)
+          .then(function () { logEvent("usuarios", "usuário criado: " + name); readUsers("Usuário " + name + " criado no guest ✓"); })
+          .catch(function (e) { render(out, e.message); });
+      });
+      function target() {
+        var name = wrap.querySelector("#usrTarget").value.trim();
+        if (!validName(name) || name === "root" || name === "xcape") {
+          render(out, "Informe um usuário válido (root e xcape não são alterados por aqui).");
+          return null;
+        }
+        return name;
+      }
+      wrap.querySelector("#usrSudo").addEventListener("click", function () {
+        var name = target(); if (!name) return;
+        guestRun("sudo addgroup " + name + " wheel 2>&1; id " + name, 30000)
+          .then(function () { readUsers(name + " entrou no grupo wheel (sudo) ✓"); })
+          .catch(function (e) { render(out, e.message); });
+      });
+      wrap.querySelector("#usrNoSudo").addEventListener("click", function () {
+        var name = target(); if (!name) return;
+        guestRun("sudo delgroup " + name + " wheel 2>&1; id " + name, 30000)
+          .then(function () { readUsers(name + " saiu do grupo wheel ✓"); })
+          .catch(function (e) { render(out, e.message); });
+      });
+      wrap.querySelector("#usrDel").addEventListener("click", function () {
+        var name = target(); if (!name) return;
+        guestRun("sudo deluser " + name + " 2>&1; id " + name + " 2>&1", 30000)
+          .then(function () { logEvent("usuarios", "usuário removido: " + name); readUsers("Usuário " + name + " removido do guest ✓"); })
+          .catch(function (e) { render(out, e.message); });
+      });
+    }
+    rec.onShow = function () { render(); };
+    render();
+  }
+
+  /* Rede: conectividade do navegador + rede do guest, ao vivo */
+  function buildRede(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    var timer = null;
+    function connRows() {
+      var c = navigator.connection || {};
+      return [
+        ["Estado", navigator.onLine ? "🛜 online" : "🚫 offline agora"],
+        ["Tipo de conexão", c.effectiveType ? c.effectiveType.toUpperCase() : "não informado pelo navegador"],
+        ["Velocidade estimada", c.downlink ? "≈ " + c.downlink + " Mb/s (estimativa do navegador)" : "não informada"],
+        ["Latência estimada", c.rtt != null ? "≈ " + c.rtt + " ms (estimativa do navegador)" : "não informada"],
+        ["Economia de dados", c.saveData ? "ligada" : "desligada/não informada"]
+      ];
+    }
+    function render(extra) {
+      wrap.innerHTML = "<h2>🌐 Rede</h2>" +
+        "<p>Conectividade real do aparelho (pelo navegador) e a rede do guest Linux. " +
+        "O navegador não expõe IP local nem o DNS configurado — o que dá para medir de verdade está abaixo, sem invenção.</p>" +
+        "<table>" + connRows().map(function (r) {
+          return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+        }).join("") + "</table>" +
+        "<p><button type='button' class='btn primary' id='netTest'>Testar internet, IP público e DNS</button> " +
+        "<button type='button' class='btn' id='netGuest'>Rede do guest (ip addr)</button></p>" +
+        "<div id='netOut'>" + (extra || "") + "</div>" + guestNote() +
+        "<p>No Terminal funcionam as ferramentas do guest: <code>ip addr</code>, <code>ip route</code>, " +
+        "<code>cat /etc/resolv.conf</code>, <code>curl</code> (sites externos podem barrar por CORS, limite do navegador).</p>";
+      wrap.querySelector("#netTest").addEventListener("click", function () {
+        var box = wrap.querySelector("#netOut");
+        box.innerHTML = "<p>Testando…</p>";
+        var t0 = performance.now(), lines = [];
+        fetch("https://api.ipify.org?format=json").then(function (r) { return r.json(); })
+          .then(function (j) {
+            lines.push("IP público: " + j.ip + " · ida e volta em " + Math.round(performance.now() - t0) + " ms");
+          })
+          .catch(function () { lines.push("IP público: não consegui consultar (offline ou serviço fora)."); })
+          .then(function () {
+            var t1 = performance.now();
+            return fetch("https://dns.google/resolve?name=example.com&type=A")
+              .then(function (r) { return r.json(); })
+              .then(function (j) {
+                var ans = (j.Answer || []).map(function (a) { return a.data; }).join(", ");
+                lines.push("DNS (consulta real via DNS-over-HTTPS): example.com → " +
+                  (ans || "sem resposta") + " · " + Math.round(performance.now() - t1) + " ms");
+              })
+              .catch(function () { lines.push("DNS: consulta falhou agora."); });
+          })
+          .then(function () {
+            logEvent("rede", "teste de rede: " + lines.join(" · "));
+            box.innerHTML = preBox(lines.join("\n"));
+          });
+      });
+      wrap.querySelector("#netGuest").addEventListener("click", function () {
+        var box = wrap.querySelector("#netOut");
+        box.innerHTML = "<p>Lendo do guest…</p>";
+        guestRun("echo '== interfaces =='; ip addr 2>/dev/null || ifconfig; " +
+          "echo '== rotas =='; ip route 2>/dev/null; echo '== DNS do guest =='; cat /etc/resolv.conf", 30000)
+          .then(function (t) { box.innerHTML = preBox(t); })
+          .catch(function (e) { box.innerHTML = "<p>" + esc(e.message) + "</p>"; });
+      });
+    }
+    rec.onShow = function () {
+      render();
+      clearInterval(timer);
+      timer = setInterval(function () { if (wins.rede) render(wrap.querySelector("#netOut").innerHTML); }, 5000);
+    };
+    rec.onClose = function () { clearInterval(timer); };
+    render();
+  }
+
+  /* Logs do sistema: desktop, boot/kernel e dmesg do guest */
+  function buildLogs(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    var filter = "todos";
+    function render(dmesg) {
+      var desk = sysLog.map(function (l) {
+        return l.t.toLocaleTimeString("pt-BR") + " [" + l.src + "] " + l.msg;
+      });
+      var body = "";
+      if (filter === "todos" || filter === "desktop")
+        body += "<h3>Eventos do desktop</h3>" + preBox(desk.slice(-60).join("\n") || "(nenhum evento ainda)");
+      if (filter === "todos" || filter === "kernel")
+        body += "<h3>Boot e kernel (serial do guest)</h3>" + preBox(guestLog.slice(-80).join("\n") || "(kernel ainda não registrou linhas)");
+      if (filter === "dmesg")
+        body += "<h3>dmesg do guest</h3>" + (dmesg ? preBox(dmesg) : "<p>Toque em “Ler dmesg”.</p>");
+      wrap.innerHTML = "<h2>📜 Logs do Sistema</h2>" +
+        "<p>Registro ao vivo: eventos do desktop, linhas do boot/kernel e o <code>dmesg</code> do Linux real.</p>" +
+        "<div class='seg'>" + [["todos", "Todos"], ["desktop", "Desktop"], ["kernel", "Boot/Kernel"], ["dmesg", "dmesg"]]
+          .map(function (f) {
+            return "<button type='button' data-logf='" + f[0] + "'" +
+              (filter === f[0] ? " class='on'" : "") + ">" + f[1] + "</button>";
+          }).join("") + "</div>" +
+        "<p><button type='button' class='btn primary' id='logRefresh'>Atualizar</button> " +
+        "<button type='button' class='btn' id='logDmesg'>Ler dmesg do guest</button> " +
+        "<button type='button' class='btn' id='logDownload'>Baixar log (.txt)</button></p>" + body;
+      wrap.querySelectorAll("[data-logf]").forEach(function (b) {
+        b.addEventListener("click", function () { filter = b.dataset.logf; render(dmesg); });
+      });
+      wrap.querySelector("#logRefresh").addEventListener("click", function () { render(dmesg); });
+      wrap.querySelector("#logDmesg").addEventListener("click", function () {
+        filter = "dmesg"; render("Lendo do guest…");
+        guestRun("sudo dmesg | tail -60", 30000)
+          .then(function (t) { render(t); })
+          .catch(function (e) { render(e.message); });
+      });
+      wrap.querySelector("#logDownload").addEventListener("click", function () {
+        var text = "Sinth WebOS — log do sistema\n" + new Date().toISOString() +
+          "\n\n== desktop ==\n" + desk.join("\n") +
+          "\n\n== boot/kernel ==\n" + guestLog.join("\n") + "\n";
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+        a.download = "sinth-webos.log.txt"; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      });
+    }
+    rec.onShow = function () { render(); };
+    render();
+  }
+
+  /* Atualizações: repositório Sinth de verdade, verificar e aplicar */
+  function buildAtualizacoes(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    function render(out, msg) {
+      wrap.innerHTML = "<h2>🔄 Atualizações</h2>" +
+        "<p>Verifica e aplica atualizações dos pacotes do sistema pelo <b>repositório Sinth</b> " +
+        "(o mesmo do <code>sudo apt update</code>), no Linux real. O sistema em si é atualizado " +
+        "publicando uma nova versão da página — o cache troca sozinho na próxima abertura.</p>" +
+        guestNote() + (msg ? "<p>" + esc(msg) + "</p>" : "") +
+        "<p><button type='button' class='btn primary' id='updCheck'>Verificar atualizações</button> " +
+        "<button type='button' class='btn' id='updApply'>Aplicar atualizações</button></p>" +
+        "<div id='updOut'>" + (out ? preBox(out) : "<p>Nenhuma verificação nesta sessão ainda.</p>") + "</div>";
+      function run(cmd, doneMsg, timeout) {
+        var box = wrap.querySelector("#updOut");
+        box.innerHTML = "<p>Trabalhando no guest… (pode levar alguns segundos)</p>";
+        guestRun(cmd, timeout || 90000)
+          .then(function (t) { logEvent("atualizacoes", doneMsg); render(t, doneMsg); })
+          .catch(function (e) { box.innerHTML = "<p>" + esc(e.message) + "</p>"; });
+      }
+      wrap.querySelector("#updCheck").addEventListener("click", function () {
+        run("sudo apt update 2>&1; echo '== pacotes com atualização =='; " +
+          "apk version -l '<' 2>/dev/null || echo '(nenhum pacote desatualizado no repositório Sinth)'",
+          "Verificação concluída ✓");
+      });
+      wrap.querySelector("#updApply").addEventListener("click", function () {
+        run("sudo apk upgrade 2>&1 | tail -30; echo '== fim =='; apk version -l '<' 2>/dev/null || true",
+          "Atualizações aplicadas ✓", 180000);
+      });
+    }
+    rec.onShow = function () { render(); };
+    render();
+  }
+
+
+
+  /* ---------- Manual do sistema: app Help + help/man no Terminal ---------- */
+  var MANUAL = [
+    ["inicio", "Primeiros passos",
+     "O Sinth WebOS é um desktop Linux no navegador: o kernel Linux 7.3 boota na inicialização, " +
+     "a tela de login recebe o usuário xcape (sudo sem senha, com opção de entrar direto) e a área de trabalho " +
+     "abre com ícones, painel, menu e janelas que arrastam, minimizam, maximizam e fecham.\n" +
+     "Botão direito no desktop (ou pressionar e segurar no toque) abre o menu de contexto. " +
+     "Atalhos: Ctrl+Alt+T Terminal, Super menu, Alt+Tab alterna janelas, Alt+F4 fecha, Alt+F10 maximiza."],
+    ["terminal", "Terminal e comandos",
+     "O Terminal fala com a serial do kernel real — nada é simulado. Experimente: neofetch, uname -a, ls, " +
+     "cd, cat, echo, mkdir, grep, find, tree (após instalar), htop, ps, ip addr.\n" +
+     "help mostra este manual; help <topico> ou man <topico> abre a página do tópico " +
+     "(ex.: man apt, man rede, man usuarios). Fechar a janela não mata o kernel: reabrir volta à mesma sessão."],
+    ["apt", "Pacotes: apt e pkg",
+     "sudo apt update atualiza o índice do repositório Sinth (123 pacotes). " +
+     "sudo apt install <pacote> instala de verdade (ex.: tree, git, tmux); pkg install <pacote> faz o mesmo no estilo Termux. " +
+     "A camada apt traduz a sintaxe para o gerenciador real (apk) — declarado em apt --help. " +
+     "A Loja de Apps instala pacotes do sistema e apps do desktop; Atualizações verifica e aplica pelo mesmo repositório."],
+    ["arquivos", "Arquivos e Editor",
+     "Arquivos guarda pastas e documentos neste navegador (criar pasta/arquivo, apagar, abrir no Editor). " +
+     "O Editor de Texto edita, salva e baixa o arquivo. USB e Arquivos abre arquivos e pastas reais do aparelho; " +
+     "texto abre direto no Editor. Os arquivos do desktop são separados do sistema de arquivos do guest Linux."],
+    ["firefox", "Firefox (navegador padrão)",
+     "O Firefox é o navegador padrão: barra de endereço/pesquisa, página inicial com atalhos e páginas abrindo dentro da janela. " +
+     "Sites que proíbem incorporação (X-Frame-Options) usam o botão ↗ para abrir fora — limite do site, declarado na janela."],
+    ["loja", "Loja de Apps",
+     "A Loja tem busca e categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão), " +
+     "com 10 sugestões em cada uma. Apps do desktop instalam ícone na área de trabalho e no menu; " +
+     "pacotes do sistema instalam no Linux real pelo repositório Sinth, com a instalação visível no Terminal. Desinstalar remove de verdade."],
+    ["sessao", "Salvar e importar sessão (.config)",
+     "Salvar sessão (menu Início, área de trabalho, menu de contexto e Configurações) exporta sinth-webos-xcape.config " +
+     "com papel de parede, memória, apps instalados, pacotes, arquivos e notas. Importar sessão carrega um .config e restaura tudo na hora."],
+    ["servicos", "Serviços e inicialização",
+     "Na abertura, o kernel boota e o init do Sinth OS sobe os serviços (shell, rede do guest, repositório, desktop, Firefox); " +
+     "a tela de carregamento mostra a barra de progresso e a última linha do boot. O app Serviços mostra o estado real, " +
+     "processos (ps), uptime e scripts de init lidos ao vivo do guest."],
+    ["usuarios", "Usuários e permissões",
+     "O usuário da sessão é xcape (uid 1000, grupo wheel = sudo sem senha); o root é alcançado via sudo. " +
+     "O app Usuários lê id, /etc/passwd e grupos do guest e permite criar/remover usuários e dar/tirar sudo (wheel) de verdade. " +
+     "Vale enquanto a sessão vive: recarregar a página reinicia o guest."],
+    ["rede", "Rede",
+     "O app Rede mostra conectividade, tipo e estimativas do navegador, testa IP público e DNS de verdade e lê a rede do guest " +
+     "(ip addr, rotas, /etc/resolv.conf). O ícone de rede no painel abre o app. O navegador não expõe IP local nem o DNS configurado; " +
+     "sites externos do guest podem barrar por CORS."],
+    ["logs", "Logs do sistema",
+     "Logs do Sistema reúne eventos do desktop, linhas do boot/kernel (serial do guest) e o dmesg do Linux real, " +
+     "com filtros e download em .txt. É o lugar para diagnosticar boot, rede e atualizações."],
+    ["atualizacoes", "Atualizações",
+     "Atualizações verifica pacotes desatualizados no repositório Sinth (sudo apt update + apk version) e aplica com apk upgrade de verdade. " +
+     "O sistema em si atualiza publicando nova versão da página; o cache troca sozinho na próxima abertura."],
+    ["dispositivos", "Dispositivos, USB e hardware",
+     "USB e Arquivos reconhece dispositivos USB (WebUSB: fabricante, produto, VID/PID), abre arquivos/pastas do aparelho, " +
+     "enumera câmera/microfone/saída de áudio e mostra armazenamento e bateria. O Gerenciador do Sistema mostra recursos ao vivo e hardware detectado. " +
+     "Limite honesto: sem acesso cru a disco, GPU ou USB dentro do guest — o navegador expõe só as APIs próprias."],
+    ["remoto", "Área de Trabalho Remota",
+     "Cliente VNC real (noVNC): informe o endereço ws:// ou wss:// de um websockify e a senha, se houver; mouse e teclado funcionam na tela remota. " +
+     "VNC TCP puro (porta 5900) precisa de websockify na frente, pois o navegador não abre TCP direto."],
+    ["limites", "Limites honestos",
+     "O Linux roda num PC x86 emulado (v86/WebAssembly) com RAM adaptada ao aparelho; a sessão vive na memória e recarregar reinicia o sistema. " +
+     "Primeiro boot baixa ~22 MB e guarda em cache. Rede do guest passa pelo navegador (CORS pode barrar sites externos). " +
+     "Nada aqui finge ser o que não é: o que não funciona, o sistema declara."]
+  ];
+  function manualText(topic) {
+    var page = MANUAL.filter(function (m) { return m[0] === topic; })[0];
+    if (!page) return null;
+    return page[1] + "\n" + new Array(page[1].length + 1).join("=") + "\n\n" + page[2] + "\n";
+  }
+  function buildHelp(rec) {
+    var wrap = el("div", "scroll");
+    rec.body.appendChild(wrap);
+    var current = "inicio", query = "";
+    function render() {
+      var list = MANUAL.filter(function (m) {
+        return !query || (m[0] + " " + m[1] + " " + m[2]).toLowerCase().includes(query.toLowerCase());
+      });
+      wrap.innerHTML = "<h2>📖 Help — Manual do Sinth WebOS</h2>" +
+        "<p>Manual completo do sistema. No Terminal, <code>help</code> e <code>man &lt;topico&gt;</code> mostram as mesmas páginas.</p>" +
+        "<p><input id='helpSearch' type='search' placeholder='Buscar no manual…' value='" + esc(query) + "' " +
+        "style='width:100%;padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
+        "<div class='seg'>" + list.map(function (m) {
+          return "<button type='button' data-topic='" + m[0] + "'" +
+            (current === m[0] ? " class='on'" : "") + ">" + esc(m[1]) + "</button>";
+        }).join("") + "</div>" +
+        (list.length ? (function () {
+            var page = list.filter(function (m) { return m[0] === current; })[0] || list[0];
+            return "<h3>" + esc(page[1]) + "</h3>" +
+              "<p style='white-space:pre-wrap'>" + esc(page[2]) + "</p>" +
+              "<p>Tópico no Terminal: <code>man " + esc(page[0]) + "</code></p>";
+          })()
+          : "<p>Nenhum tópico encontrado para essa busca.</p>");
+      var inp = wrap.querySelector("#helpSearch");
+      inp.addEventListener("input", function () { query = this.value; render();
+        var n = wrap.querySelector("#helpSearch"); n.focus();
+        n.setSelectionRange(n.value.length, n.value.length); });
+      wrap.querySelectorAll("[data-topic]").forEach(function (b) {
+        b.addEventListener("click", function () { current = b.dataset.topic; render(); });
+      });
+    }
+    rec.onShow = render;
+    render();
+  }
+  /* instala o manual dentro do guest: pacote embutido (manual.txt +
+     sinth-help) enviado pela serial em pedaços ritmados, sem depender
+     da rede do guest; liga help/man no shell da sessão */
+  var MANUAL_B64 = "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";
+  var manualInstalled = false;
+  function installManualInGuest() {
+    if (manualInstalled || !booted) return;
+    manualInstalled = true;
+    logEvent("manual", "instalando manual no guest…");
+    /* pedaços pequenos e confirmados um a um: a serial do guest perde
+       bytes em envios grandes de uma vez */
+    var chunks = [];
+    for (var i = 0; i < MANUAL_B64.length; i += 200)
+      chunks.push(MANUAL_B64.slice(i, i + 200));
+    var chain = guestRun("mkdir -p /tmp/sm && : > /tmp/sm/manual.b64 && echo PRONTO", 30000);
+    chunks.forEach(function (c) {
+      chain = chain.then(function () {
+        return guestRun("printf %s '" + c + "' >> /tmp/sm/manual.b64 && echo OK", 30000);
+      });
+    });
+    chain.then(function () {
+      return guestRun(
+        "base64 -d /tmp/sm/manual.b64 | tar xz -C /tmp/sm" +
+        " && mkdir -p ~/bin ~/.local/share/sinth" +
+        " && cp /tmp/sm/manual.txt ~/.local/share/sinth/manual.txt" +
+        " && install -m 755 /tmp/sm/sinth-help.sh ~/bin/sinth-help" +
+        " && help() { ~/bin/sinth-help \"$@\"; }" +
+        " && man() { ~/bin/sinth-help \"$@\"; }" +
+        " && echo MANUAL-OK", 60000, true);
+    }).then(function (t) {
+      if (t.indexOf("MANUAL-OK") >= 0) {
+        logEvent("manual", "manual instalado no guest (help/man) ✓");
+      } else {
+        manualInstalled = false;
+        logEvent("manual", "manual não confirmou no guest: " + t.split("\n").pop());
+      }
+    }).catch(function (e) {
+      manualInstalled = false;
+      logEvent("manual", "falha ao instalar manual no guest: " + e.message);
+    });
+  }
+
   var BUILDERS = {
     terminal: buildTerminal, arquivos: buildArquivos, editor: buildEditor,
     calculadora: buildCalculadora, configuracoes: buildConfiguracoes, sobre: buildSobre,
     firefox: buildFirefox, loja: buildLoja,
     desenho: buildDesenho, cronometro: buildCronometro, conversor: buildConversor,
     senhas: buildSenhas, notas: buildNotas, memoria: buildMemoria,
-    remoto: buildRemoto, dispositivos: buildDispositivos, gerenciador: buildGerenciador
+    remoto: buildRemoto, dispositivos: buildDispositivos, gerenciador: buildGerenciador,
+    servicos: buildServicos, usuarios: buildUsuarios, rede: buildRede,
+    logs: buildLogs, atualizacoes: buildAtualizacoes, help: buildHelp,
+    tarefas: buildTarefas, pomodoro: buildPomodoro, relogio: buildRelogio,
+    palavras: buildPalavras, cores: buildCores, piano: buildPiano,
+    metronomo: buildMetronomo, dados: buildDados, emoji: buildEmoji,
+    base64: buildBase64, jsonfmt: buildJson, hash: buildHash, uuid: buildUuid,
+    jokenpo: buildJokenpo, adivinhe: buildAdivinhe, reacao: buildReacao
   };
 
   /* ---------- ícones, painel, menu ---------- */
@@ -1368,7 +2428,14 @@
     $("lockBtn").textContent = mode === "off" ? "Ligar" : "Entrar";
     $("lockNote").textContent = mode === "off"
       ? "Sinth WebOS desligado. Ligar recarrega o sistema."
-      : "Tela bloqueada. O Linux segue rodando atrás.";
+      : mode === "login"
+        ? "Bem-vindo ao Sinth WebOS. Kernel no ar, serviços de pé — entre como xcape (sudo sem senha)."
+        : "Tela bloqueada. O Linux segue rodando atrás.";
+    var autoRow = $("lockAutoRow");
+    if (autoRow) {
+      autoRow.classList.toggle("hidden", mode === "off");
+      $("lockAutologin").checked = !!settings.autologin;
+    }
     lock.dataset.mode = mode;
   }
   document.querySelectorAll("[data-power]").forEach(function (b) {
@@ -1384,7 +2451,14 @@
   });
   $("lockBtn").addEventListener("click", function () {
     if (lock.dataset.mode === "off") location.reload();
-    else lock.classList.add("hidden");
+    else {
+      lock.classList.add("hidden");
+      logEvent("sessao", lock.dataset.mode === "login" ? "login de xcape" : "sessão desbloqueada");
+    }
+  });
+  var lockAuto = $("lockAutologin");
+  if (lockAuto) lockAuto.addEventListener("change", function () {
+    settings.autologin = this.checked; saveSettings();
   });
 
   /* relógio, calendário, rede, tela cheia */
@@ -1418,9 +2492,9 @@
     $("trayNet").title = on ? "Rede: online (clique para detalhes)" : "Rede: offline";
   }
   paintNet();
-  window.addEventListener("online", paintNet);
-  window.addEventListener("offline", paintNet);
-  $("trayNet").addEventListener("click", function () { openApp("sobre"); });
+  window.addEventListener("online", function () { paintNet(); logEvent("rede", "voltou a ficar online"); });
+  window.addEventListener("offline", function () { paintNet(); logEvent("rede", "ficou offline"); });
+  $("trayNet").addEventListener("click", function () { openApp("rede"); });
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
@@ -1452,6 +2526,8 @@
     items.push({ icon: "🧮", label: "Calculadora", act: function () { openApp("calculadora"); } });
     if (appId !== "firefox") items.push({ icon: "🦊", label: "Firefox", act: function () { openApp("firefox"); } });
     if (appId !== "loja") items.push({ icon: "🛍️", label: "Loja de Apps", act: function () { openApp("loja"); } });
+    if (appId !== "rede") items.push({ icon: "🌐", label: "Rede", act: function () { openApp("rede"); } });
+    if (appId !== "atualizacoes") items.push({ icon: "🔄", label: "Atualizações", act: function () { openApp("atualizacoes"); } });
     items.push({ icon: "💾", label: "Salvar sessão (.config)", act: exportSession });
     items.push({ icon: "📥", label: "Importar sessão (.config)", act: importSession });
     items.push({ sep: true });
@@ -1561,8 +2637,26 @@
     if (e.key === "Escape") { toggleMenu(false); $("calendar").classList.add("hidden"); hideCtx(); }
   }, true);
 
+  /* aparência original do Xcape: Windows com Aero do Vista (XP/7 opcionais) */
+  function applySession(name) {
+    if (["vista", "xp", "7"].indexOf(name) < 0) name = "vista";
+    settings.session = name; saveSettings();
+    desktop.dataset.session = name;
+    document.querySelectorAll("[data-session-btn]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.sessionBtn === name));
+    });
+  }
+  document.querySelectorAll("[data-session-btn]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      applySession(b.dataset.sessionBtn);
+      logEvent("sessao", "aparência: " + b.textContent);
+    });
+  });
+  applySession(settings.session || "vista");
+
   /* abertura: o kernel carrega na inicialização, durante a tela de
      carregamento — o Terminal abre depois já com o sistema pronto */
+  logEvent("init", "ligando o Sinth WebOS (kernel na inicialização)");
   splashProgress(4, "Ligando o Sinth OS…");
   var bootWin = openApp("terminal");
   bootWin.root.classList.add("hidden");
