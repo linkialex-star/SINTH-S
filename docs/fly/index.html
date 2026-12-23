@@ -615,6 +615,8 @@ function sourcePlans(bb) {
   ];
 }
 const PROXIES = [
+  { id: "corsproxy-link", label: "via proxy corsproxy.link", wrap: (u) => "https://corsproxy.link/?url=" + encodeURIComponent(u), timeout: 14000 },
+  { id: "corsproxy-site", label: "via proxy corsproxy.site", wrap: (u) => "https://corsproxy.site/?url=" + encodeURIComponent(u), timeout: 14000 },
   { id: "direto", label: "direto", wrap: (u) => u, timeout: 9000 },
   { id: "allorigins", label: "via proxy allorigins", wrap: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u), timeout: 16000 },
   { id: "cors-eu", label: "via proxy cors.eu.org", wrap: (u) => "https://cors.eu.org/" + u, timeout: 14000 },
@@ -735,6 +737,7 @@ async function loadFlights(reason) {
   const byId = Object.fromEntries(plans.map((pl) => [pl.id, pl]));
   const proxyById = Object.fromEntries(PROXIES.map((px) => [px.id, px]));
   const routePairs = [
+    ["fi", "corsproxy-link"], ["lol", "corsproxy-link"], ["fi", "corsproxy-site"], ["lol", "corsproxy-site"],
     ["fi", "direto"], ["lol", "direto"], ["sky", "direto"],
     ["fi", "allorigins"], ["sky", "allorigins"], ["fi", "cors-eu"], ["sky", "cors-workers"],
     ["lol", "allorigins"], ["sky", "cors-eu"], ["fi", "cors-workers"], ["lol", "cors-eu"],

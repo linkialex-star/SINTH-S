@@ -389,7 +389,7 @@ export function App() {
     setVolume(data.data.prefs.volume);
     const last = channels.find((c) => c.slug === data.data.prefs.lastSlug);
     const fallback =
-      channels.find((c) => c.slug === "cultura-fast" && c.status !== "error") ??
+      channels.find((c) => c.slug === "rede-minas" && c.status !== "error") ??
       channels.find((c) => c.kind === "hls" && c.status === "on_air") ??
       channels[0];
     const start = last ?? fallback;
