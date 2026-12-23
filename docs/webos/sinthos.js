@@ -1928,7 +1928,7 @@
         "<p>Catálogo Sinth + seleção de aplicativos populares do ecossistema Linux. Pacotes marcados como Debian são consultados e instalados pelo APT; a disponibilidade depende dos repositórios ativos. Aplicativos gráficos só abrem quando houver ambiente gráfico compatível.</p>" +
         "<p><input id='storeSearch' type='search' placeholder='Buscar aplicativos, categorias ou pacotes…' value='" + esc(query) + "' " +
         "style='width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit'></p>" +
-        "<div class='store-categories'>" + STORE_CATS.map(function (c) {
+        "<div class='store-categories' style='display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px'>" + STORE_CATS.map(function (c) {
           return "<button type='button' class='btn " + (cat === c[0] ? "primary" : "") + "' data-storecat='" + c[0] + "'>" + c[1] + "</button>";
         }).join("") + "</div>" +
         "<div class='toolbar'><button type='button' class='btn' id='aptSearch'>Pesquisar nos repositórios Debian</button>" +
