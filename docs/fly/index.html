@@ -168,6 +168,9 @@
   #info p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 9px}
   #info b{color:var(--ink)}
   #infoClose{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px;font-weight:700;font-size:13px;color:var(--muted)}
+  #attrib{position:fixed;right:64px;bottom:calc(10px + var(--safe-b));z-index:19;font-size:10px;
+    color:rgba(226,238,248,.82);background:rgba(4,8,14,.55);border-radius:8px;padding:3px 8px;
+    pointer-events:none;max-width:46vw;text-align:right}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media (prefers-reduced-motion:reduce){
     #intro{transition:none}#intro .orbit{animation:none}
@@ -194,6 +197,7 @@
   </form>
   <button class="chip" id="layersBtn" aria-expanded="false">Camadas</button>
   <nav class="chips" id="chips" aria-label="Camadas do mapa">
+    <button class="chip" id="chipSat" aria-pressed="true">Satélite</button>
     <button class="chip" id="chipNight" aria-pressed="true">Dia/noite</button>
     <button class="chip" id="chipFir" aria-pressed="true">Regiões FIR</button>
     <button class="chip" id="chipLabels" aria-pressed="true">Rótulos</button>
@@ -221,6 +225,7 @@
   </div>
 </section>
 
+<div id="attrib">Imagens de satélite: Esri, Maxar, Earthstar Geographics</div>
 <div class="zoomctl">
   <button id="zoomIn" aria-label="Aproximar">+</button>
   <button id="zoomOut" aria-label="Afastar">−</button>
@@ -239,8 +244,12 @@
     Campo que a fonte não informa aparece como <b>“não informado”</b> — nada é inventado.
     Entre uma atualização e outra (a cada ~30 s), a posição é projetada pelo rumo e velocidade reportados;
     a idade do dado fica sempre visível no canto da tela.</p>
-  <p>O fundo é o <b>planeta de dia e de noite</b>: a luz muda conforme o horário real, pelo ponto
-    subsolar astronômico, com faixa de crepúsculo no terminador. Sobre o planeta vão só as
+  <p>O fundo é <b>imagem de satélite estilo Google Earth</b> (Esri World Imagery — os tiles do
+    Google exigem a API própria deles), baixada <b>por partes</b>: só os pedaços do foco e do zoom
+    atuais, com cache, para não sobrecarregar. Por cima vai uma <b>camada dia/noite separada</b>,
+    com relógio interno próprio: a luz muda conforme o horário real, pelo ponto subsolar
+    astronômico, com faixa de crepúsculo no terminador, independente da fonte do mapa.
+    Sobre isso vão só as
     <b>linhas aeronáuticas</b> — regiões FIR principais tracejadas (limites VATSpy, CC BY-SA 4.0,
     simplificados), grade de coordenadas e a linha do voo selecionado, cuja trilha mostra só
     posições observadas nesta sessão.</p>
@@ -501,11 +510,43 @@ function earthImage(ms) {
   return c;
 }
 
+/* Camada dia/noite SEPARADA do mapa: véu de sombra calculado pelo ponto
+   subsolar, com relógio interno próprio (atualiza sozinha a cada minuto,
+   independente da fonte de tiles). */
+let shadeCanvas = null, shadeAt = 0;
+function nightShade(ms) {
+  if (shadeCanvas && ms - shadeAt < 60000) return shadeCanvas;
+  const sun = sunPosition(ms);
+  const sinD = Math.sin(sun.lat * RAD), cosD = Math.cos(sun.lat * RAD);
+  const c = document.createElement("canvas"); c.width = EW; c.height = EH;
+  const g = c.getContext("2d");
+  const img = g.createImageData(EW, EH), data = img.data;
+  for (let row = 0; row < EH; row++) {
+    const lat = 90 - ((row + 0.5) / EH) * 180;
+    const sinL = Math.sin(lat * RAD), cosL = Math.cos(lat * RAD);
+    for (let col = 0; col < EW; col++) {
+      const lon = ((col + 0.5) / EW) * 360 - 180;
+      const alt = Math.asin(clamp(sinL * sinD + cosL * cosD * Math.cos((lon - sun.lon) * RAD), -1, 1)) / RAD;
+      let t = clamp((alt + 7) / 14, 0, 1); t = t * t * (3 - 2 * t); // 1 dia, 0 noite
+      const dusk = Math.max(0, 1 - Math.abs(alt + 1) / 6);
+      const i = (row * EW + col) * 4;
+      data[i] = 6 + dusk * 90; data[i + 1] = 12 + dusk * 38; data[i + 2] = 34 + dusk * 8;
+      data[i + 3] = Math.round((1 - t) * 196 + dusk * 26);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  shadeCanvas = c; shadeAt = ms;
+  return c;
+}
+/* cronômetro interno da camada dia/noite: a luz anda com o horário real
+   mesmo sem mexer no mapa e sem depender da fonte de tiles */
+setInterval(() => { shadeAt = 0; baseKey = ""; draw(); }, 60000);
+
 /* ---------- estado dos voos ---------- */
 const state = {
   flights: [], byHex: new Map(), fetchedAt: 0, sourceLabel: "", partial: false,
   loading: false, error: "", selected: null, detail: null, detailFor: "",
-  follow: false, showNight: true, showFir: true, showLabels: true,
+  follow: false, showSat: true, showNight: true, showFir: true, showLabels: true,
   trails: new Map(), lastBBox: null, winnerRoute: null, searchNote: "", searchNoteAt: 0,
 };
 function bandColor(f) {
@@ -901,6 +942,75 @@ function planeSprite(color) {
   planeSprites.set(color, s);
   return s;
 }
+/* ---------- satélite por tiles: só o foco do zoom ----------
+   Esri World Imagery (uso permitido com atribuição visível); os tiles do
+   Google exigiriam a API própria. Baixa só os tiles visíveis (+ margem de
+   1), no máximo 6 por vez, com cache LRU; tile que ainda não chegou mostra
+   o pai ampliado ou o planeta gerado por baixo — nunca trava a tela. */
+const TILE_URL = (z, x, y) =>
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x;
+const tileCache = new Map(); // chave -> {img, ok, used}
+let tileQueue = [], tileLoading = 0, tilesVersion = 0, tileNeeded = new Set();
+function tilePump() {
+  while (tileLoading < 6 && tileQueue.length) {
+    const job = tileQueue.shift();
+    if (!tileNeeded.has(job.key)) continue; // saiu do foco: nem baixa
+    tileLoading++;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      tileLoading--;
+      tileCache.set(job.key, { img, ok: true, used: Date.now() });
+      if (tileCache.size > 240) { // LRU: fora os mais antigos fora do foco
+        const old = [...tileCache.entries()].filter(([k]) => !tileNeeded.has(k))
+          .sort((a, b) => a[1].used - b[1].used);
+        for (const [k] of old.slice(0, tileCache.size - 240)) tileCache.delete(k);
+      }
+      tilesVersion++; baseKey = ""; draw(); tilePump();
+    };
+    img.onerror = () => { tileLoading--; tileCache.set(job.key, { img: null, ok: false, used: Date.now() }); tilePump(); };
+    img.src = TILE_URL(job.z, job.x, job.y);
+  }
+}
+function drawSatTiles(originX, originY, world) {
+  const z = clamp(Math.round(Math.log2(world / 256)), 0, 17);
+  const n = Math.pow(2, z), size = world / n;
+  const tx0 = Math.floor((cam.cx - W / 2 / world) * n) - 1;
+  const tx1 = Math.floor((cam.cx + W / 2 / world) * n) + 1;
+  const ty0 = Math.max(0, Math.floor((cam.cy - H / 2 / world) * n) - 1);
+  const ty1 = Math.min(n - 1, Math.floor((cam.cy + H / 2 / world) * n) + 1);
+  const jobs = [];
+  tileNeeded = new Set();
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const wx = ((tx % n) + n) % n, key = z + "/" + wx + "/" + ty;
+    tileNeeded.add(key);
+    const sx = originX + tx * size, sy = originY + ty * size;
+    const hit = tileCache.get(key);
+    if (hit && hit.ok) {
+      hit.used = Date.now();
+      ctx.drawImage(hit.img, sx, sy, size + 0.6, size + 0.6);
+    } else {
+      // pai ampliado enquanto o tile do foco não chega
+      for (let pz = z - 1; pz >= Math.max(0, z - 3); pz--) {
+        const f = Math.pow(2, z - pz);
+        const px = Math.floor(wx / f), py = Math.floor(ty / f);
+        const parent = tileCache.get(pz + "/" + px + "/" + py);
+        if (parent && parent.ok) {
+          const sub = 256 / f;
+          ctx.drawImage(parent.img, (wx - px * f) * sub, (ty - py * f) * sub, sub, sub, sx, sy, size + 0.6, size + 0.6);
+          break;
+        }
+      }
+      if (!hit) jobs.push({ key, z, x: wx, y: ty, d: Math.hypot(sx + size / 2 - W / 2, sy + size / 2 - H / 2) });
+    }
+  }
+  if (jobs.length) {
+    jobs.sort((a, b) => a.d - b.d); // centro do foco primeiro
+    const queued = new Set(tileQueue.map((j) => j.key));
+    tileQueue = jobs.filter((j) => !queued.has(j.key)).concat(tileQueue.filter((j) => tileNeeded.has(j.key)));
+    tilePump();
+  }
+}
 function drawNow() {
   if (!W) return;
   const now = Date.now();
@@ -916,8 +1026,8 @@ function drawNow() {
 
   /* ----- camada-base: planeta dia/noite + só linhas aeronáuticas ----- */
   const key = [W, H, DPR, cam.cx.toFixed(6), cam.cy.toFixed(6), Math.round(world),
-    state.showNight, state.showFir, state.showLabels, geoReady,
-    state.showNight ? Math.floor(now / 180000) : 0].join("|");
+    state.showSat, tilesVersion, state.showNight, state.showFir, state.showLabels, geoReady,
+    state.showNight ? Math.floor(now / 60000) : 0].join("|");
   if (baseCanvas && key === baseKey) {
     ctx.drawImage(baseCanvas, 0, 0, W, H);
   } else {
@@ -926,7 +1036,7 @@ function drawNow() {
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
   // imagem do planeta (dia/noite pela hora real), em faixas Mercator
-  const earth = geoReady ? earthImage(now) : null;
+  const earth = geoReady ? earthDay : null; // base; satélite e sombra vêm por cima
   if (earth) {
     ctx.imageSmoothingEnabled = true;
     for (const ox of copies) {
@@ -952,6 +1062,23 @@ function drawNow() {
       for (const r of landPaths) { ctx.fill(r.p); ctx.stroke(r.p); }
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  // satélite por tiles (só o foco) + camada dia/noite separada por cima
+  if (state.showSat) drawSatTiles(originX, originY, world);
+  if (state.showNight) {
+    const shade = nightShade(now);
+    ctx.imageSmoothingEnabled = true;
+    for (const ox of copies) {
+      const bands = 40;
+      for (let i = 0; i < bands; i++) {
+        const latTop = 85 - (i / bands) * 170, latBot = 85 - ((i + 1) / bands) * 170;
+        const yTop = originY + projY(latTop) * world, yBot = originY + projY(latBot) * world;
+        if (yBot < 0 || yTop > H) continue;
+        const srcY = (90 - latTop) / 180 * EH, srcH = (latTop - latBot) / 180 * EH;
+        ctx.drawImage(shade, 0, srcY, EW, srcH, ox, yTop, world, Math.max(1, yBot - yTop + 0.6));
+      }
+    }
   }
 
   // grade de coordenadas (linha aeronáutica sobre o planeta)
@@ -1425,10 +1552,11 @@ function chip(id, key) {
   $(id).onclick = () => {
     state[key] = !state[key];
     $(id).setAttribute("aria-pressed", String(state[key]));
+    if (id === "chipSat") $("attrib").style.display = state.showSat ? "" : "none";
     draw();
   };
 }
-chip("chipNight", "showNight"); chip("chipFir", "showFir"); chip("chipLabels", "showLabels");
+chip("chipSat", "showSat"); chip("chipNight", "showNight"); chip("chipFir", "showFir"); chip("chipLabels", "showLabels");
 $("layersBtn").onclick = () => {
   const open = $("chips").classList.toggle("open");
   $("layersBtn").setAttribute("aria-expanded", String(open));
