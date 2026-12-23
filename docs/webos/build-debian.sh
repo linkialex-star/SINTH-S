@@ -8,14 +8,12 @@ mkdir -p "$FS" "$ROOT/payload"
 rm -rf "$FS"/*
 
 sudo apt-get update
-sudo apt-get install -y debootstrap qemu-user-static binfmt-support cpio gzip xz-utils
+sudo apt-get install -y debootstrap cpio gzip xz-utils
 
-sudo update-binfmts --enable qemu-i386 || true
 sudo debootstrap --arch=i386 --foreign --variant=minbase \
-  --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,dnsutils,locales,dialog,whiptail,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,pciutils,usbutils,lsof,strace,git,vim-tiny,man-db,manpages \
+  --include=apt,bash,ca-certificates,sudo,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,locales,dialog,whiptail,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,pciutils,usbutils,lsof,strace,git,vim-tiny,man-db,manpages \
   trixie "$FS" https://deb.debian.org/debian
 
-sudo cp /usr/bin/qemu-i386-static "$FS/usr/bin/"
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
 
 sudo chroot "$FS" /bin/bash -c '
