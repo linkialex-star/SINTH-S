@@ -20,26 +20,28 @@ kernel.
   repositório em [`sinth-os/`](sinth-os/index.html). O
   [desktop original](desktop.html) segue intacto ao lado.
 - **Sistema:** base Debian 13, usuário `xcape@sinth`, bash, sudo sem senha,
-  MOTD em português, `neofetch`/`sinthfetch`, `help`. Ferramentas Linux
-  esperadas pré-instaladas (89 pacotes): coreutils/busybox, nano, curl,
-  iproute2, procps, htop, jq, less, tar/xz/zip/unzip, make, util-linux.
+  MOTD em português e `help`/`man`. Ferramentas essenciais pré-instaladas:
+  bash, coreutils, nano, curl, wget, iproute2, procps, htop, less,
+  tar/xz/zip/unzip, make, gcc, g++, Python 3 e util-linux.
 - **Pacotes:** `apt` e `dpkg` nativos do Debian. `sudo apt update`, `sudo apt install`, `sudo apt remove` e `sudo apt upgrade` usam os repositórios oficiais Debian; não há tradução para `apt/dpkg`.
 - **Desktop com comportamento Linux:** janela arrastável,
   minimizar/maximizar/fechar, foco captura o teclado, **Ctrl+Alt+T** abre o
   terminal, **Alt+Tab** alterna, **Super** abre, Alt+F4/F10, Ctrl+C
   interrompe (SIGINT), **Ctrl+Shift+C/V** copia/cola, seleção com mouse.
 - **Evidência de teste** (mesma imagem publicada, emulador em Node):
-  `uname -m` → `x86_64`; `dpkg --print-architecture` → `amd64` (validação automatizada em andamento);
-  `sudo apt update` e `apt install` serão validados no guest após o novo initramfs.
+  Playwright verifica o boot x86-64, comandos Linux comuns, `apt-get update`,
+  instalação/remoção de pacote real e os comandos `help`/`man`.
 
 ### Limites honestos
+
+- Pacotes gráficos Debian podem ser instalados, mas não abrem em janelas do WebOS até integrar um servidor gráfico. O navegador do desktop é uma webview do navegador anfitrião, não o binário Firefox do guest.
 
 - Primeiro boot baixa kernel + initramfs Debian 13 amd64 (tamanho verificado no manifesto) (kernel + initramfs em chunks) e guarda em
   cache via service worker; o boot leva alguns segundos.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
   persistência ainda. Emulador x86-64, 512 MB de RAM.
 - A rede online do guest passa pelo navegador (CORS): o repositórios oficiais Debian
-  sempre funciona; sites externos podem falhar conforme o destino.
+  dependem do relay e da conectividade; sites externos podem falhar conforme o destino.
 - Nada é instalado no aparelho do visitante. Nenhuma senha ou chave
   privada faz parte desta publicação — a chave de assinatura do
   repositório de pacotes nunca é publicada.
