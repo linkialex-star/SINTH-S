@@ -1,7 +1,7 @@
 /* Sinth WebOS — desktop elegante em vidro petróleo (preto,
    branco, azul claro e cinza), em programação web,
    com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
-   WebAssembly), ambiente Debian GNU/Linux 12 (bookworm) sobre kernel Linux x86.
+   WebAssembly), ambiente Debian GNU/Linux 13 (trixie) sobre kernel Linux x86.
    Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
    O painel é só do sistema — sem barra para outros projetos. */
 (function () {
