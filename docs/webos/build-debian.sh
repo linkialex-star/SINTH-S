@@ -55,6 +55,8 @@ mount -t devpts devpts /dev/pts 2>/dev/null || true
 mount -t tmpfs tmpfs /run 2>/dev/null || true
 hostname sinth
 ip link set lo up 2>/dev/null || true
+modprobe 8390 2>/dev/null || true
+modprobe ne2k-pci 2>/dev/null || true
 ip link set eth0 up 2>/dev/null || true
 timeout 12 dhclient -1 eth0 >/dev/null 2>&1 || true
 echo
