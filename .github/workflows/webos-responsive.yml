@@ -37,7 +37,7 @@ jobs:
         run: |
           for attempt in $(seq 1 60); do
             page="$(curl -fsSL "https://linkialex-star.github.io/SINTH-S/webos/?responsive=$RANDOM" || true)"
-            if printf '%s' "$page" | grep -q "sinthos.js?v=20261224-bootprogress3"; then
+            if printf '%s' "$page" | grep -q "sinthos.js?v=20261224-bootprogress4"; then
               echo "Responsive build is published."
               exit 0
             fi
