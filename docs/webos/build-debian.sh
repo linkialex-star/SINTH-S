@@ -18,9 +18,9 @@ cat > /etc/hosts <<EOF
 127.0.1.1 sinth
 EOF
 cat > /etc/apt/sources.list <<EOF
-deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
-deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
-deb https://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 EOF
 apt-get update
 apt-get install -y --no-install-recommends linux-image-amd64 sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget nano less procps findutils grep sed gawk coreutils util-linux kmod tar xz-utils

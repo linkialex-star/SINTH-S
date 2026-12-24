@@ -704,24 +704,94 @@
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
      foi essa a causa do apt falhar no celular) */
   var repoCache = {};
+  /* Cadeia de proxies CORS para o backend fetch do guest.
+     Medido em 2026-12-24: corsproxy.link, corsproxy.site e allorigins
+     entregaram o InRelease do trixie e um .deb binario com SHA-256
+     identico ao direto; codetabs respondeu 521 (resolve, nao rejeita:
+     por isso conferir r.ok antes de aceitar). Direto falha: a pagina
+     e HTTPS (mixed content p/ alvo http) e deb.debian.org nao manda
+     Access-Control-Allow-Origin. */
+  var REPO_PROXIES = [
+    "https://corsproxy.link/?",
+    "https://corsproxy.site/?",
+    "https://api.allorigins.win/raw?url=",
+    "https://api.codetabs.com/v1/proxy/?quest="
+  ];
   function installRepoRelay() {
     if (window.__sinthRepoRelay) return;
     window.__sinthRepoRelay = true;
     var origFetch = window.fetch.bind(window);
+    /* Os proxies truncam respostas grandes (medido: Packages.xz de
+       9,7 MB voltou com 5 MB exatos e hash errado). Range funciona:
+       baixar em fatias de 4 MB e remontar, conferindo o total do
+       Content-Range. Sem isso o apt update morre no indice main. */
+    function fetchViaProxy(proxy, target, init) {
+      var CHUNK = 4 * 1024 * 1024;
+      var headers = {};
+      if (init && init.headers) {
+        try {
+          new Headers(init.headers).forEach(function (v, k) {
+            if (!/^if-/i.test(k) && k.toLowerCase() !== "range") headers[k] = v;
+          });
+        } catch (e) {}
+      }
+      function ranged(start, end) {
+        var h = Object.assign({}, headers, { Range: "bytes=" + start + "-" + end });
+        return origFetch(proxy + encodeURIComponent(target),
+          Object.assign({}, init, { headers: h, method: "GET" }));
+      }
+      return ranged(0, CHUNK - 1).then(function (r) {
+        if (r.status === 200) return r; /* arquivo pequeno, veio inteiro */
+        if (r.status !== 206) throw new Error(proxy + " HTTP " + r.status);
+        var cr = r.headers.get("content-range") || "";
+        var total = parseInt((cr.split("/")[1] || ""), 10);
+        if (!total) throw new Error(proxy + " sem Content-Range");
+        return r.arrayBuffer().then(function (first) {
+          var parts = [new Uint8Array(first)], got = first.byteLength;
+          function next() {
+            if (got >= total) {
+              var all = new Uint8Array(total), off = 0;
+              parts.forEach(function (p) { all.set(p, off); off += p.length; });
+              return new Response(all, { status: 200, headers: {
+                "Content-Type": r.headers.get("content-type") || "application/octet-stream",
+                "Content-Length": String(total)
+              }});
+            }
+            return ranged(got, Math.min(total - 1, got + CHUNK - 1))
+              .then(function (rr) {
+                if (rr.status !== 206) throw new Error(proxy + " fatia HTTP " + rr.status);
+                return rr.arrayBuffer();
+              }).then(function (buf) {
+                if (!buf.byteLength) throw new Error(proxy + " fatia vazia");
+                parts.push(new Uint8Array(buf)); got += buf.byteLength;
+                return next();
+              });
+          }
+          return next();
+        });
+      });
+    }
     window.fetch = function (input, init) {
       var url = typeof input === "string" ? input : (input && input.url) || "";
       var marker = "repo-proxy?url=";
       var at = url.indexOf(marker);
       if (at < 0) return origFetch(input, init);
       var target = decodeURIComponent(url.slice(at + marker.length));
-      return origFetch(target, init).catch(function () {
-        return origFetch("https://api.codetabs.com/v1/proxy/?quest=" +
-          encodeURIComponent(target), init);
-      }).catch(function () {
-        return origFetch("https://api.allorigins.win/raw?url=" +
-          encodeURIComponent(target), init);
+      var chain = Promise.reject(new Error("inicio"));
+      REPO_PROXIES.forEach(function (proxy) {
+        chain = chain.catch(function () { return fetchViaProxy(proxy, target, init); });
       });
+      return chain;
     };
+  }
+  /* Modo de rede do guest: "wsproxy" | "wisp" | "fetch".
+     No backend fetch so HTTP passa (HTTPS vira 192.168.87.1 recusado,
+     o erro real do apt): as fontes APT sao trocadas para http:// uma
+     vez apos o boot. O apt valida assinatura GPG e hashes mesmo em
+     HTTP, entao a integridade nao depende do transporte. */
+  var netMode = "fetch";
+  function aptHttpSourcesCmd() {
+    return "sudo sed -i 's|https://deb.debian.org|http://deb.debian.org|g; s|https://security.debian.org|http://security.debian.org|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; grep -h '^deb' /etc/apt/sources.list 2>/dev/null";
   }
   /* Diagnóstico de sessão removido do caminho de inicialização. Logs de boot/kernel continuam no app Logs. */
   function b64ToBuffer(b64) {
@@ -999,15 +1069,39 @@
        (relay publico do v86) da TCP/IP de verdade: DHCP, DNS e HTTPS
        de ponta a ponta dentro do Debian, sem CORS. Sondamos o relay em
        paralelo ao download; se ele nao responder, cai para fetch. */
+    /* Sonda de relays em paralelo (primeiro que abrir vence), 10 s:
+       o relay unico com 6 s nao assumiu no aparelho do usuario e o
+       guest caiu no fetch sem registro do motivo. Medido em
+       2026-12-24: relay.widgetry.org nao abriu (erro imediato);
+       wisp.mercurywork.shop abriu em ~6,4 s (acima do timeout antigo). */
+    var RELAYS = [
+      { mode: "wsproxy", url: "wss://relay.widgetry.org/" },
+      { mode: "wisp", url: "wisps://wisp.mercurywork.shop/" }
+    ];
     var netProbe = new Promise(function (resolve) {
-      var done = false;
-      function finish(ok) { if (!done) { done = true; resolve(ok); } }
-      try {
-        var ws = new WebSocket("wss://relay.widgetry.org/");
-        var to = setTimeout(function () { try { ws.close(); } catch (e) {} finish(false); }, 6000);
-        ws.onopen = function () { clearTimeout(to); try { ws.close(); } catch (e) {} finish(true); };
-        ws.onerror = function () { clearTimeout(to); finish(false); };
-      } catch (e) { finish(false); }
+      var done = false, pending = RELAYS.length;
+      function finish(relay) { if (!done) { done = true; resolve(relay); } }
+      RELAYS.forEach(function (relay) {
+        var t0 = Date.now(), settled = false;
+        function settle(ok, why) {
+          if (settled) return; settled = true;
+          logEvent("rede", "sonda " + relay.url + ": " + why +
+            " em " + ((Date.now() - t0) / 1000).toFixed(1) + "s");
+          if (ok) finish(relay);
+          else if (--pending === 0) finish(null);
+        }
+        try {
+          var ws = new WebSocket(relay.url.replace(/^wisps:/, "wss:"));
+          var to = setTimeout(function () {
+            try { ws.close(); } catch (e) {} settle(false, "timeout");
+          }, 10000);
+          ws.onopen = function () {
+            clearTimeout(to); try { ws.close(); } catch (e) {}
+            settle(true, "abriu");
+          };
+          ws.onerror = function () { clearTimeout(to); settle(false, "erro"); };
+        } catch (e) { settle(false, "excecao"); }
+      });
     });
     ensureSW(); /* em fundo: registrar o SW nao pode atrasar o download */
     progress(5, "Baixando o emulador…");
@@ -1021,7 +1115,8 @@
       }
       return Promise.all([loadImage(manifest), netProbe]);
     }).then(function (res) {
-      var img = res[0], relayOk = res[1];
+      var img = res[0], relay = res[1];
+      netMode = relay ? relay.mode : "fetch";
       progress(94, "Alocando " + guestRamMB() + " MB para a máquina virtual x86-64 · imagem Debian " +
         (img.initramfs.byteLength / 1048576).toFixed(1) + " MB…");
       if (!term) makeTerm();
@@ -1037,14 +1132,14 @@
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init quiet loglevel=3",
-        net_device: relayOk
-          ? { type: "ne2k", relay_url: "wss://relay.widgetry.org/" }
+        net_device: relay
+          ? { type: "ne2k", relay_url: relay.url }
           : { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
         autostart: true
       });
-      logEvent("rede", relayOk
-        ? "guest via relay wsproxy (TCP/IP real, DHCP/DNS/HTTPS no Debian)"
-        : "relay wsproxy nao respondeu; guest via backend fetch/CORS (limitado)");
+      logEvent("rede", relay
+        ? "guest via relay " + relay.mode + " " + relay.url + " (TCP/IP real, DHCP/DNS/HTTPS no Debian)"
+        : "nenhum relay respondeu; guest via backend fetch (HTTP apenas; fontes APT em http:// com GPG do apt)");
       if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
       if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
       clearTimeout(bootWatchdogTimer);
@@ -1104,6 +1199,12 @@
             /* manual/help ja vem dentro da imagem Debian; injetar pela
                serial apos o boot monopolizava o terminal. */
             manualInstalled = true;
+            if (netMode === "fetch") {
+              guestRun(aptHttpSourcesCmd(), 60000).then(function (out) {
+                logEvent("rede", "fontes APT em HTTP (backend fetch): " +
+                  stripAnsi(out).replace(/\s+/g, " ").slice(0, 160));
+              }).catch(function () {});
+            }
             setTimeout(restorePendingPackages, 10000);
           }
         }
@@ -1496,7 +1597,7 @@
     ["ffmpeg","Conversão de áudio e vídeo"],["imagemagick","Ferramentas de imagem"],["gimp","Editor de imagens GIMP"],
     ["inkscape","Editor vetorial Inkscape"],["audacity","Editor de áudio Audacity"],["mpv","Reprodutor multimídia"],
     ["vlc","Reprodutor VLC"],["libreoffice-writer","Editor de documentos"],["libreoffice-calc","Planilhas"],
-    ["firefox-esr","Navegador Firefox ESR"],["chromium","Navegador Chromium"],["thunar","Gerenciador de arquivos"],
+    ["firefox-esr","Navegador Firefox ESR (80 MB, precisa de sessão gráfica X)"],["chromium","Navegador Chromium (92 MB, precisa de sessão gráfica X)"],["thunar","Gerenciador de arquivos"],
     ["xfce4-terminal","Terminal XFCE"],["xterm","Terminal X11"],["htop","Monitor de processos"],
     ["btop","Monitor de sistema"],["neofetch","Resumo visual do sistema"],["fastfetch","Resumo de sistema"],
     ["man-db","Páginas de manual"],["manpages","Manuais do Linux"],["bash-completion","Autocompletar comandos"],
@@ -2278,7 +2379,8 @@
           /* a imagem vem sem listas do apt (peso): sem update, todo
              install falha com "Unable to locate package" */
           var aptCmd = action === "install"
-            ? "sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " + name
+            ? (netMode === "fetch" ? aptHttpSourcesCmd() + " >/dev/null 2>&1; " : "") +
+              "sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " + name
             : "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y " + name;
           debStatus = (action === "install" ? "Atualizando índices e instalando " : "Removendo ") + name + " pelo APT… pode levar minutos no guest emulado.";
           render();
@@ -2406,7 +2508,7 @@
         var started = Date.now();
         (function wait() {
           if (booted && emulator) {
-            guestRun("sudo apt-get update", 240000).then(function (out) {
+            guestRun((netMode === "fetch" ? aptHttpSourcesCmd() + " >/dev/null 2>&1; " : "") + "sudo apt-get update", 240000).then(function (out) {
               debOutput = out;
               if (term) term.write("\r\n" + out + "\r\n");
               debStatus = /Err:|Failed to fetch|Temporary failure|Could not resolve/.test(out) ?
@@ -2487,7 +2589,7 @@
     var batches = [];
     for (var i = 0; i < pending.length; i += 12) batches.push(pending.slice(i, i + 12));
     setStatus("Restaurando " + pending.length + " pacotes Debian do backup…");
-    var chain = guestRun("sudo apt-get update", 240000).then(function (out) {
+    var chain = guestRun((netMode === "fetch" ? aptHttpSourcesCmd() + " >/dev/null 2>&1; " : "") + "sudo apt-get update", 240000).then(function (out) {
       if (term) term.write("\r\n" + out + "\r\n");
       return batches.reduce(function (p, batch) {
         return p.then(function () {

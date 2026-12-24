@@ -74,6 +74,26 @@ Correções:
   Limites honestos: relay público compartilhado, banda limitada,
   tráfego do guest passa por ele (HTTPS continua cifrado de ponta a
   ponta); para uso pesado, o caminho é um relay próprio.
+- **Correção 24/12 (netfix1), após erro real no aparelho**
+  (`Could not connect to deb.debian.org:443 (192.168.87.1)`,
+  `Unable to locate package chromium`): o relay único com sonda de
+  6 s não assumiu e o guest caiu no backend fetch, onde HTTPS não
+  passa. Agora a página sonda **dois relays em paralelo por 10 s**
+  (wsproxy `wss://relay.widgetry.org/` e wisp
+  `wisps://wisp.mercurywork.shop/`; medido: o primeiro não abriu, o
+  segundo abriu em ~6,4 s), registra o motivo de cada sonda no app
+  Logs e usa o primeiro que abrir. Se nenhum abrir, o plano B é o
+  backend fetch com **fontes APT em HTTP** (trocadas após o boot e
+  antes de instalar pela Loja; o apt valida GPG e hashes mesmo em
+  HTTP) e cadeia de proxies CORS (corsproxy.link → corsproxy.site →
+  allorigins → codetabs) **baixando em fatias de 4 MB via Range** —
+  os proxies truncam respostas acima de ~5 MB (o `Packages.xz` de
+  9,7 MB voltava com 5 MB e hash errado). Provado fora do guest:
+  InRelease e .deb com SHA-256 idêntico ao direto e `Packages.xz`
+  remontado das fatias com o hash exato do InRelease. `chromium`
+  existe no trixie amd64 (156.0, .deb de 92 MB, ~324 MB instalado) e
+  precisa de sessão gráfica X para abrir; o erro era falta de índice.
+  A prova final de `apt update` dentro do guest depende do aparelho.
 - **Loja de Apps:** instalar pacote Debian agora roda
   `apt-get update` antes do install — a imagem vem sem listas do apt
   (peso de download), então todo install falhava com
