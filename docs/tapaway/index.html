@@ -147,7 +147,7 @@ const $=id=>document.getElementById(id);
 function bestKey(){return"tapaway.best."+level}
 function chapterOf(l){let name=CHAPTERS[0][1];for(const[from,n]of CHAPTERS)if(l>=from)name=n;return name}
 function load(n){
-  level=Math.max(1,Math.min(MAXLEVEL,n));const g=genLevel(level);size=g.size;arrows=g.arrows;
+  level=Math.max(1,Math.min(MAXLEVEL,n));const g=genLevel(level);size=g.size;arrows=g.arrows;viewScale=1;viewX=0;viewY=0;
   moves=0;hints=0;undos=0;hearts=3;combo=0;bestCombo=0;history=[];particles=[];rings=[];startAt=Date.now();
   fadeIn=REDUCED?1:0;
   localStorage.setItem("tapaway.level",level);
@@ -199,6 +199,7 @@ function draw(){
   const W=cv.width;ctx.clearRect(0,0,W,W);
   const{u,x0,y0}=geom();
   ctx.save();
+  ctx.translate(W/2+viewX,W/2+viewY);ctx.scale(viewScale,viewScale);ctx.translate(-W/2,-W/2);
   if(zoomPulse>0&&!REDUCED){const s=1+0.035*Math.sin(zoomPulse*Math.PI);ctx.translate(W/2,W/2);ctx.scale(s,s);ctx.translate(-W/2,-W/2)}
   ctx.fillStyle="rgba(147,164,187,.28)";
   for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,2.6,0,7);ctx.fill()}
@@ -223,7 +224,7 @@ function burst(a,n=18){
   rings.push({x,y,r:8,color:a.color,life:1});
   for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,r:2+Math.random()*4,color:a.color,life:1});
 }
-let fxRunning=false;
+let fxRunning=false,viewScale=1,viewX=0,viewY=0;
 function tickFx(){
   if(fxRunning)return;fxRunning=true;
   (function frame(){
@@ -287,13 +288,28 @@ function solved(){
   zoomPulse=REDUCED?0:1;tickFx();hud();buildLevels();
 }
 function distSeg(px,py,a){const dx=a.x2-a.x1,dy=a.y2-a.y1;const t=Math.max(0,Math.min(1,((px-a.x1)*dx+(py-a.y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-a.x1-t*dx,py-a.y1-t*dy)}
+let pointers=new Map(),gesture=null,suppressTap=false;
+function canvasPoint(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*cv.width,y:(e.clientY-r.top)/r.height*cv.height}}
+function zoomAt(x,y,next){const old=viewScale;next=Math.max(1,Math.min(2.8,next));viewX=x-cv.width/2-(x-cv.width/2-viewX)*next/old;viewY=y-cv.height/2-(y-cv.height/2-viewY)*next/old;viewScale=next}
 cv.addEventListener("pointerdown",e=>{
-  const r=cv.getBoundingClientRect(),{u,x0,y0}=geom();
-  const px=((e.clientX-r.left)/r.width*cv.width-x0)/u,py=((e.clientY-r.top)/r.height*cv.height-y0)/u;
-  let hit=null,best=0.55;
-  for(const a of arrows){if(a.out)continue;const d=distSeg(px,py,a);if(d<best){best=d;hit=a}}
-  if(hit)tap(hit);
+  cv.setPointerCapture(e.pointerId);const p=canvasPoint(e);pointers.set(e.pointerId,p);
+  if(pointers.size===1){gesture={start:p,last:p,moved:false};suppressTap=false}
+  else if(pointers.size===2){const q=[...pointers.values()];gesture={pinch:true,distance:Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y),scale:viewScale};suppressTap=true}
 });
+cv.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId))return;const p=canvasPoint(e);pointers.set(e.pointerId,p);
+  if(pointers.size===2&&gesture&&gesture.pinch){const q=[...pointers.values()],d=Math.max(1,Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)),mid={x:(q[0].x+q[1].x)/2,y:(q[0].y+q[1].y)/2};zoomAt(mid.x,mid.y,gesture.scale*d/Math.max(1,gesture.distance));draw();return}
+  if(pointers.size===1&&gesture&&!gesture.pinch){const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(viewScale>1.01&&Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>4){gesture.moved=true;suppressTap=true;viewX+=dx;viewY+=dy;draw()}gesture.last=p}
+});
+function releasePointer(e){
+  if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
+  if(pointers.size===0){
+    if(gesture&&!gesture.pinch&&!gesture.moved&&!suppressTap){const x=(p.x-cv.width/2-viewX)/viewScale+cv.width/2,y=(p.y-cv.height/2-viewY)/viewScale+cv.height/2,{u,x0,y0}=geom(),px=(x-x0)/u,py=(y-y0)/u;let hit=null,best=0.55;for(const a of arrows){if(a.out)continue;const d=distSeg(px,py,a);if(d<best){best=d;hit=a}}if(hit)tap(hit)}
+    gesture=null;suppressTap=false;
+  }else if(pointers.size===1){const q=[...pointers.values()][0];gesture={start:q,last:q,moved:true};suppressTap=true}
+}
+cv.addEventListener("pointerup",releasePointer);cv.addEventListener("pointercancel",releasePointer);
+cv.addEventListener("wheel",e=>{e.preventDefault();const p=canvasPoint(e);zoomAt(p.x,p.y,viewScale*(e.deltaY<0?1.12:0.89));draw()},{passive:false});
 $("btnHint").onclick=()=>{
   const a=arrows.find(x=>!x.out&&isClear(x,arrows,size));
   if(!a){$("msg").textContent="Nenhuma seta livre agora — desfaça um movimento.";return}
@@ -319,12 +335,14 @@ load(Math.min(level,unlocked));
     const r=await fetch("https://api.github.com/repos/linkialex-star/SINTH-S/releases?per_page=20",{headers:{Accept:"application/vnd.github+json"}});
     if(!r.ok)throw 0;
     const rels=await r.json();
-    const rel=rels.find(x=>x.tag_name&&x.tag_name.startsWith("tapaway-"));
-    const apk=rel&&(rel.assets||[]).find(a=>a.name.toLowerCase().endsWith(".apk"));
+    const parseTag=t=>(t||"").replace(/^tapaway-v?/,"").split(".").map(v=>parseInt(v,10)||0);
+    const newer=(a,b)=>{const x=parseTag(a),y=parseTag(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
+    const rel=rels.filter(x=>x.tag_name&&x.tag_name.startsWith("tapaway-")).sort((a,b)=>newer(a.tag_name,b.tag_name)?-1:newer(b.tag_name,a.tag_name)?1:0)[0];
+    const apk=rel&&(rel.assets||[]).find(a=>a.name&&a.name.toLowerCase().endsWith(".apk"));
     if(!apk)throw 0;
     $("download").href=apk.browser_download_url;
     $("downloadLabel").textContent="Baixar APK · "+rel.tag_name.replace("tapaway-","");
-    status.textContent="Versão mais recente: "+rel.tag_name+" · "+(apk.size/1024/1024).toFixed(1)+" MB. Quem já tem o app é avisado dentro dele.";
+    status.textContent="Versão mais recente: "+rel.tag_name+" · "+(apk.size/1024).toFixed(0)+" KB. A atualização sobre uma instalação existente depende da mesma chave de assinatura.";
   }catch(e){status.textContent="Não consegui consultar a versão agora — o botão leva às versões no GitHub."}
 })();
 </script>
