@@ -632,7 +632,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261223-amd64-30", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261224-payload2", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -674,14 +674,17 @@
       if (next >= part.chunks.length) return Promise.resolve();
       var index = next++;
       var filename = part.chunks[index];
-      return fetch("payload/" + filename, { cache: "force-cache" }).then(function (r) {
+      var offset = index * chunkSize;
+      var expected = Math.min(chunkSize, part.size - offset);
+      var chunkUrl = "payload/" + filename + "?v=20261224-payload2";
+      return fetch(chunkUrl, { cache: "reload" }).then(function (r) {
         if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
         return r.text();
       }).then(function (encoded) {
         var binary = atob(encoded.trim());
         var bytes = new Uint8Array(binary.length);
         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        var offset = index * chunkSize;
+        if (bytes.length !== expected) throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema.");
         if (offset + bytes.length > out.length) throw new Error("Chunk excede o tamanho declarado: " + filename);
         out.set(bytes, offset);
         received += bytes.length;
@@ -699,6 +702,13 @@
     }
     return Promise.all([worker(), worker(), worker()]).then(function () {
       if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
+      if (part.sha256 && crypto && crypto.subtle && crypto.subtle.digest) {
+        return crypto.subtle.digest("SHA-256", out).then(function (hash) {
+          var actual = Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+          if (actual !== part.sha256) throw new Error("Integridade SHA-256 inválida em " + key + ". Atualize o cache e tente novamente.");
+          return out.buffer;
+        });
+      }
       return out.buffer;
     });
   }
@@ -756,7 +766,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json?v=20261223-amd64-30", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
+        fetch("payload/manifest.json?v=20261224-payload2", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
