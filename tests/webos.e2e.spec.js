@@ -107,7 +107,7 @@ test.describe("Sinth WebOS browser regression", () => {
 
   test("terminal boots Debian and accepts common Linux commands", async ({ page }) => {
     test.setTimeout(900000);
-    test.setTimeout(600000);
+    test.setTimeout(900000);
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(URL + "?e2e=1", { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -144,32 +144,57 @@ test.describe("Sinth WebOS browser regression", () => {
     }
     const aptUpdate = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get update", 180000));
     expect(aptUpdate, "apt-get update should fetch Debian package indexes").not.toMatch(/Could not resolve|Temporary failure|Failed to fetch|404 Not Found/);
-    const aptInstall = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get install -y tree && tree --version", 180000));
-    expect(aptInstall, "APT must install a real Debian package").toMatch(/tree v|tree version/i);
+    // Install a real Debian program through the graphical App Store, not by bypassing its UI.
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("loja"));
+    const store = page.locator('#winLayer .win[data-app="loja"]');
+    await expect(store).toBeVisible();
+    await store.locator("#storeSearch").fill("tree");
+    const installTree = store.locator('[data-pkginst="tree"]');
+    await expect(installTree).toBeVisible();
+    await installTree.click();
+    await expect(store.getByText("tree instalado com sucesso.", { exact: false })).toBeVisible({ timeout: 240000 });
+    const installed = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg-query -W -f='\${Status}' tree", 60000));
+    expect(installed, "the Store must install the real Debian package").toContain("install ok installed");
 
-    // Export must include the real guest's manually installed Debian packages.
+    // Use the installed application in the Debian guest.
+    const used = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("tree -L 1 /etc", 60000));
+    expect(used, "the installed tree application must execute in Debian").toContain("/etc");
+
+    // Add user data so the backup/restore validates more than just package names.
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("notas"));
+    const notesWin = page.locator('#winLayer .win[data-app="notas"]');
+    await notesWin.getByRole("button", { name: /Nota/ }).click();
+    await notesWin.locator("textarea").first().fill("SESSION_RESTORE_SENTINEL");
+
+    // Export the live session, including the actual Debian package list and user notes.
     const downloadPromise = page.waitForEvent("download");
     await page.evaluate(() => window.__SINTH_TEST__.exportSession());
     const download = await downloadPromise;
-    const backup = JSON.parse(require("fs").readFileSync(await download.path(), "utf8"));
+    const backupPath = await download.path();
+    const backup = JSON.parse(require("fs").readFileSync(backupPath, "utf8"));
     expect(backup.formato).toBe("sinth-webos-sessao");
     expect(backup.versao).toBe(2);
     expect(backup.pacotesDebian).toContain("tree");
+    expect(backup.arquivos?.type).toBe("dir");
+    expect(backup.notas).toContain("SESSION_RESTORE_SENTINEL");
 
-    const aptRemove = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("sudo apt-get remove -y tree && dpkg -s tree 2>&1", 180000));
-    expect(aptRemove, "APT must remove a real Debian package").toMatch(/not installed|no packages found/i);
+    // Remove the program and clear the note, proving the restore is doing real work.
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("loja"));
+    const removeTree = store.locator('[data-pkgun="tree"]');
+    await expect(removeTree).toBeVisible();
+    await removeTree.click();
+    await expect(store.getByText("tree removido com sucesso.", { exact: false })).toBeVisible({ timeout: 240000 });
+    const removed = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg-query -W -f='\${Status}' tree 2>&1", 60000));
+    expect(removed).not.toContain("install ok installed");
+    await page.evaluate(() => localStorage.removeItem("sinthos-notes"));
+    expect(await page.evaluate(() => localStorage.getItem("sinthos-notes"))).toBeNull();
 
-    // Import the backup and verify that APT reinstalls the removed package.
-    const restoreFile = "/tmp/sinth-session-restore.config";
-    require("fs").writeFileSync(restoreFile, JSON.stringify({
-      formato: "sinth-webos-sessao", versao: 2, settings: {}, pacotesDebian: ["tree"],
-      arquivos: { name: "xcape", type: "dir", children: [] }, notas: []
-    }));
+    // Import the exact backup generated above. Accept the APT restore confirmation.
     page.on("dialog", dialog => dialog.accept());
     await page.evaluate(() => window.__SINTH_TEST__.importSession());
-    await page.locator('input[type="file"][accept=".config,application/json"]').setInputFiles(restoreFile);
-    const restored = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg -s tree | grep 'Status:'", 240000));
-    expect(restored, "session import must reinstall Debian packages").toContain("install ok installed");
+    await page.locator('input[type="file"][accept=".config,application/json"]').setInputFiles(backupPath);
+    await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("sinthos-notes") || "[]").includes("SESSION_RESTORE_SENTINEL")), { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg-query -W -f='\${Status}' tree 2>&1", 60000)), { timeout: 300000, intervals: [5000, 10000, 15000] }).toContain("install ok installed");
     const helpOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("help", 60000));
     expect(helpOutput, "Debian bash help command").toContain("Manual do Sinth WebOS");
     const manOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("man apt", 60000));
