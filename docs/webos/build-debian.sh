@@ -115,6 +115,9 @@ mount -t sysfs sysfs /sys 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
 mount -t tmpfs tmpfs /run 2>/dev/null || true
 hostname sinth
+# cpio empacota tudo como root: devolver a casa ao xcape
+chown -R xcape:xcape /home/xcape 2>/dev/null || true
+chmod 755 /home/xcape 2>/dev/null || true
 ip link set lo up 2>/dev/null || true
 modprobe 8390 2>/dev/null || true
 modprobe ne2k-pci 2>/dev/null || true
