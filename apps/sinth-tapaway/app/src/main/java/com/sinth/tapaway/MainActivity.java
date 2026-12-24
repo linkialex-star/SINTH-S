@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.Camera;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
@@ -16,6 +18,7 @@ import android.os.Handler;
 import android.os.Vibrator;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -74,7 +77,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xff070b12);
         setContentView(root);
         root.addView(new Intro(this));
-        handler.postDelayed(this::game, 1500);
+        handler.postDelayed(this::game, 2200);
     }
 
     TextView label(String s, int size, int color) {
@@ -352,25 +355,52 @@ public class MainActivity extends Activity {
         Intro(Activity a) {
             super(a);
             android.animation.ValueAnimator v = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            v.setDuration(1400);
+            v.setDuration(2000);
             v.addUpdateListener(x -> { progress = (float) x.getAnimatedValue(); invalidate(); });
             v.start();
         }
         @Override protected void onDraw(Canvas c) {
             float x = getWidth() / 2f, y = getHeight() / 2f;
+            float board = dp(150), cell = board / 4f;
+            Camera camera = new Camera();
+            Matrix perspective = new Matrix();
+            camera.save();
+            camera.rotateX(58f - progress * 8f);
+            camera.rotateZ(-18f + progress * 8f);
+            camera.getMatrix(perspective);
+            camera.restore();
+            perspective.preTranslate(-x, -y - dp(48));
+            perspective.postTranslate(x, y - dp(48));
+            c.save(); c.concat(perspective);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
+            p.setColor(0x5538c6d9);
+            for (int i = 0; i <= 4; i++) {
+                float q = -board / 2f + i * cell;
+                c.drawLine(x - board / 2f, y - dp(48) - board / 2f + q + board / 2f,
+                        x + board / 2f, y - dp(48) - board / 2f + q + board / 2f, p);
+                c.drawLine(x - board / 2f + q + board / 2f, y - dp(48) - board / 2f,
+                        x - board / 2f + q + board / 2f, y - dp(48) + board / 2f, p);
+            }
+            p.setStrokeWidth(dp(4)); p.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < 5; i++) {
+                p.setColor(COLORS[i]);
+                float sx = x - board / 2f + cell * (i % 4);
+                float sy = y - dp(48) - board / 2f + cell * (i % 3 + 1);
+                float ex = sx + (i % 2 == 0 ? cell : -cell);
+                c.drawLine(sx, sy, ex, sy, p);
+                Path arrow = new Path(); arrow.moveTo(ex, sy);
+                arrow.lineTo(ex - dp(9), sy - dp(6)); arrow.moveTo(ex, sy);
+                arrow.lineTo(ex - dp(9), sy + dp(6)); c.drawPath(arrow, p);
+            }
+            c.restore();
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            p.setTextSize(dp(32)); p.setColor(0xfff4f7fb);
-            c.drawText("SINTH", x, y - dp(12), p);
+            p.setTextSize(dp(30)); p.setColor(0xfff4f7fb);
+            c.drawText("SINTH", x, y + dp(64), p);
             p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(12)); p.setColor(0xff93a4bb);
-            c.drawText("T A P A W A Y", x, y + dp(18), p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(3)); p.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < 8; i++) {
-                p.setColor(COLORS[i]);
-                float sx = x - dp(56) + i * dp(16);
-                float lift = (float) Math.sin(progress * Math.PI + i * 0.45) * dp(7);
-                c.drawLine(sx, y + dp(52) - lift, sx + dp(10), y + dp(52) - lift, p);
-            }
+            c.drawText("T A P A W A Y", x, y + dp(88), p);
+            p.setTextSize(dp(13)); p.setColor(0xff38c6d9);
+            c.drawText("Olá, Carla! Bem-vinda.", x, y + dp(116), p);
             p.setStyle(Paint.Style.FILL);
         }
     }
@@ -390,12 +420,31 @@ public class MainActivity extends Activity {
         boolean solvedAll = false, animating = false;
         final ArrayList<float[]> particles = new ArrayList<>(); // x,y,vx,vy,life,color
         final ArrayList<float[]> rings = new ArrayList<>(); // x,y,r,life,color
+        float zoom = 1f, panX = 0f, panY = 0f, lastX, lastY;
+        boolean dragged = false, multiTouch = false;
+        final ScaleGestureDetector scaleDetector;
 
-        Board(Activity a) { super(a); }
+        Board(Activity a) {
+            super(a);
+            scaleDetector = new ScaleGestureDetector(a, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                @Override public boolean onScale(ScaleGestureDetector detector) {
+                    float old = zoom;
+                    float next = Math.max(1f, Math.min(3f, zoom * detector.getScaleFactor()));
+                    float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                    float fx = detector.getFocusX(), fy = detector.getFocusY();
+                    panX = fx - cx - (fx - cx - panX) * next / old;
+                    panY = fy - cy - (fy - cy - panY) * next / old;
+                    zoom = next;
+                    invalidate();
+                    return true;
+                }
+            });
+        }
 
         /** Geração reversa: cada seta colocada tem a saída livre das já colocadas. */
         void setStage(int level) {
             size = Math.min(14, 5 + (level - 1) / 7);
+            zoom = 1f; panX = 0f; panY = 0f;
             int count = Math.min(40, 4 + (int) Math.round((level - 1) * 0.36));
             arrows = generate(level, size, count);
             gone = 0; solvedAll = false; animating = false;
@@ -528,6 +577,9 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float u = unit(), x0 = originX(), y0 = originY();
+            c.save();
+            c.translate(panX, panY);
+            c.scale(zoom, zoom, getWidth() / 2f, getHeight() / 2f);
             p.setStyle(Paint.Style.FILL); p.setColor(0x4793a4bb);
             for (int x = 0; x < size; x++)
                 for (int y = 0; y < size; y++)
@@ -574,19 +626,47 @@ public class MainActivity extends Activity {
                 c.drawCircle(pt[0], pt[1], dp(2.2f), p);
             }
             p.setAlpha(255);
+            c.restore();
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() != MotionEvent.ACTION_DOWN) return true;
-            float u = unit();
-            float px = (e.getX() - originX()) / u, py = (e.getY() - originY()) / u;
-            Arrow hit = null; float best = 0.55f;
-            for (Arrow a : arrows) {
-                if (a.out) continue;
-                float d = dist(px, py, a);
-                if (d < best) { best = d; hit = a; }
+            scaleDetector.onTouchEvent(e);
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                lastX = e.getX(); lastY = e.getY(); dragged = false; multiTouch = false;
+                return true;
             }
-            if (hit != null) tap(hit);
+            if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                multiTouch = true; dragged = true; return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                if (e.getPointerCount() == 1 && !scaleDetector.isInProgress() && zoom > 1.01f) {
+                    float dx = e.getX() - lastX, dy = e.getY() - lastY;
+                    if (Math.abs(dx) + Math.abs(dy) > dp(2)) {
+                        dragged = true; panX += dx; panY += dy; invalidate();
+                    }
+                }
+                lastX = e.getX(); lastY = e.getY();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_POINTER_UP) { multiTouch = true; return true; }
+            if (action == MotionEvent.ACTION_UP) {
+                if (!dragged && !multiTouch && !scaleDetector.isInProgress()) {
+                    float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                    float tx = (e.getX() - panX - cx) / zoom + cx;
+                    float ty = (e.getY() - panY - cy) / zoom + cy;
+                    float u = unit();
+                    float px = (tx - originX()) / u, py = (ty - originY()) / u;
+                    Arrow hit = null; float best = 0.55f;
+                    for (Arrow a : arrows) {
+                        if (a.out) continue;
+                        float d = dist(px, py, a);
+                        if (d < best) { best = d; hit = a; }
+                    }
+                    if (hit != null) tap(hit);
+                }
+                return true;
+            }
             return true;
         }
 
