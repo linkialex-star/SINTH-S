@@ -1,0 +1,51 @@
+name: Sinth WebOS responsive device matrix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docs/webos/index.html"
+      - "docs/webos/terminal.css"
+      - "docs/webos/sinthos.js"
+      - "tests/webos.e2e.spec.js"
+      - ".github/workflows/webos-responsive.yml"
+
+concurrency:
+  group: sinth-webos-responsive
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  responsive-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm init -y
+      - run: npm install --save-dev @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - name: Validate JavaScript syntax
+        run: node --check docs/webos/sinthos.js
+      - name: Wait for GitHub Pages
+        shell: bash
+        run: |
+          for attempt in $(seq 1 60); do
+            page="$(curl -fsSL "https://linkialex-star.github.io/SINTH-S/webos/?responsive=$RANDOM" || true)"
+            if printf '%s' "$page" | grep -q "sinthos.js?v=20261224-payload2"; then
+              echo "Responsive build is published."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Responsive build was not published in time."
+          exit 1
+      - name: Test phone, tablet and desktop viewports
+        run: npx playwright test tests/webos.e2e.spec.js --grep "responsive layout" --reporter=line
+        env:
+          WEBOS_URL: https://linkialex-star.github.io/SINTH-S/webos/
