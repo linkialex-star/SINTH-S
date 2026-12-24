@@ -736,15 +736,17 @@
       var offset = index * chunkSize;
       var expected = Math.min(chunkSize, part.size - offset);
       var chunkUrl = "payload/" + filename + "?v=20261224-payload4";
+      var requestStarted = performance.now();
       return fetch(chunkUrl, { cache: "reload" }).then(function (r) {
+        sinthDiag.add("chunk-response", filename + " HTTP " + r.status + " type=" + (r.headers.get("content-type") || "") + " length=" + (r.headers.get("content-length") || "unknown"));
         if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
         return r.text();
       }).then(function (encoded) {
         var binary = atob(encoded.trim());
         var bytes = new Uint8Array(binary.length);
         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        if (bytes.length !== expected) throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema.");
-        if (offset + bytes.length > out.length) throw new Error("Chunk excede o tamanho declarado: " + filename);
+        if (bytes.length !== expected) { sinthDiag.add("chunk-size-mismatch", filename + " decoded=" + bytes.length + " expected=" + expected + " encodedChars=" + encoded.length + " durationMs=" + Math.round(performance.now()-requestStarted)); throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema."); }
+        if (offset + bytes.length > out.length) { sinthDiag.add("chunk-overflow", filename + " offset=" + offset + " bytes=" + bytes.length + " outLength=" + out.length + " index=" + index); throw new Error("Chunk excede o tamanho declarado: " + filename); }
         out.set(bytes, offset);
         received += bytes.length;
         done++;
