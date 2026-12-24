@@ -207,3 +207,61 @@ test.describe("Sinth WebOS browser regression", () => {
     expect(errors, "terminal runtime errors").toEqual([]);
   });
 });
+
+
+test("responsive layout: phone, tablet portrait/landscape and desktop", async ({ page }) => {
+  test.setTimeout(120000);
+  // The responsive test exercises the WebOS shell independently from the large Debian image download.
+  await page.route("**/payload/**", route => route.abort());
+  const sizes = [
+    { name: "phone-small", width: 320, height: 740 },
+    { name: "phone", width: 390, height: 844 },
+    { name: "tablet-portrait", width: 768, height: 1024 },
+    { name: "tablet-landscape", width: 1024, height: 768 },
+    { name: "desktop", width: 1366, height: 768 }
+  ];
+
+  await page.goto(URL + "?e2e=1&responsive=1", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await expect(page.locator("#sinthDesktop")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!window.__SINTH_TEST__)).toBe(true);
+
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.waitForTimeout(150);
+    const metrics = await page.evaluate(() => ({
+      viewport: { width: innerWidth, height: innerHeight },
+      document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
+      panel: (() => { const r = document.querySelector("#panel").getBoundingClientRect(); return { left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height }; })()
+    }));
+    expect(metrics.document.width, size.name + ": no horizontal page overflow").toBeLessThanOrEqual(size.width);
+    expect(metrics.panel.left, size.name + ": taskbar starts inside viewport").toBeGreaterThanOrEqual(0);
+    expect(metrics.panel.right, size.name + ": taskbar ends inside viewport").toBeLessThanOrEqual(size.width + 1);
+    expect(metrics.panel.bottom, size.name + ": taskbar stays at bottom").toBeLessThanOrEqual(size.height + 1);
+
+    await page.locator("#menuBtn").click();
+    const menuRect = await page.locator("#mainMenu").evaluate(el => { const r=el.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}; });
+    expect(menuRect.left, size.name + ": start menu left bound").toBeGreaterThanOrEqual(0);
+    expect(menuRect.right, size.name + ": start menu right bound").toBeLessThanOrEqual(size.width + 1);
+    expect(menuRect.top, size.name + ": start menu top bound").toBeGreaterThanOrEqual(0);
+    expect(menuRect.bottom, size.name + ": start menu above taskbar").toBeLessThanOrEqual(size.height + 1);
+    await page.locator("#menuBtn").click();
+
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("painel"));
+    const win = page.locator('#winLayer .win[data-app="painel"]');
+    await expect(win).toBeVisible();
+    const winRect = await win.evaluate(el => { const r=el.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}; });
+    expect(winRect.left, size.name + ": window left bound").toBeGreaterThanOrEqual(-1);
+    expect(winRect.right, size.name + ": window right bound").toBeLessThanOrEqual(size.width + 1);
+    expect(winRect.top, size.name + ": window top bound").toBeGreaterThanOrEqual(-1);
+    expect(winRect.bottom, size.name + ": window stays above taskbar").toBeLessThanOrEqual(size.height - metrics.panel.height + 1);
+
+    await page.locator("#trayQuick").click();
+    const quickRect = await page.locator("#quickPanel").evaluate(el => { const r=el.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}; });
+    expect(quickRect.left, size.name + ": quick panel left bound").toBeGreaterThanOrEqual(0);
+    expect(quickRect.right, size.name + ": quick panel right bound").toBeLessThanOrEqual(size.width + 1);
+    expect(quickRect.top, size.name + ": quick panel top bound").toBeGreaterThanOrEqual(0);
+    expect(quickRect.bottom, size.name + ": quick panel above taskbar").toBeLessThanOrEqual(size.height + 1);
+    await page.locator("#quickClose").click();
+    await win.getByRole("button", { name: "Fechar" }).click();
+  }
+});
