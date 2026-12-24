@@ -702,8 +702,8 @@
     }
     return Promise.all([worker(), worker(), worker()]).then(function () {
       if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
-      if (part.sha256 && crypto && crypto.subtle && crypto.subtle.digest) {
-        return crypto.subtle.digest("SHA-256", out).then(function (hash) {
+      if (part.sha256 && window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+        return window.crypto.subtle.digest("SHA-256", out).then(function (hash) {
           var actual = Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
           if (actual !== part.sha256) throw new Error("Integridade SHA-256 inválida em " + key + ". Atualize o cache e tente novamente.");
           return out.buffer;
