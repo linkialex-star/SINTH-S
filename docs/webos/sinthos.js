@@ -726,7 +726,8 @@
     if (!part || !part.size || !Array.isArray(part.chunks) || !part.chunks.length) {
       return Promise.reject(new Error("Manifesto inválido para " + key + "."));
     }
-    sinthDiag.add("payload-start", key + " size=" + part.size + " chunkSize=" + (part.chunk_size || 1500000) + " chunks=" + part.chunks.length);\n    var out = new Uint8Array(part.size);
+    sinthDiag.add("payload-start", key + " size=" + part.size + " chunkSize=" + (part.chunk_size || 1500000) + " chunks=" + part.chunks.length);
+    var out = new Uint8Array(part.size);
     var chunkSize = part.chunk_size || 1500000;
     var done = 0, received = 0, next = 0, started = performance.now();
     function worker() {
