@@ -39,7 +39,7 @@ kernel.
 - Primeiro boot baixa kernel + initramfs Debian 13 amd64 (tamanho verificado no manifesto) (kernel + initramfs em chunks) e guarda em
   cache via service worker; o boot leva alguns segundos.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
-  persistência ainda. Emulador x86-64, 512 MB de RAM.
+  persistência ainda. Emulador x86-64, 768 MB de RAM no perfil automático (1 GB selecionável).
 - A rede online do guest passa pelo navegador (CORS): o repositórios oficiais Debian
   dependem do relay e da conectividade; sites externos podem falhar conforme o destino.
 - Nada é instalado no aparelho do visitante. Nenhuma senha ou chave
@@ -69,7 +69,7 @@ funcionando), **Arquivos** e **Editor de Texto** (guardados neste navegador),
 **Calculadora**, **Configurações** (papel de parede, memória do guest, tela
 cheia, hardware detectado) e **Sobre o Sistema** (kernel, hardware e limites
 honestos). Atalhos: `Ctrl+Alt+T`, `Super`, `Alt+Tab`, `Alt+F4`, `Alt+F10`.
-Hardware: RAM do guest adaptada ao aparelho (256–768 MB), detecção de
+Hardware: RAM do guest em perfil automático de 768 MB (1 GB selecionável), detecção de
 núcleos/memória/toque/rede/bateria/armazenamento e teclas extras no Terminal
 para celular. Limite: o navegador não entrega USB/disco/GPU reais — o Linux
 roda em PC x86 emulado.
