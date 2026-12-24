@@ -15,6 +15,7 @@ efeitos cinematográficos são os mesmos do serviço completo.
 | `/record/` | Sinth Record | Estúdio completo no navegador: descrever, letra, estilos, variações, biblioteca local e rascunho procedural; música cantada por IA é do serviço completo |
 | `/ia/` | Sinth IA | Conversa com histórico, tom e sugestões no navegador; a resposta de IA é do serviço completo, rotulado sem fingimento |
 | `/webos/` | Sinth WebOS | Área de trabalho Beta 1.0 com janelas e programas, embutida do projeto original (sinth-core/xcape) e abrindo em tela cheia |
+| `/tapaway/` | Sinth TapAway | Página de boas-vindas e download do APK Android; versão publicada consultada nas Releases do GitHub |
 
 O GitHub Pages só entrega arquivos estáticos: backend, banco compartilhado,
 contas, varreduras diárias e geração por IA continuam no serviço completo de
