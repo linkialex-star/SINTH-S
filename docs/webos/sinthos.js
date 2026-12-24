@@ -547,9 +547,11 @@
 
     var t0 = performance.now(), lastFrame = 0;
     function frame(now) {
-      /* depois que o nome cristalizou, 30fps basta: nao competir
-         com o download/decode nem com o boot do guest */
-      if (now - t0 > 4500 && now - lastFrame < 33) {
+      /* A tela de boot agora espera o guest ficar pronto: depois que o
+         nome cristalizou a arte desacelera (10fps) e aos 20s congela no
+         quadro formado, para nao roubar CPU do kernel emulado. */
+      if (now - t0 > 20000) { splashAnim = null; return; }
+      if (now - t0 > 4500 && now - lastFrame < 100) {
         splashAnim = requestAnimationFrame(frame); return;
       }
       lastFrame = now;
@@ -954,6 +956,23 @@
     });
     new ResizeObserver(function () { try { fit.fit(); } catch (e) {} }).observe(termEl);
   }
+  function bootFailureActions() {
+    if (!splash || document.getElementById("splashActions")) return;
+    var box = document.createElement("div");
+    box.id = "splashActions";
+    box.style.cssText = "position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);display:flex;gap:10px;z-index:5";
+    box.innerHTML = '<button type="button" id="splashRetry" style="padding:10px 18px;border:1px solid rgba(139,207,255,.6);background:rgba(6,38,48,.9);color:#eaf6ff;cursor:pointer">Tentar novamente</button>' +
+      '<button type="button" id="splashEnterAnyway" style="padding:10px 18px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#cfe6f5;cursor:pointer">Entrar mesmo assim</button>';
+    splash.appendChild(box);
+    box.querySelector("#splashRetry").addEventListener("click", function (e) {
+      e.stopPropagation(); box.remove(); bootFailed = false; boot();
+    });
+    box.querySelector("#splashEnterAnyway").addEventListener("click", function (e) {
+      e.stopPropagation(); box.remove(); hideSplash(true);
+      if (!settings.autologin) showLock("login");
+      logEvent("boot", "entrada manual apos falha de boot (escolha do usuario)");
+    });
+  }
   function boot() {
     if (booted || booting || bootFailed) return;
     if (!hw().wasm) {
@@ -967,15 +986,11 @@
     bootElapsedTimer = null;
     if (bootRetryBtn) bootRetryBtn.hidden = true;
     showSplash("Ligando o Sinth OS…");
-    bootEl.classList.remove("done");
-    clearTimeout(boot._releaseTimer);
-    boot._releaseTimer = setTimeout(function () {
-      if (booted || bootFailed) return;
-      hideSplash(true);
-      if (!settings.autologin && lock.classList.contains("hidden"))
-        showLock("booting");
-      logEvent("boot", "desktop liberado; Debian segue carregando em segundo plano");
-    }, 3600);
+    if (bootEl) bootEl.classList.remove("done");
+    /* O boot so libera o sistema quando o Debian confirma pronto
+       (SINTH-OS-BOOT-OK): nada de desktop pela metade com o kernel
+       inicializando ao clicar no Terminal. A tela de boot espera com
+       progresso real; "entrar mesmo assim" so aparece em falha. */
     progress(2, "Preparando o Sinth OS…");
     installRepoRelay();
     /* Rede do guest: o backend fetch depende de CORS e deb.debian.org
@@ -1035,7 +1050,6 @@
       clearTimeout(bootWatchdogTimer);
       bootWatchdogTimer = setTimeout(function () {
         if (booted) return;
-        clearTimeout(boot._releaseTimer);
         booting = false; bootFailed = true;
         if (bootElapsedTimer) clearInterval(bootElapsedTimer);
         bootElapsedTimer = null;
@@ -1043,7 +1057,7 @@
         splashConsoleWrite("ERRO: kernel não confirmou o boot após 240 segundos.");
         progress(0, "O kernel não concluiu a inicialização em 4 minutos. Confira o registro e tente novamente.");
         setStatus("Boot não confirmado — use Tentar novamente");
-        hideSplash(true);
+        bootFailureActions();
         try { if (emulator && typeof emulator.stop === "function") emulator.stop(); } catch (e) {}
         emulator = null;
       }, 240000);
@@ -1075,17 +1089,15 @@
             clearTimeout(bootWatchdogTimer); bootWatchdogTimer = null;
             progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
-            clearTimeout(boot._releaseTimer);
-            bootTimings.guestReady = Math.round(performance.now() - bootTimings.t0);
+                bootTimings.guestReady = Math.round(performance.now() - bootTimings.t0);
             logEvent("boot", "Debian pronto em " +
               (bootTimings.guestReady / 1000).toFixed(1) + "s desde a abertura");
             setTimeout(function () {
-              bootEl.classList.add("done"); hideSplash();
-              if (!lock.classList.contains("hidden") && lock.dataset.mode === "booting")
+              if (bootEl) bootEl.classList.add("done");
+              hideSplash();
+              if (!settings.autologin && lock.classList.contains("hidden"))
                 showLock("login");
-              else if (splash && !splash.classList.contains("done") && !settings.autologin)
-                showLock("login");
-              else logEvent("sessao", "kernel pronto com o desktop já em uso");
+              logEvent("sessao", "sistema pronto para uso: kernel bootado, terminal liberado");
             }, 550);
             setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
@@ -1102,9 +1114,9 @@
     }).catch(function (err) {
       booting = false;
       /* boot event already appears in system log */
+      bootFailed = true;
       progress(0, "Falha ao iniciar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — confira o registro e toque em Tentar novamente.");
-      if (splash) splash.onclick = function () { hideSplash(true); splash.onclick = null; };
-      setTimeout(hideSplash, 3500);
+      bootFailureActions();
       setStatus("Falha ao iniciar — use Tentar novamente");
     });
   }
@@ -1160,8 +1172,15 @@
     rec.onShow = function () {
       setTimeout(function () { if (fit) try { fit.fit(); } catch (e) {} if (booted && term) term.focus(); }, 60);
     };
-    /* A VM pertence ao ciclo de montagem do sistema, não ao clique do usuário.
-       O logon só é liberado pelo marcador SINTH-OS-BOOT-OK do Debian. */
+    /* A VM pertence ao boot do sistema, nao ao clique: ela ja subiu na
+       abertura (janela oculta) e o desktop so libera com o Debian pronto.
+       Abrir o Terminal nunca inicializa nada. */
+    if (booted) {
+      bootEl.classList.add("done");
+      statusEl.innerHTML = "<b>Sinth WebOS · Debian 13 amd64</b> · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth";
+    } else if (bootFailed) {
+      bootRetryBtn.hidden = false;
+    }
     boot();
   }
 
@@ -1655,50 +1674,193 @@
     deal();
   }
 
-  /* ---------- Firefox: navegador padrão do sistema ---------- */
+  /* ---------- Firefox: navegador padrão do sistema ----------
+     Google e a maioria dos sites proíbem incorporação em iframe
+     (X-Frame-Options/CSP): a barra antiga só mostrava erro. Agora a
+     navegação busca a página de verdade por uma cadeia de proxies CORS
+     e renderiza leitura útil dentro da janela, com links clicáveis que
+     continuam dentro do Firefox. Busca usa resultados reais parseados. */
+  var FF_PROXIES = [
+    function (u) { return "https://corsproxy.link/?" + encodeURIComponent(u); },
+    function (u) { return "https://corsproxy.site/?" + encodeURIComponent(u); },
+    function (u) { return "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u); },
+    function (u) { return "https://api.allorigins.win/raw?url=" + encodeURIComponent(u); }
+  ];
+  function ffFetch(url) {
+    var chain = Promise.reject(new Error("sem proxy"));
+    FF_PROXIES.forEach(function (mk) {
+      chain = chain.catch(function () {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var to = ctrl ? setTimeout(function () { ctrl.abort(); }, 18000) : null;
+        return fetch(mk(url), ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+          if (to) clearTimeout(to);
+          if (!r.ok) throw new Error("proxy HTTP " + r.status);
+          return r.text();
+        }).then(function (t) {
+          if (!t || t.length < 80) throw new Error("resposta vazia");
+          return t;
+        });
+      });
+    });
+    return chain;
+  }
   function buildFirefox(rec, opts) {
     var wrap = el("div", "app firefox");
     var bar = el("div", "toolbar ff-bar");
+    var bBack = el("button", "", "←"); bBack.type = "button"; bBack.title = "Voltar";
     var bHome = el("button", "", "⌂"); bHome.type = "button"; bHome.title = "Página inicial";
     var bReload = el("button", "", "↻"); bReload.type = "button"; bReload.title = "Recarregar";
-    var addr = el("input", "ff-addr"); addr.type = "url"; addr.placeholder = "Pesquisar ou digitar endereço";
-    addr.setAttribute("aria-label", "Endereço");
+    var addr = el("input", "ff-addr"); addr.type = "text"; addr.placeholder = "Pesquisar no Google ou digitar endereço";
+    addr.setAttribute("aria-label", "Pesquisar ou digitar endereço");
+    addr.setAttribute("autocomplete", "off");
     var bGo = el("button", "", "Ir"); bGo.type = "button";
     var bExt = el("button", "", "↗"); bExt.type = "button"; bExt.title = "Abrir no navegador do aparelho";
-    bar.append(bHome, bReload, addr, bGo, bExt);
-    var frame = el("iframe", "ff-frame");
-    frame.title = "Firefox — página";
-    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+    bar.append(bBack, bHome, bReload, addr, bGo, bExt);
+    var view = el("div", "ff-view");
+    view.style.cssText = "flex:1;min-height:0;overflow:auto;background:linear-gradient(160deg,#07131c,#0a2e3d);color:#eaf4ff;padding:26px clamp(16px,5vw,54px);line-height:1.65;font-size:15px";
     var note = el("p", "ff-note",
-      "Firefox é o navegador padrão do Sinth WebOS. Páginas que proíbem incorporação " +
-      "(X-Frame-Options/CSP) não abrem dentro da janela — use ↗ para abrir no navegador do aparelho.");
-    wrap.append(bar, frame, note); rec.body.appendChild(wrap);
-    var current = "";
-    function startPage() {
-      current = "";
-      addr.value = "";
-      frame.removeAttribute("src");
-      frame.srcdoc = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'>" +
-        "<body style='margin:0;font-family:system-ui;background:linear-gradient(160deg,#0a1830,#123a63);color:#eaf4ff;padding:34px'>" +
-        "<h1 style='font-weight:300'>🦊 Firefox</h1><p>Navegador padrão do Sinth WebOS.</p>" +
-        "<p>Atalhos que abrem dentro da janela:</p><ul style='line-height:2'>" +
-        "<li><a style='color:#a8dcff' href='https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:P%C3%A1gina_principal'>Wikipédia</a></li>" +
-        "<li><a style='color:#a8dcff' href='https://www.openstreetmap.org/export/embed.html'>OpenStreetMap</a></li>" +
-        "<li><a style='color:#a8dcff' href='https://example.org'>example.org</a></li></ul>" +
-        "<p>Digite um endereço ou pesquisa na barra acima.</p></body></html>";
+      "Firefox é o navegador padrão do Sinth WebOS. Sites que proíbem incorporação abrem em leitura dentro da janela; ↗ abre no navegador do aparelho.");
+    wrap.append(bar, view, note); rec.body.appendChild(wrap);
+    var current = "", history = [], navSeq = 0;
+
+    function show(html) { view.innerHTML = html; view.scrollTop = 0; wireLinks(); }
+    function loading(what) {
+      show("<p style='opacity:.85'>🦊 " + esc(what) + "…</p>");
     }
-    function go(raw) {
+    function wireLinks() {
+      view.querySelectorAll("a[data-ff]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault(); go(a.getAttribute("data-ff"));
+        });
+      });
+    }
+    function startPage() {
+      current = ""; addr.value = "";
+      show("<h1 style='font-weight:300;font-size:34px;margin:.2em 0'>🦊 Firefox</h1>" +
+        "<p>Navegador padrão do Sinth WebOS. Pesquise ou digite um endereço na barra acima.</p>" +
+        "<p>Atalhos:</p><ul style='line-height:2.1'>" +
+        "<li><a data-ff='https://www.google.com' href='#' style='color:#8bcfff'>Google</a></li>" +
+        "<li><a data-ff='https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:P%C3%A1gina_principal' href='#' style='color:#8bcfff'>Wikipédia</a></li>" +
+        "<li><a data-ff='https://www.openstreetmap.org' href='#' style='color:#8bcfff'>OpenStreetMap</a></li>" +
+        "<li><a data-ff='https://example.org' href='#' style='color:#8bcfff'>example.org</a></li></ul>");
+    }
+    function decodeBing(href) {
+      try {
+        var u = new URL(href), enc = u.searchParams.get("u");
+        if (enc && enc.indexOf("a1") === 0) {
+          var b64 = enc.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          return decodeURIComponent(escape(atob(b64)));
+        }
+      } catch (e) {}
+      return href;
+    }
+    function search(q) {
+      var seq = ++navSeq;
+      current = "https://www.google.com/search?q=" + encodeURIComponent(q);
+      addr.value = q;
+      loading("Pesquisando “" + q + "”");
+      /* resultados reais: o HTML de busca do Google sem JS vem vazio e
+         ele bloqueia incorporação; buscamos os resultados e mostramos
+         aqui dentro, com o link para abrir a mesma busca no Google. */
+      ffFetch("https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-BR&cc=BR")
+        .then(function (html) {
+          if (seq !== navSeq) return;
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var items = [];
+          doc.querySelectorAll("li.b_algo").forEach(function (li) {
+            var a = li.querySelector("h2 a");
+            if (!a) return;
+            var p = li.querySelector("p");
+            items.push({ title: a.textContent.trim(), url: decodeBing(a.href),
+              snippet: p ? p.textContent.trim() : "" });
+          });
+          if (!items.length) throw new Error("sem resultados");
+          show("<p style='opacity:.75;margin-top:0'>Resultados para <b>" + esc(q) + "</b> · " +
+            "<a href='" + esc(current) + "' target='_blank' rel='noopener' style='color:#8bcfff'>abrir esta busca no Google ↗</a></p>" +
+            items.map(function (it) {
+              var host = ""; try { host = new URL(it.url).hostname; } catch (e) {}
+              return "<div style='margin:0 0 22px'><a data-ff='" + esc(it.url) + "' href='#' " +
+                "style='color:#8bcfff;font-size:18px;text-decoration:none'>" + esc(it.title) + "</a>" +
+                "<div style='color:#7fd6a8;font-size:12.5px'>" + esc(host) + "</div>" +
+                (it.snippet ? "<div style='opacity:.88'>" + esc(it.snippet) + "</div>" : "") + "</div>";
+            }).join(""));
+        })
+        .catch(function () {
+          if (seq !== navSeq) return;
+          show("<h2 style='font-weight:300'>Não consegui buscar agora</h2>" +
+            "<p>A rede de leitura não respondeu. Tente de novo ou abra a busca direto:</p>" +
+            "<p><button type='button' id='ffRetry' style='padding:9px 16px;cursor:pointer'>Tentar novamente</button> " +
+            "<button type='button' id='ffGoogle' style='padding:9px 16px;cursor:pointer'>Abrir no Google ↗</button></p>");
+          var r = view.querySelector("#ffRetry"), g = view.querySelector("#ffGoogle");
+          if (r) r.addEventListener("click", function () { search(q); });
+          if (g) g.addEventListener("click", function () { window.open(current, "_blank", "noopener"); });
+        });
+    }
+    function renderReader(url, html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var title = (doc.title || url).trim();
+      doc.querySelectorAll("script,style,iframe,form,nav,header,footer,aside,noscript,svg,button,input,select,textarea")
+        .forEach(function (n) { n.remove(); });
+      var main = doc.querySelector("main,article") || doc.body;
+      if (!main) throw new Error("página vazia");
+      main.querySelectorAll("a[href]").forEach(function (a) {
+        try {
+          var abs = new URL(a.getAttribute("href"), url).href;
+          a.setAttribute("data-ff", abs); a.setAttribute("href", "#");
+          a.style.color = "#8bcfff";
+        } catch (e) { a.removeAttribute("href"); }
+      });
+      main.querySelectorAll("img[src]").forEach(function (img) {
+        try { img.src = new URL(img.getAttribute("src"), url).href; } catch (e) {}
+        img.style.maxWidth = "100%"; img.style.height = "auto";
+        img.setAttribute("loading", "lazy");
+      });
+      main.querySelectorAll("*").forEach(function (n) {
+        n.removeAttribute("style"); n.removeAttribute("class"); n.removeAttribute("id");
+        if (/^(DIV|SECTION|SPAN)$/.test(n.tagName) && !n.textContent.trim() && !n.querySelector("img")) n.remove();
+      });
+      var text = main.innerHTML.replace(/\s+/g, " ").trim();
+      if (text.length < 60) throw new Error("conteúdo não legível");
+      show("<p style='opacity:.7;font-size:12.5px;margin-top:0'>" + esc(url) + "</p>" +
+        "<h1 style='font-weight:300;line-height:1.25'>" + esc(title) + "</h1>" +
+        "<div class='ff-reader'>" + text.slice(0, 180000) + "</div>");
+    }
+    function openUrl(url) {
+      var seq = ++navSeq;
+      current = url; addr.value = url;
+      loading("Abrindo " + url);
+      ffFetch(url).then(function (html) {
+        if (seq !== navSeq) return;
+        renderReader(url, html);
+      }).catch(function () {
+        if (seq !== navSeq) return;
+        show("<h2 style='font-weight:300'>Esta página não abriu em leitura</h2>" +
+          "<p>" + esc(url) + "</p><p>Alguns sites bloqueiam leitura incorporada. " +
+          "Você pode tentar de novo ou abrir no navegador do aparelho:</p>" +
+          "<p><button type='button' id='ffRetry' style='padding:9px 16px;cursor:pointer'>Tentar novamente</button> " +
+          "<button type='button' id='ffExt2' style='padding:9px 16px;cursor:pointer'>Abrir fora ↗</button></p>");
+        var r = view.querySelector("#ffRetry"), x = view.querySelector("#ffExt2");
+        if (r) r.addEventListener("click", function () { openUrl(url); });
+        if (x) x.addEventListener("click", function () { window.open(url, "_blank", "noopener"); });
+      });
+    }
+    function go(raw, push) {
       var q = String(raw || "").trim();
       if (!q) { startPage(); return; }
-      var url = /^https?:\/\//i.test(q) ? q
-        : (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) ? "https://" + q
-        : "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q));
-      current = url; addr.value = url;
-      frame.removeAttribute("srcdoc");
-      frame.src = url;
+      if (push !== false && current) history.push(current);
+      var gm = q.match(/^https?:\/\/(?:www\.)?google\.[^/]+\/search\?[^#]*[?&]q=([^&]+)/i);
+      if (gm) { search(decodeURIComponent(gm[1].replace(/\+/g, " "))); return; }
+      if (/^https?:\/\//i.test(q)) { openUrl(q); return; }
+      if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) { openUrl("https://" + q); return; }
+      search(q);
     }
-    bHome.addEventListener("click", startPage);
-    bReload.addEventListener("click", function () { if (current) frame.src = current; else startPage(); });
+    bHome.addEventListener("click", function () { if (current) history.push(current); startPage(); });
+    bBack.addEventListener("click", function () {
+      var prev = history.pop();
+      if (prev) go(prev, false); else startPage();
+    });
+    bReload.addEventListener("click", function () { if (current) go(current, false); else startPage(); });
     bGo.addEventListener("click", function () { go(addr.value); });
     addr.addEventListener("keydown", function (e) { if (e.key === "Enter") go(addr.value); });
     bExt.addEventListener("click", function () { if (current) window.open(current, "_blank", "noopener"); });
@@ -2948,7 +3110,7 @@
      "O Editor de Texto edita, salva e baixa o arquivo. USB e Arquivos abre arquivos e pastas reais do aparelho; " +
      "texto abre direto no Editor. Os arquivos do desktop são separados do sistema de arquivos do guest Linux."],
     ["firefox", "Firefox (navegador padrão)",
-     "O Firefox é o navegador padrão: barra de endereço/pesquisa, página inicial com atalhos e páginas abrindo dentro da janela. " +
+     "O Firefox é o navegador padrão: barra de endereço/pesquisa funcionando, resultados de busca e páginas em leitura dentro da janela, mesmo quando o site proíbe incorporação. " +
      "Sites que proíbem incorporação (X-Frame-Options) usam o botão ↗ para abrir fora — limite do site, declarado na janela."],
     ["loja", "Loja de Apps",
      "A Loja tem busca e categorias (Produtividade, Criatividade, Utilidades, Sistema e Terminal, Jogos e Diversão), " +

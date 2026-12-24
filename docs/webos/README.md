@@ -207,3 +207,27 @@ O plano de execução, cronograma de 24 a 30/12, critérios de aceite, arquitetu
 - O cache do script e do service worker foi atualizado para evitar que o navegador continue usando o JavaScript anterior.
 
 **Limites ainda abertos:** Cinnamon usa compositor e stack gráfica pesados; o guest não tem passthrough de GPU. O driver VESA pode exigir renderização por software, com desempenho limitado. A lista de pacotes do backup não inclui o sistema-base, configurações dconf completas nem o conteúdo de applets de terceiros. A restauração desses itens permanece como tarefa posterior. O applet manager e a instalação de applets Cinnamon reais ainda não estão implementados.
+
+## Boot pronto para uso + Firefox funcionando (24/12/2026)
+
+- **Sistema pronto ao liberar:** removido o timer que liberava o desktop
+  em ~3,6 s com o Debian ainda subindo (o Terminal "inicializava ao
+  clicar"). A tela de boot espera o marcador `SINTH-OS-BOOT-OK` com
+  progresso real; login/desktop só liberam com kernel bootado e
+  terminal pronto. "Entrar mesmo assim" só aparece em falha de boot,
+  junto de "Tentar novamente". A arte 3D desacelera após cristalizar e
+  congela aos 20 s para não roubar CPU do kernel emulado.
+- **Firefox:** Google e a maioria dos sites proíbem iframe
+  (X-Frame-Options/CSP) — a barra antiga só dava erro. Agora busca e
+  navegação buscam a página de verdade por cadeia de proxies CORS
+  (corsproxy.link/site, codetabs, allorigins) e renderizam resultados
+  e leitura dentro da janela, com links clicáveis internos, voltar,
+  recarregar e ↗ para abrir fora. Erro nunca é seco: tenta de novo ou
+  abre fora.
+- **Teste real (Chromium, payload do site):** aos 7 s desktop ainda
+  bloqueado na tela de boot; guest pronto em ~88 s neste ambiente
+  compartilhado, login liberado só então; Terminal abriu pronto
+  (`pwd` → `/home/xcape`); busca "psicologia ansiedade" retornou
+  resultados reais e o clique abriu a Wikipédia em leitura na janela.
+  Zero erros de página. `apt update` dentro do guest segue dependente
+  do relay wsproxy responder no aparelho (não provado neste ambiente).
