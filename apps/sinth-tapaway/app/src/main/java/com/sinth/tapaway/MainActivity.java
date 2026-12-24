@@ -310,8 +310,8 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> new AlertDialog.Builder(this)
                             .setTitle("Nova versão do Sinth TapAway")
                             .setMessage(tag.replace("tapaway-", "") + " está disponível. "
-                                    + "Baixe o APK e confirme a instalação no Android — "
-                                    + "seu progresso é mantido.")
+                                    + "Baixe o APK e confirme a instalação no Android. "
+                                    + "O progresso é mantido quando a assinatura corresponde à versão instalada.")
                             .setPositiveButton("Baixar atualização",
                                     (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))))
                             .setNegativeButton("Depois", null)
