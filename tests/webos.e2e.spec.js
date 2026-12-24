@@ -177,6 +177,8 @@ test.describe("Sinth WebOS browser regression", () => {
     expect(backup.pacotesDebian).toContain("tree");
     expect(backup.arquivos?.type).toBe("dir");
     expect(backup.notas).toContain("SESSION_RESTORE_SENTINEL");
+    await notesWin.getByRole("button", { name: "Fechar" }).click();
+    await expect(notesWin).toHaveCount(0);
 
     // Remove the program and clear the note, proving the restore is doing real work.
     await page.evaluate(() => window.__SINTH_TEST__.openApp("loja"));
@@ -194,6 +196,9 @@ test.describe("Sinth WebOS browser regression", () => {
     await page.evaluate(() => window.__SINTH_TEST__.importSession());
     await page.locator('input[type="file"][accept=".config,application/json"]').setInputFiles(backupPath);
     await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("sinthos-notes") || "[]").includes("SESSION_RESTORE_SENTINEL")), { timeout: 30000 }).toBe(true);
+    await page.evaluate(() => window.__SINTH_TEST__.openApp("notas"));
+    const restoredNotes = page.locator('#winLayer .win[data-app="notas"] textarea').first();
+    await expect(restoredNotes).toHaveValue("SESSION_RESTORE_SENTINEL");
     await expect.poll(async () => page.evaluate(async () => await window.__SINTH_TEST__.runCommand("dpkg-query -W -f='\${Status}' tree 2>&1", 60000)), { timeout: 300000, intervals: [5000, 10000, 15000] }).toContain("install ok installed");
     const helpOutput = await page.evaluate(async () => await window.__SINTH_TEST__.runCommand("help", 60000));
     expect(helpOutput, "Debian bash help command").toContain("Manual do Sinth WebOS");
