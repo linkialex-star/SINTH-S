@@ -6,8 +6,8 @@ FS="$WORK/rootfs"
 OUT="$ROOT/payload"
 mkdir -p "$FS" "$OUT"
 sudo apt-get update
-sudo apt-get install -y debootstrap cpio gzip xz-utils
-sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,adduser,iproute2,iputils-ping,isc-dhcp-client,procps,psmisc,htop,less,nano,curl,wget,net-tools,bind9-dnsutils,file,findutils,grep,sed,gawk,coreutils,util-linux,kmod,lsof,strace,vim-tiny,unzip,zip,tar,xz-utils,bzip2,rsync,openssh-client,sqlite3,netcat-openbsd,linux-image-amd64 trixie "$FS" https://deb.debian.org/debian
+sudo apt-get install -y debootstrap cpio gzip xz-utils zstd
+sudo debootstrap --arch=amd64 --foreign --variant=minbase --include=apt,bash,ca-certificates,sudo,adduser,iproute2,iputils-ping,isc-dhcp-client,procps,less,nano,curl,wget,findutils,grep,sed,gawk,coreutils,util-linux,kmod,tar,xz-utils trixie "$FS" https://deb.debian.org/debian
 sudo chroot "$FS" /debootstrap/debootstrap --second-stage
 sudo chroot "$FS" /bin/bash -c '
 set -e
@@ -23,7 +23,7 @@ deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-
 deb https://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 EOF
 apt-get update
-apt-get install -y --no-install-recommends linux-image-amd64 bash-completion sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget nano htop less procps psmisc net-tools bind9-dnsutils file findutils grep sed gawk coreutils util-linux kmod lsof strace unzip zip tar xz-utils bzip2 rsync openssh-client sqlite3 netcat-openbsd
+apt-get install -y --no-install-recommends linux-image-amd64 sudo adduser iproute2 isc-dhcp-client ca-certificates curl wget nano less procps findutils grep sed gawk coreutils util-linux kmod tar xz-utils
 adduser --uid 1000 --disabled-password --gecos "" xcape || true
 echo "xcape ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/xcape
 chmod 0440 /etc/sudoers.d/xcape
@@ -38,10 +38,40 @@ export PS1="\\u@\\h:\\w\\$ "
 EOF
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/cache/man/* /var/log/* /usr/share/doc/* /usr/share/man/* /usr/share/locale/* /usr/share/i18n/* /usr/share/info/*
+# Peso morto para um guest emulado: hwdb do udev (23 MB, udev nem roda
+# no init), magic do file (10 MB), vim e bash-completion (editor e nano).
+rm -rf /usr/lib/udev/hwdb.bin /usr/lib/udev/hwdb.d /usr/lib/file/magic.mgc \
+  /usr/share/vim /usr/share/bash-completion /etc/bash_completion.d \
+  /var/cache/debconf/*-old /usr/share/lintian /usr/share/bug
 '
 KERNEL="$(sudo find "$FS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -1)"
 test -n "$KERNEL"
 KVER="${KERNEL##*/vmlinuz-}"
+# O debootstrap instala um kernel e o apt upgrade traz outro: o antigo
+# ficava inteiro dentro do initramfs (~100 MB de modulos + vmlinuz).
+# Purga todo linux-image que nao seja o atual.
+for old in $(sudo ls "$FS/lib/modules" 2>/dev/null); do
+  if [ "$old" != "$KVER" ]; then
+    echo "Purging old kernel $old (keeping $KVER)"
+    sudo chroot "$FS" apt-get purge -y "linux-image-$old" || true
+    sudo rm -rf "$FS/lib/modules/$old" "$FS/boot/vmlinuz-$old" \
+      "$FS/boot/config-$old" "$FS/boot/System.map-$old"
+  fi
+done
+cp "$KERNEL" "$WORK/vmlinuz-amd64"
+# O kernel boota de fora (bzimage do v86): boot/ dentro do rootfs e
+# peso morto de download e de unpack (24,9 MB com os dois kernels).
+sudo rm -rf "$FS/boot"
+sudo mkdir -p "$FS/boot"
+# systemd/udev/initramfs-tools: o init e bash proprio, nada sobe
+# systemd nem udev no guest (~37 MB). libsystemd0 fica (dependencia).
+sudo rm -rf "$FS/usr/lib/systemd" "$FS/usr/lib/x86_64-linux-gnu/systemd" \
+  "$FS/usr/lib/udev" "$FS/etc/systemd" "$FS/usr/share/initramfs-tools" \
+  "$FS/etc/initramfs-tools" "$FS/var/cache/debconf" \
+  "$FS/var/lib/dpkg/status-old" "$FS/var/lib/dpkg/available"
+sudo mkdir -p "$FS/var/cache/debconf"
+# trava de regressao: uma so arvore de modulos, a do kernel atual
+test "$(sudo ls "$FS/lib/modules" | wc -l)" -eq 1
 # The v86_64 virtual NIC is NE2000. Keep only its driver modules, not the
 # hundreds of unrelated Linux modules shipped in the generic Debian kernel.
 MODROOT="$FS/lib/modules/$KVER"
@@ -89,7 +119,8 @@ ip link set lo up 2>/dev/null || true
 modprobe 8390 2>/dev/null || true
 modprobe ne2k-pci 2>/dev/null || true
 ip link set eth0 up 2>/dev/null || true
-timeout 12 dhclient -1 eth0 >/dev/null 2>&1 || true
+(timeout 20 dhclient -1 eth0 >/dev/null 2>&1 &)
+# rede sobe em segundo plano: nao segurar o prompt por DHCP
 echo
 echo "Debian GNU/Linux 13 (trixie) — Sinth WebOS"
 echo "Kernel Linux amd64 · usuário xcape"
@@ -99,10 +130,9 @@ INIT
 sudo chmod 0755 "$FS/init"
 sudo mkdir -p "$FS/dev" "$FS/proc" "$FS/sys" "$FS/run" "$FS/tmp"
 sudo chmod 1777 "$FS/tmp"
-sudo bash -c "cd '$FS' && find . -print0 | cpio --null -o --format=newc --owner=0:0 2>/dev/null | gzip -6 > '$WORK/debian13-amd64-initramfs.cpio.gz'"
-cp "$KERNEL" "$WORK/vmlinuz-amd64"
+sudo bash -c "cd '$FS' && find . -print0 | cpio --null -o --format=newc --owner=0:0 2>/dev/null | zstd -19 -T0 -q > '$WORK/debian13-amd64-initramfs.cpio.zst'"
 base64 -w0 "$WORK/vmlinuz-amd64" > "$WORK/kernel.b64"
-base64 -w0 "$WORK/debian13-amd64-initramfs.cpio.gz" > "$WORK/initramfs.b64"
+base64 -w0 "$WORK/debian13-amd64-initramfs.cpio.zst" > "$WORK/initramfs.b64"
 python3 - "$WORK/kernel.b64" "$WORK/initramfs.b64" "$OUT" "$KVER" <<'PY'
 import base64, hashlib, json, pathlib, sys
 kernel_b64, initrd_b64, out_dir, kver = sys.argv[1:]

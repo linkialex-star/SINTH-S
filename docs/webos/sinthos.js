@@ -367,7 +367,7 @@
         "float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }" +
         "float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);" +
         " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }" +
-        "float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.03+vec2(17.3,9.1); a*=0.52; } return v; }" +
+        "float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<4;i++){ v+=a*noise(p); p=p*2.03+vec2(17.3,9.1); a*=0.52; } return v; }" +
         "void main(){" +
         " vec2 uv=vUv; vec2 c=uv-vec2(0.5,0.54); c.x*=uRes.x/uRes.y;" +
         " float t=uTime;" +
@@ -475,8 +475,8 @@
     }
 
     var mobile = Math.min(innerWidth, innerHeight) < 700 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
-    var N_LETTER = mobile ? 9500 : 16000, N_STAR = mobile ? 900 : 1500,
-        N_RING = mobile ? 1100 : 1900, N_DUST = mobile ? 500 : 900;
+    var N_LETTER = mobile ? 7500 : 13000, N_STAR = mobile ? 700 : 1200,
+        N_RING = mobile ? 900 : 1500, N_DUST = mobile ? 400 : 700;
     var total = N_LETTER + N_STAR + N_RING + N_DUST;
     var starts = new Float32Array(total * 3), targets = new Float32Array(total * 3), misc = new Float32Array(total * 4);
     var idx = 0;
@@ -528,7 +528,7 @@
     var bgBuf = buffer(new Float32Array([-1, -1, 3, -1, -1, 3]));
     var startBuf = buffer(starts), targetBuf = buffer(targets), miscBuf = buffer(misc);
 
-    var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.6 : 1.9);
+    var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
     function resize() {
       cv.width = Math.round(innerWidth * dpr);
       cv.height = Math.round(innerHeight * dpr);
@@ -545,8 +545,14 @@
     var ptTime = gl.getUniformLocation(ptProg, "uTime"), ptAspect = gl.getUniformLocation(ptProg, "uAspect"),
         ptFit = gl.getUniformLocation(ptProg, "uFit"), ptDpr = gl.getUniformLocation(ptProg, "uDpr");
 
-    var t0 = performance.now();
+    var t0 = performance.now(), lastFrame = 0;
     function frame(now) {
+      /* depois que o nome cristalizou, 30fps basta: nao competir
+         com o download/decode nem com o boot do guest */
+      if (now - t0 > 4500 && now - lastFrame < 33) {
+        splashAnim = requestAnimationFrame(frame); return;
+      }
+      lastFrame = now;
       var t = reduced ? 7.5 : (now - t0) / 1000;
       var aspect = cv.width / cv.height;
       var fit = Math.max(0.52, Math.min(1, aspect / 1.45));
@@ -606,7 +612,7 @@
 
   function hideSplash(force) {
     if (!splash) return;
-    var wait = force ? 0 : Math.max(0, 4400 - (performance.now() - splashShownAt));
+    var wait = force ? 0 : Math.max(0, 3200 - (performance.now() - splashShownAt));
     clearTimeout(splashHideTimer);
     splashHideTimer = setTimeout(function () {
       splash.classList.add("done");
@@ -669,7 +675,11 @@
     if (bootMsg && msg) bootMsg.textContent = msg;
     if (msg) splashConsoleWrite("[" + Math.round(pct) + "%] " + msg);
     splashProgress(waitingForKernel ? 96 : pct, msg);
-    renderBootStages(pct, waitingForKernel);
+    var stageBucket = waitingForKernel ? 99 : Math.round(pct / 4);
+    if (stageBucket !== progress._bucket || pct >= 100) {
+      progress._bucket = stageBucket;
+      renderBootStages(pct, waitingForKernel);
+    }
     if (waitingForKernel) {
       if (!bootStartedAt) bootStartedAt = Date.now();
       if (!bootElapsedTimer) bootElapsedTimer = setInterval(function () {
@@ -686,7 +696,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261224-sessiondiag2", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261224-fastboot1", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -717,58 +727,194 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes.buffer;
   }
-  function loadPart(manifest, key, label, from, to) {
-    var part = manifest[key];
-    if (!part || !part.size || !Array.isArray(part.chunks) || !part.chunks.length) {
-      return Promise.reject(new Error("Manifesto inválido para " + key + "."));
+  /* Download da imagem (kernel + initramfs) otimizado:
+     - kernel e initramfs em paralelo (antes: um depois do outro, 3 vias)
+     - 6-10 vias conforme aparelho/conexao
+     - Cache API direto da pagina, chaveado pelo SHA do manifesto:
+       a segunda abertura nao baixa nada de novo (o SW sozinho nao
+       controlava a primeira visita e nada ficava guardado)
+     - decode base64 em Web Worker: a thread principal (e a abertura
+       3D) nao trava decodificando ~260 MB de texto
+     - SHA-256 conferido no download; vindo do cache ja verificado,
+       nao repete a conta sobre 181 MB a cada abertura */
+  var bootTimings = { t0: performance.now() };
+  window.__sinthBootTimings = bootTimings;
+  function decodeB64Main(buf) {
+    var src = new Uint8Array(buf), table = decodeB64Main.table;
+    if (!table) {
+      table = decodeB64Main.table = new Int16Array(256).fill(-1);
+      var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      for (var i = 0; i < 64; i++) table[abc.charCodeAt(i)] = i;
     }
-    /* boot event already appears in system log */
-    var out = new Uint8Array(part.size);
-    var chunkSize = part.chunk_size || 1500000;
-    var done = 0, received = 0, next = 0, started = performance.now();
-    function worker() {
-      if (next >= part.chunks.length) return Promise.resolve();
-      var index = next++;
-      var filename = part.chunks[index];
-      var offset = index * chunkSize;
-      var expected = Math.min(chunkSize, part.size - offset);
-      var chunkUrl = "payload/" + filename + "?v=20261224-payload5";
-      var requestStarted = performance.now();
-      return fetch(chunkUrl, { cache: "reload" }).then(function (r) {
-        /* boot event already appears in system log */
-        if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
-        return r.text();
-      }).then(function (encoded) {
-        var binary = atob(encoded.trim());
-        var bytes = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        if (bytes.length !== expected) { /* boot event already appears in system log */ throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema."); }
-        if (offset + bytes.length > out.length) { /* boot event already appears in system log */ throw new Error("Chunk excede o tamanho declarado: " + filename); }
-        out.set(bytes, offset);
-        received += bytes.length;
-        done++;
-        if (done === 1 || done % 8 === 0 || done === part.chunks.length) {
-          var elapsed = Math.max(0.25, (performance.now() - started) / 1000);
-          var mb = (received / 1048576).toFixed(1);
-          var speed = (received / 1048576 / elapsed).toFixed(1);
-          progress(from + (to - from) * done / part.chunks.length,
-            label + " · " + mb + " / " + (part.size / 1048576).toFixed(1) + " MB · " + speed + " MB/s");
-        }
-        encoded = null; binary = null; bytes = null;
-        return worker();
+    var out = new Uint8Array((src.length * 3 / 4) | 0), o = 0, acc = 0, bits = 0;
+    for (var j = 0; j < src.length; j++) {
+      var v = table[src[j]];
+      if (v < 0) continue;
+      acc = (acc << 6) | v; bits += 6;
+      if (bits >= 8) { bits -= 8; out[o++] = (acc >> bits) & 255; }
+    }
+    return out.subarray(0, o);
+  }
+  var decodeWorkers = null, decodeSeq = 0, decodePending = {};
+  function getDecodeWorkers() {
+    if (decodeWorkers !== null) return decodeWorkers;
+    decodeWorkers = [];
+    try {
+      var code = "var T=new Int16Array(256).fill(-1);" +
+        "var A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';" +
+        "for(var i=0;i<64;i++)T[A.charCodeAt(i)]=i;" +
+        "onmessage=function(e){var src=new Uint8Array(e.data.buf);" +
+        "var out=new Uint8Array((src.length*3/4)|0),o=0,acc=0,bits=0;" +
+        "for(var j=0;j<src.length;j++){var v=T[src[j]];if(v<0)continue;" +
+        "acc=(acc<<6)|v;bits+=6;if(bits>=8){bits-=8;out[o++]=(acc>>bits)&255;}}" +
+        "var done=out.subarray(0,o);" +
+        "postMessage({id:e.data.id,buf:done.buffer},[done.buffer]);};";
+      var url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      for (var i = 0; i < 2; i++) {
+        var w = new Worker(url);
+        w.onmessage = function (e) {
+          var job = decodePending[e.data.id];
+          if (job) { delete decodePending[e.data.id]; job(new Uint8Array(e.data.buf)); }
+        };
+        w.onerror = function () { decodeWorkers = []; };
+        decodeWorkers.push(w);
+      }
+    } catch (e) { decodeWorkers = []; }
+    return decodeWorkers;
+  }
+  function decodeChunk(buf) {
+    var workers = getDecodeWorkers();
+    if (!workers.length) return Promise.resolve(decodeB64Main(buf));
+    var id = ++decodeSeq;
+    return new Promise(function (resolve) {
+      decodePending[id] = resolve;
+      workers[id % workers.length].postMessage({ id: id, buf: buf }, [buf]);
+    });
+  }
+  function loadImage(manifest) {
+    var parts = ["kernel", "initramfs"].map(function (key) {
+      var part = manifest[key];
+      if (!part || !part.size || !Array.isArray(part.chunks) || !part.chunks.length)
+        throw new Error("Manifesto invalido para " + key + ".");
+      return { key: key, part: part, out: new Uint8Array(part.size), received: 0 };
+    });
+    var totalSize = parts.reduce(function (a, p) { return a + p.part.size; }, 0);
+    var tasks = [];
+    parts.forEach(function (p) {
+      var chunkSize = p.part.chunk_size || 1500000;
+      p.part.chunks.forEach(function (filename, index) {
+        tasks.push({ p: p, filename: filename, offset: index * chunkSize,
+          expected: Math.min(chunkSize, p.part.size - index * chunkSize) });
       });
+    });
+    var conn = navigator.connection || {};
+    var lanes = hw().mobile ? 6 : 10;
+    if (conn.saveData || /2g/.test(conn.effectiveType || "")) lanes = 4;
+    var cacheName = "sinthos-payload-v2-" + (manifest.initramfs.sha256 || "x").slice(0, 16);
+    var started = performance.now(), doneBytes = 0, cacheHits = 0, fromNetwork = 0;
+    var lastProgress = 0, cachePuts = [];
+    bootTimings.downloadStart = Math.round(started - bootTimings.t0);
+    if (navigator.storage && navigator.storage.persist)
+      navigator.storage.persist().catch(function () {});
+    function report(force) {
+      var now = performance.now();
+      if (!force && now - lastProgress < 250) return;
+      lastProgress = now;
+      var elapsed = Math.max(0.25, (now - started) / 1000);
+      var mb = doneBytes / 1048576, totalMb = totalSize / 1048576;
+      progress(8 + 84 * doneBytes / totalSize,
+        "Baixando Debian 13 amd64 · " + mb.toFixed(0) + " / " + totalMb.toFixed(0) +
+        " MB · " + (mb / elapsed).toFixed(1) + " MB/s" +
+        (cacheHits ? " · " + cacheHits + " partes do cache" : ""));
     }
-    return Promise.all([worker(), worker(), worker()]).then(function () {
-      /* boot event already appears in system log */
-      if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
-      if (part.sha256 && window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
-        return window.crypto.subtle.digest("SHA-256", out).then(function (hash) {
-          var actual = Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-          if (actual !== part.sha256) throw new Error("Integridade SHA-256 inválida em " + key + ". Atualize o cache e tente novamente.");
-          return out.buffer;
+    return (window.caches ? caches.open(cacheName).catch(function () { return null; })
+      : Promise.resolve(null)).then(function (cache) {
+      if (window.caches) caches.keys().then(function (keys) {
+        keys.filter(function (k) { return k.indexOf("sinthos-") === 0 && k !== cacheName; })
+          .forEach(function (k) { caches.delete(k); });
+      }).catch(function () {});
+      var next = 0;
+      function runTask(task, attempt) {
+        var cacheKey = "payload/" + task.filename + "?sha=" +
+          (task.p.part.sha256 || "").slice(0, 12);
+        var url = "payload/" + task.filename + "?v=20261224-payload5";
+        var get = cache ? cache.match(cacheKey).then(function (hit) {
+            if (hit) { cacheHits++; return hit.arrayBuffer(); }
+            return null;
+          }).catch(function () { return null; })
+          : Promise.resolve(null);
+        return get.then(function (buf) {
+          if (buf) return buf;
+          fromNetwork++;
+          return fetch(url).then(function (r) {
+            if (!r.ok) throw new Error("chunk " + task.filename + " HTTP " + r.status);
+            if (cache) cachePuts.push(cache.put(cacheKey, r.clone()).catch(function () {}));
+            return r.arrayBuffer();
+          });
+        }).then(function (buf) {
+          return decodeChunk(buf);
+        }).then(function (bytes) {
+          /* padding base64 do ultimo chunk gera ate 2 bytes a mais */
+          if (bytes.length > task.expected && bytes.length - task.expected <= 2)
+            bytes = bytes.subarray(0, task.expected);
+          if (bytes.length !== task.expected)
+            throw new Error("Chunk inconsistente: " + task.filename + " (" + bytes.length +
+              " bytes; esperado " + task.expected + "). Recarregue a imagem do sistema.");
+          task.p.out.set(bytes, task.offset);
+          task.p.received += bytes.length;
+          doneBytes += bytes.length;
+          report(false);
+        }).catch(function (err) {
+          if (attempt < 2 && !/inconsistente/.test(err.message || ""))
+            return new Promise(function (r) { setTimeout(r, 600 * (attempt + 1)); })
+              .then(function () { return runTask(task, attempt + 1); });
+          throw err;
         });
       }
-      return out.buffer;
+      function worker() {
+        if (next >= tasks.length) return Promise.resolve();
+        return runTask(tasks[next++], 0).then(worker);
+      }
+      var pool = [];
+      for (var i = 0; i < Math.min(lanes, tasks.length); i++) pool.push(worker());
+      return Promise.all(pool);
+    }).then(function () {
+      report(true);
+      bootTimings.downloadEnd = Math.round(performance.now() - bootTimings.t0);
+      bootTimings.cacheHits = cacheHits;
+      bootTimings.chunks = tasks.length;
+      bootTimings.fromNetwork = fromNetwork;
+      logEvent("boot", "imagem baixada em " +
+        ((bootTimings.downloadEnd - bootTimings.downloadStart) / 1000).toFixed(1) +
+        "s (" + cacheHits + "/" + tasks.length + " partes do cache)");
+      parts.forEach(function (p) {
+        if (p.received !== p.part.size)
+          throw new Error("Arquivo incompleto: " + p.key);
+      });
+      var verifiedKey = "sinthos-verified-" + (manifest.initramfs.sha256 || "").slice(0, 16);
+      var alreadyVerified = false;
+      try { alreadyVerified = localStorage.getItem(verifiedKey) === "1"; } catch (e) {}
+      if (alreadyVerified && fromNetwork === 0) return parts;
+      if (!window.crypto || !crypto.subtle) return parts;
+      return Promise.all(parts.map(function (p) {
+        if (!p.part.sha256) return null;
+        return crypto.subtle.digest("SHA-256", p.out).then(function (hash) {
+          var actual = Array.from(new Uint8Array(hash))
+            .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+          if (actual !== p.part.sha256)
+            throw new Error("Integridade SHA-256 invalida em " + p.key +
+              ". Atualize o cache e tente novamente.");
+        });
+      })).then(function () {
+        try { localStorage.setItem(verifiedKey, "1"); } catch (e) {}
+        return parts;
+      });
+    }).then(function (parts) {
+      /* nao segura o boot esperando gravar o cache; termina em fundo */
+      Promise.allSettled(cachePuts).then(function () {
+        bootTimings.cacheStored = Math.round(performance.now() - bootTimings.t0);
+      });
+      return { kernel: parts[0].out.buffer, initramfs: parts[1].out.buffer };
     });
   }
   function loadScript(src) {
@@ -822,24 +968,27 @@
     if (bootRetryBtn) bootRetryBtn.hidden = true;
     showSplash("Ligando o Sinth OS…");
     bootEl.classList.remove("done");
+    clearTimeout(boot._releaseTimer);
+    boot._releaseTimer = setTimeout(function () {
+      if (booted || bootFailed) return;
+      hideSplash(true);
+      if (!settings.autologin && lock.classList.contains("hidden"))
+        showLock("booting");
+      logEvent("boot", "desktop liberado; Debian segue carregando em segundo plano");
+    }, 3600);
     progress(2, "Preparando o Sinth OS…");
     installRepoRelay();
-    ensureSW().then(function () {
-      progress(5, "Baixando o emulador…");
-      return Promise.all([
+    ensureSW(); /* em fundo: registrar o SW nao pode atrasar o download */
+    progress(5, "Baixando o emulador…");
+    Promise.all([
         loadScript(V86_BASE + "libv86.js"),
         fetch("payload/manifest.json?v=20261224-payload4", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
-      ]);
-    }).then(function (res) {
+      ]).then(function (res) {
       var manifest = res[1];
       if (manifest.distribution !== "Debian GNU/Linux 13 (trixie)" || manifest.architecture !== "amd64") {
         throw new Error("Imagem incompatível: esperado Debian 13 amd64; recebido " + manifest.distribution + " / " + manifest.architecture + ". Atualize os arquivos do sistema.");
       }
-      return loadPart(manifest, "kernel", "Baixando kernel Linux amd64", 8, 38)
-        .then(function (kernel) {
-          return loadPart(manifest, "initramfs", "Preparando Debian GNU/Linux 13 amd64", 38, 92)
-            .then(function (initramfs) { return { kernel: kernel, initramfs: initramfs }; });
-        });
+      return loadImage(manifest);
     }).then(function (img) {
       progress(94, "Alocando " + guestRamMB() + " MB para a máquina virtual x86-64 · imagem Debian " +
         (img.initramfs.byteLength / 1048576).toFixed(1) + " MB…");
@@ -855,7 +1004,7 @@
         acpi: true,
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
-        cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init",
+        cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init quiet loglevel=3",
         net_device: { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
         autostart: true
       });
@@ -864,6 +1013,7 @@
       clearTimeout(bootWatchdogTimer);
       bootWatchdogTimer = setTimeout(function () {
         if (booted) return;
+        clearTimeout(boot._releaseTimer);
         booting = false; bootFailed = true;
         if (bootElapsedTimer) clearInterval(bootElapsedTimer);
         bootElapsedTimer = null;
@@ -875,17 +1025,26 @@
         try { if (emulator && typeof emulator.stop === "function") emulator.stop(); } catch (e) {}
         emulator = null;
       }, 240000);
-      var buf = "";
-      emulator.add_listener("serial0-output-byte", function (b) {
-        var ch = String.fromCharCode(b);
-        feedSerial(ch);
+      var buf = "", serialBatch = "", serialFlushTimer = null;
+      function flushSerial() {
+        serialFlushTimer = null;
+        if (!serialBatch) return;
+        var text = serialBatch; serialBatch = "";
+        for (var i = 0; i < text.length; i++) feedSerial(text[i]);
         if (capture) {
-          capture.buf += ch;
+          capture.buf += text;
           var m = capture.buf.match(/SINTH-BEGIN[\r\n]+([\s\S]*?)[\r\n]+SINTH-END:(\d+)/);
           if (m) capture.finish(stripAnsi(m[1]));
-        } else {
-          term.write(ch);
+        } else if (term) {
+          term.write(text);
         }
+      }
+      emulator.add_listener("serial0-output-byte", function (b) {
+        var ch = String.fromCharCode(b);
+        /* lote: escrever no xterm byte a byte travava a interface no boot */
+        serialBatch += ch;
+        if (serialBatch.length >= 4096) flushSerial();
+        else if (!serialFlushTimer) serialFlushTimer = setTimeout(flushSerial, 16);
         if (!booted) {
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
@@ -894,10 +1053,17 @@
             clearTimeout(bootWatchdogTimer); bootWatchdogTimer = null;
             progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
+            clearTimeout(boot._releaseTimer);
+            bootTimings.guestReady = Math.round(performance.now() - bootTimings.t0);
+            logEvent("boot", "Debian pronto em " +
+              (bootTimings.guestReady / 1000).toFixed(1) + "s desde a abertura");
             setTimeout(function () {
               bootEl.classList.add("done"); hideSplash();
-              if (!settings.autologin) showLock("login");
-              else logEvent("sessao", "login direto (autologin ligado)");
+              if (!lock.classList.contains("hidden") && lock.dataset.mode === "booting")
+                showLock("login");
+              else if (splash && !splash.classList.contains("done") && !settings.autologin)
+                showLock("login");
+              else logEvent("sessao", "kernel pronto com o desktop já em uso");
             }, 550);
             setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
@@ -3097,7 +3263,9 @@
       ? "Sinth WebOS desligado. Ligar recarrega o sistema."
       : mode === "login"
         ? "Bem-vindo ao Sinth WebOS. Kernel no ar, serviços de pé — entre como xcape (sudo sem senha)."
-        : "Tela bloqueada. O Linux segue rodando atrás.";
+        : mode === "booting"
+          ? "Desktop liberado. O Debian ainda está carregando em segundo plano — o Terminal mostra o progresso e libera quando o kernel confirmar."
+          : "Tela bloqueada. O Linux segue rodando atrás.";
     var autoRow = $("lockAutoRow");
     if (autoRow) {
       autoRow.classList.toggle("hidden", mode === "off");

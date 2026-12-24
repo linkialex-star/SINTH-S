@@ -1,37 +1,32 @@
 /* Sinth OS service worker:
-   - cache do payload (kernel/initramfs) para boot rápido nas próximas visitas
-   - o guest Debian acessa os repositórios oficiais pelo relay fetch/CORS do navegador.
-   - outros pedidos do guest tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-amd64-v40";
+   - shell do desktop (html/js/css/vendor/wallpaper) em cache para a
+     reabertura ser quase instantanea, com rede primeiro nos arquivos
+     versionados para atualizacao nao ficar presa
+   - payload (kernel/initramfs) NAO e cacheado aqui: quem guarda e a
+     propria pagina via Cache API, chaveado pelo SHA do manifesto.
+     Cachear nos dois lugares dobrava ~260 MB e estourava a cota.
+   - caches sinthos-payload-* sao preservados na ativacao
+   - guest Debian acessa repositorios oficiais pelo relay fetch/CORS */
+var CACHE = "sinthos-shell-v41";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) {
+        return k !== CACHE && k.indexOf("sinthos-payload-") !== 0;
+      }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return clients.claim(); })
   );
 });
 
-function b64Response(text) {
-  var bin = atob(text.trim());
-  var bytes = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Response(bytes, {
-    status: 200,
-    headers: { "Content-Type": "application/octet-stream" }
-  });
-}
-
 self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
+  if (e.request.method !== "GET") return;
 
   /* pedidos do guest via cors_proxy do v86_64: repo-proxy?url=<encodado> */
   if (url.pathname.endsWith("/repo-proxy")) {
     var target = url.searchParams.get("url") || "";
-    /* Debian: encaminha os repositórios oficiais pelo relay CORS do navegador. */
-    /* rede online do guest: direto (CORS pode barrar) e proxies públicos */
     e.respondWith(
       fetch(target).catch(function () {
         var proxies = [
@@ -55,15 +50,21 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* O manifesto nunca pode ser cache-first: isso mantinha a assinatura Alpine antiga mesmo depois do Debian novo. */
+  /* manifesto sempre fresco: e ele que diz qual imagem baixar */
   if (url.pathname.endsWith("/payload/manifest.json")) {
     e.respondWith(fetch(e.request, { cache: "no-store" }));
     return;
   }
 
-  /* payload e dados do repo: cache-first */
+  /* payload e repo-data: direto (a pagina cacheia o payload) */
   if (url.pathname.indexOf("/payload/") >= 0 ||
       url.pathname.indexOf("/repo-data/") >= 0) {
+    return;
+  }
+
+  /* vendor (emulador/bios) e wallpaper: cache-first, sao imutaveis */
+  if (url.pathname.indexOf("/vendor/") >= 0 ||
+      url.pathname.endsWith("/wallpaper.svg")) {
     e.respondWith(
       caches.open(CACHE).then(function (cache) {
         return cache.match(e.request).then(function (hit) {
@@ -73,6 +74,22 @@ self.addEventListener("fetch", function (e) {
             return r;
           });
         });
+      })
+    );
+    return;
+  }
+
+  /* shell (html/js/css/manual): rede primeiro, cache de reserva */
+  if (url.origin === self.location.origin) {
+    e.respondWith(
+      fetch(e.request).then(function (r) {
+        if (r.ok) {
+          var clone = r.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(e.request, clone); });
+        }
+        return r;
+      }).catch(function () {
+        return caches.match(e.request);
       })
     );
   }

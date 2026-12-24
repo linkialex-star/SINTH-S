@@ -6,6 +6,56 @@ Página do Sinth WebOS no site Sinth: desktop original embutido de [sinth-core/x
 - **Desktop original:** https://sinth-core.github.io/xcape/sinth-webos/desktop.html
 - **Cópia no Xcape:** `sinth-webos/sinth-os/` no repositório sinth-core/xcape
 
+## Debug de boot — abertura rápida (24/12/2026)
+
+O sistema abria lento e travava baixando/montando. Debug com medição
+(Chromium real, tempos por etapa) achou as causas:
+
+1. **Dois kernels dentro do initramfs.** O debootstrap instalava o
+   6.12.117 e o apt do chroot trazia o 6.12.122; o antigo nunca saía e
+   a poda de módulos só rodava no novo: ~100 MB de módulos do kernel
+   velho + 24,9 MB de `boot/` dentro da imagem. Initramfs de
+   **181,5 MB** (cpio de 309,9 MB), ~258 MB de chunks base64.
+2. **Download em série**: kernel inteiro, depois initramfs, 3 vias,
+   decode base64 na thread principal travando a abertura 3D, e o
+   service worker não controlava a primeira visita (nada ficava em
+   cache de verdade). Medido: download ~199 s a ~1 MB/s neste
+   ambiente de teste; guest sem confirmar boot em 420 s.
+3. **Peso morto no rootfs**: hwdb do udev (23 MB), systemd (init é
+   bash próprio), magic do `file` (10 MB), vim, openssh, bind9,
+   strace e outras ferramentas que a loja/apt instala sob demanda.
+4. **DHCP segurando o prompt** (timeout de 12 s no init) e serial
+   escrita byte a byte no xterm.
+
+Correções:
+
+- **Build enxuto** (`build-debian.sh`): kernel instalado uma vez só,
+  purga de kernel antigo com trava de uma só árvore de módulos,
+  `boot/` fora do rootfs, fora systemd/udev/hwdb/magic/vim e pacotes
+  pesados (apt/loja reinstala), compressão **zstd-19** no lugar de
+  gzip-6 (kernel tem `CONFIG_RD_ZSTD=y`; descompacta ~6× mais rápido
+  que gzip e ~11× mais que xz no cenário enxuto). Simulação medida
+  sobre o cpio real: initramfs **~29,9 MB** + kernel 12,2 MB ≈
+  **42 MB** no total, contra ~194 MB — cerca de 78% menor.
+- **Loader paralelo**: kernel + initramfs juntos, 6–10 vias conforme
+  aparelho/conexão, decode base64 em Web Worker, retry por chunk,
+  SHA-256 conferido no download e pulado quando vem do cache já
+  verificado, progresso honesto com MB/s.
+- **Cache de verdade**: Cache API direto da página, chaveado pelo SHA
+  do manifesto, com armazenamento persistente solicitado; o service
+  worker guarda só o shell/vendor e preserva o cache do payload
+  (antes cacheava o payload também, dobrando ~260 MB). Segunda
+  abertura medida: **0 bytes de payload na rede** (só o manifesto),
+  imagem montada do cache em ~8 s neste ambiente.
+- **Desktop sem esperar o guest**: a abertura 3D forma o nome e o
+  login/desktop liberam em ~4,5 s (medido no celular emulado); o
+  Debian segue carregando em segundo plano, o Terminal mostra o
+  progresso e libera no `SINTH-OS-BOOT-OK`, sem arrastar o usuário de
+  volta para a tela de bloqueio.
+- **Guest**: DHCP em segundo plano no init, kernel `quiet`, serial em
+  lote para o xterm, abertura 3D mais leve (menos partículas/DPR,
+  30 fps depois que o nome cristaliza).
+
 ## Sinth OS — terminal com kernel Linux real (atualização de 23/12/2026)
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
@@ -36,8 +86,10 @@ kernel.
 
 - Pacotes gráficos Debian podem ser instalados, mas não abrem em janelas do WebOS até integrar um servidor gráfico. O navegador do desktop é uma webview do navegador anfitrião, não o binário Firefox do guest.
 
-- Primeiro boot baixa kernel + initramfs Debian 13 amd64 (tamanho verificado no manifesto) (kernel + initramfs em chunks) e guarda em
-  cache via service worker; o boot leva alguns segundos.
+- Primeiro boot baixa kernel + initramfs Debian 13 amd64 em chunks
+  paralelos e guarda em cache (Cache API chaveado pelo SHA do
+  manifesto); aberturas seguintes montam a imagem do cache, sem
+  baixar o payload de novo. O desktop libera antes do guest terminar.
 - A sessão vive na memória: recarregar a página reinicia o sistema, sem
   persistência ainda. Emulador x86-64, 768 MB de RAM no perfil automático (1 GB selecionável).
 - A rede online do guest passa pelo navegador (CORS): o repositórios oficiais Debian
