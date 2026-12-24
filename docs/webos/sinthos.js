@@ -632,7 +632,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261224-payload4", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261224-sessiondiag1", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
