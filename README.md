@@ -32,6 +32,7 @@ Sinth IA) continua no serviço completo e está rotulado em cada página.
 | `docs/webos/` | Sinth WebOS + Sinth OS | Área de trabalho web (desktop original em [sinth-core/xcape](https://github.com/sinth-core/xcape), embutido) e terminal com kernel Linux real — Sinth OS 1.0, distro leve estilo Termux; notas em `docs/webos/README.md` |
 | `apps/sinth-cast` | Sinth Cast | App Roku TV + lista M3U (89 canais HLS da Sinth TV) |
 | `apps/sinth-tv-apk` | Sinth TV APK | App Android da Sinth TV (celular e Android TV) |
+| `apps/sinth-tapaway/` | Sinth TapAway | Puzzle Android de setas, com página pública em [tapaway/](https://linkialex-star.github.io/SINTH-S/tapaway/) |
 | `stored/sinth-stories` | Sinth Stories | Fila e biblioteca de Stories de citações (guardado) |
 | `stored/sinth-conversas` | Sinth Conversas | Tirinhas anonimizadas de conversas (guardado) |
 | `brand/` | Marca | Logomarca oficial (arquivo original, sem redesenho) |
