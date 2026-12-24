@@ -35,6 +35,8 @@ export TERM=xterm-256color
 export EDITOR=nano
 export HISTFILE=/home/xcape/.bash_history
 export PS1="\\u@\\h:\\w\\$ "
+help() { /usr/local/bin/sinth-help "\$@"; }
+man() { /usr/local/bin/sinth-help "\$@"; }
 EOF
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/cache/man/* /var/log/* /usr/share/doc/* /usr/share/man/* /usr/share/locale/* /usr/share/i18n/* /usr/share/info/*
@@ -63,6 +65,14 @@ cp "$KERNEL" "$WORK/vmlinuz-amd64"
 # peso morto de download e de unpack (24,9 MB com os dois kernels).
 sudo rm -rf "$FS/boot"
 sudo mkdir -p "$FS/boot"
+# manual/help dentro da imagem: antes a pagina injetava os dois pela
+# serial em ~50 capturas logo apos o boot, monopolizando o terminal
+# e colidindo com o que o usuario digitava (sudo parecia travado).
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+sudo mkdir -p "$FS/usr/share/sinth" "$FS/usr/local/bin"
+sudo cp "$SCRIPT_DIR/manual.txt" "$FS/usr/share/sinth/manual.txt"
+sudo cp "$SCRIPT_DIR/sinth-help.sh" "$FS/usr/local/bin/sinth-help"
+sudo chmod 755 "$FS/usr/local/bin/sinth-help"
 # systemd/udev/initramfs-tools: o init e bash proprio, nada sobe
 # systemd nem udev no guest (~37 MB). libsystemd0 fica (dependencia).
 sudo rm -rf "$FS/usr/lib/systemd" "$FS/usr/lib/x86_64-linux-gnu/systemd" \
