@@ -56,8 +56,9 @@ import java.util.Random;
  * solução garantida. Progresso, recorde e som persistem. O módulo de
  * atualização consulta as releases tapaway-* no GitHub e só oferece versão
  * numericamente maior que a instalada. Ao concluir a fase N, o jogador
- * conquista a carta N de um santo católico (100 cartas, sem repetir),
- * revelada com raios e guardada no álbum (botão ÁLBUM), tudo persistido
+ * conquista o título acadêmico N, de Iniciante a Dr. PhD em Setas
+ * (100 conquistas, sem repetir), revelado com raios e guardado na
+ * galeria (botão CONQUISTAS), tudo persistido
  * em SharedPreferences. Abertura 3D de boas-vindas e pinch zoom (1x..3x)
  * com pan de um dedo no tabuleiro, portados do repositório.
  */
@@ -67,109 +68,109 @@ public class MainActivity extends Activity {
             0xff06b6d4, 0xff3b82f6, 0xff8b5cf6, 0xffec4899};
     static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
-    /** 100 cartas: fase N concede a carta N (nome, título, símbolo).
-     *  Espelho de santos.json. */
-    static final String[][] SAINTS = {
-            {"São Pedro", "Apóstolo · as chaves", "key"}, // 1
-            {"São Paulo", "Apóstolo dos gentios", "sword"}, // 2
-            {"Santo André", "Apóstolo · a cruz em X", "cross"}, // 3
-            {"São Tiago Maior", "Apóstolo · a concha", "shell"}, // 4
-            {"São João Evangelista", "Apóstolo · a águia", "star"}, // 5
-            {"São Filipe", "Apóstolo", "cross"}, // 6
-            {"São Bartolomeu", "Apóstolo e mártir", "cross"}, // 7
-            {"São Mateus", "Evangelista", "book"}, // 8
-            {"São Tomé", "Apóstolo", "hand"}, // 9
-            {"São Judas Tadeu", "Apóstolo das causas difíceis", "flame"}, // 10
-            {"São Simão", "Apóstolo", "saw"}, // 11
-            {"São Matias", "Apóstolo", "axe"}, // 12
-            {"Nossa Senhora Aparecida", "Padroeira do Brasil", "crown"}, // 13
-            {"Santa Maria", "Mãe de Deus", "lily"}, // 14
-            {"São José", "Guardião da Sagrada Família", "lily"}, // 15
-            {"São João Batista", "Precursor", "lamb"}, // 16
-            {"Santa Ana", "Mãe de Maria", "book"}, // 17
-            {"São Joaquim", "Pai de Maria", "staff"}, // 18
-            {"Santa Isabel", "Mãe de João Batista", "heart"}, // 19
-            {"São Zacarias", "Sacerdote", "flame"}, // 20
-            {"Santo Estêvão", "Primeiro mártir", "stone"}, // 21
-            {"São Lourenço", "Diácono e mártir", "flame"}, // 22
-            {"Santa Cecília", "Padroeira da música", "music"}, // 23
-            {"Santa Águeda", "Virgem e mártir", "palm"}, // 24
-            {"Santa Luzia", "Padroeira da visão", "eye"}, // 25
-            {"São Sebastião", "Mártir · as flechas", "arrow"}, // 26
-            {"São Jorge", "Mártir · o dragão", "sword"}, // 27
-            {"Santa Bárbara", "Mártir · a torre", "tower"}, // 28
-            {"São Nicolau", "Bispo generoso", "gift"}, // 29
-            {"Santa Catarina de Alexandria", "Mártir · a roda", "wheel"}, // 30
-            {"São Cristóvão", "Padroeiro dos viajantes", "staff"}, // 31
-            {"Santo Antônio de Pádua", "Doutor da Igreja", "lily"}, // 32
-            {"São Francisco de Assis", "O pobrezinho de Assis", "dove"}, // 33
-            {"Santa Clara de Assis", "Fundadora das Clarissas", "sun"}, // 34
-            {"São Domingos de Gusmão", "Fundador dos Dominicanos", "star"}, // 35
-            {"São Tomás de Aquino", "Doutor Angélico", "book"}, // 36
-            {"Santo Agostinho", "Bispo e doutor", "heart"}, // 37
-            {"Santa Mônica", "Mãe perseverante", "tear"}, // 38
-            {"São Bento", "Pai dos monges do Ocidente", "cross"}, // 39
-            {"Santa Escolástica", "Irmã de São Bento", "dove"}, // 40
-            {"São Gregório Magno", "Papa e doutor", "dove"}, // 41
-            {"São Leão Magno", "Papa e doutor", "lion"}, // 42
-            {"Santa Teresa de Ávila", "Doutora da Igreja", "flame"}, // 43
-            {"São João da Cruz", "Doutor místico", "cross"}, // 44
-            {"Santa Teresinha do Menino Jesus", "Pequena via do amor", "rose"}, // 45
-            {"São Padre Pio", "Estigmas e confissão", "cross"}, // 46
-            {"Santa Faustina Kowalska", "Apóstola da Misericórdia", "rays"}, // 47
-            {"São Maximiliano Kolbe", "Mártir da caridade", "crown"}, // 48
-            {"Santa Rita de Cássia", "Santa das causas impossíveis", "rose"}, // 49
-            {"Santa Filomena", "Virgem e mártir", "anchor"}, // 50
-            {"São Expedito", "Causas urgentes", "palm"}, // 51
-            {"Santa Edwiges", "Padroeira dos endividados", "church"}, // 52
-            {"São Longuinho", "O soldado da lança", "spear"}, // 53
-            {"Santa Dulce dos Pobres", "Anjo bom da Bahia", "heart"}, // 54
-            {"São Frei Galvão", "Primeiro santo brasileiro", "pill"}, // 55
-            {"Santo André de Soveral", "Mártir do Brasil", "palm"}, // 56
-            {"Santa Paulina", "Fundadora no Brasil", "cross"}, // 57
-            {"São José de Anchieta", "Apóstolo do Brasil", "book"}, // 58
-            {"São Carlo Acutis", "Jovem da Eucaristia", "host"}, // 59
-            {"Santa Bernadete Soubirous", "Vidente de Lourdes", "spring"}, // 60
-            {"Nossa Senhora de Lourdes", "Saúde dos enfermos", "spring"}, // 61
-            {"Nossa Senhora de Fátima", "Mãe do Rosário", "rosary"}, // 62
-            {"Nossa Senhora do Carmo", "Escapulário", "scapular"}, // 63
-            {"Nossa Senhora das Graças", "Medalha Milagrosa", "rays"}, // 64
-            {"Santa Catarina Labouré", "Medalha Milagrosa", "medal"}, // 65
-            {"São Vicente de Paulo", "Pai dos pobres", "heart"}, // 66
-            {"Santa Luísa de Marillac", "Serva dos pobres", "heart"}, // 67
-            {"São Camilo de Léllis", "Padroeiro dos enfermos", "cross"}, // 68
-            {"São João Bosco", "Pai e mestre da juventude", "star"}, // 69
-            {"São Domingos Sávio", "Jovem santo", "lily"}, // 70
-            {"Santa Maria Goretti", "Mártir da pureza", "lily"}, // 71
-            {"São Tarcísio", "Mártir da Eucaristia", "host"}, // 72
-            {"Santa Inês", "Virgem e mártir", "lamb"}, // 73
-            {"São Pancrácio", "Jovem mártir", "palm"}, // 74
-            {"Santa Perpétua", "Mártir de Cartago", "palm"}, // 75
-            {"Santa Felicidade", "Mártir de Cartago", "palm"}, // 76
-            {"São Cipriano", "Bispo de Cartago", "book"}, // 77
-            {"Santo Atanásio", "Defensor da fé", "book"}, // 78
-            {"São Basílio Magno", "Doutor da Igreja", "book"}, // 79
-            {"São João Crisóstomo", "Boca de ouro", "book"}, // 80
-            {"Santo Ambrósio", "Bispo de Milão", "hive"}, // 81
-            {"São Jerônimo", "Tradutor da Bíblia", "lion"}, // 82
-            {"Santa Helena", "Descobriu a Santa Cruz", "cross"}, // 83
-            {"São Martinho de Tours", "Partilhou o manto", "cloak"}, // 84
-            {"São Patrício", "Apóstolo da Irlanda", "clover"}, // 85
-            {"Santa Brígida da Irlanda", "Abadessa", "flame"}, // 86
-            {"Santo Antônio Abade", "Pai do deserto", "staff"}, // 87
-            {"Santa Maria Egipcíaca", "Penitente do deserto", "cross"}, // 88
-            {"São Francisco Xavier", "Apóstolo do Oriente", "cross"}, // 89
-            {"São Inácio de Loyola", "Fundador dos Jesuítas", "sun"}, // 90
-            {"Santa Teresa de Calcutá", "Missionária da Caridade", "heart"}, // 91
-            {"São João Paulo II", "Papa peregrino", "cross"}, // 92
-            {"Santa Gianna Beretta Molla", "Mãe e médica", "heart"}, // 93
-            {"São Josemaria Escrivá", "Santidade no cotidiano", "rose"}, // 94
-            {"Santa Josefina Bakhita", "Liberdade e perdão", "chain"}, // 95
-            {"São Martinho de Porres", "Humildade e caridade", "broom"}, // 96
-            {"Santa Rosa de Lima", "Primeira santa das Américas", "rose"}, // 97
-            {"São Juan Diego", "Vidente de Guadalupe", "tilma"}, // 98
-            {"Nossa Senhora de Guadalupe", "Padroeira das Américas", "stars"}, // 99
-            {"São Miguel Arcanjo", "Príncipe da milícia celeste", "sword"}, // 100
+    /** 100 conquistas: fase N concede o título N (nome, subtítulo, símbolo).
+     *  Espelho de conquistas.json. */
+    static final String[][] TITLES = {
+            {"Iniciante I", "Primeiros passos na grade", "arrow"}, // 1
+            {"Iniciante II", "Primeiros passos na grade", "arrow"}, // 2
+            {"Iniciante III", "Primeiros passos na grade", "arrow"}, // 3
+            {"Iniciante IV", "Primeiros passos na grade", "arrow"}, // 4
+            {"Iniciante V", "Primeiros passos na grade", "arrow"}, // 5
+            {"Aprendiz I", "Aprendendo os caminhos", "book"}, // 6
+            {"Aprendiz II", "Aprendendo os caminhos", "book"}, // 7
+            {"Aprendiz III", "Aprendendo os caminhos", "book"}, // 8
+            {"Aprendiz IV", "Aprendendo os caminhos", "book"}, // 9
+            {"Aprendiz V", "Aprendendo os caminhos", "book"}, // 10
+            {"Estudante I", "Estudos de trajetória", "book"}, // 11
+            {"Estudante II", "Estudos de trajetória", "book"}, // 12
+            {"Estudante III", "Estudos de trajetória", "book"}, // 13
+            {"Estudante IV", "Estudos de trajetória", "book"}, // 14
+            {"Estudante V", "Estudos de trajetória", "book"}, // 15
+            {"Calouro I", "Entrada na universidade das setas", "cap"}, // 16
+            {"Calouro II", "Entrada na universidade das setas", "cap"}, // 17
+            {"Calouro III", "Entrada na universidade das setas", "cap"}, // 18
+            {"Calouro IV", "Entrada na universidade das setas", "cap"}, // 19
+            {"Calouro V", "Entrada na universidade das setas", "cap"}, // 20
+            {"Graduando I", "Curvas em formação", "cap"}, // 21
+            {"Graduando II", "Curvas em formação", "cap"}, // 22
+            {"Graduando III", "Curvas em formação", "cap"}, // 23
+            {"Graduando IV", "Curvas em formação", "cap"}, // 24
+            {"Graduando V", "Curvas em formação", "cap"}, // 25
+            {"Bacharel I", "Diploma de setas", "diploma"}, // 26
+            {"Bacharel II", "Diploma de setas", "diploma"}, // 27
+            {"Bacharel III", "Diploma de setas", "diploma"}, // 28
+            {"Bacharel IV", "Diploma de setas", "diploma"}, // 29
+            {"Bacharel V", "Diploma de setas", "diploma"}, // 30
+            {"Licenciado I", "Licença para deslizar", "diploma"}, // 31
+            {"Licenciado II", "Licença para deslizar", "diploma"}, // 32
+            {"Licenciado III", "Licença para deslizar", "diploma"}, // 33
+            {"Licenciado IV", "Licença para deslizar", "diploma"}, // 34
+            {"Licenciado V", "Licença para deslizar", "diploma"}, // 35
+            {"Especialista I", "Especialidade em bloqueios", "medal"}, // 36
+            {"Especialista II", "Especialidade em bloqueios", "medal"}, // 37
+            {"Especialista III", "Especialidade em bloqueios", "medal"}, // 38
+            {"Especialista IV", "Especialidade em bloqueios", "medal"}, // 39
+            {"Especialista V", "Especialidade em bloqueios", "medal"}, // 40
+            {"Pós-graduando I", "Pesquisa de saídas", "star"}, // 41
+            {"Pós-graduando II", "Pesquisa de saídas", "star"}, // 42
+            {"Pós-graduando III", "Pesquisa de saídas", "star"}, // 43
+            {"Pós-graduando IV", "Pesquisa de saídas", "star"}, // 44
+            {"Pós-graduando V", "Pesquisa de saídas", "star"}, // 45
+            {"Mestrando I", "Dissertação de curvas", "book"}, // 46
+            {"Mestrando II", "Dissertação de curvas", "book"}, // 47
+            {"Mestrando III", "Dissertação de curvas", "book"}, // 48
+            {"Mestrando IV", "Dissertação de curvas", "book"}, // 49
+            {"Mestrando V", "Dissertação de curvas", "book"}, // 50
+            {"Mestre I", "Mestria da grade", "laurel"}, // 51
+            {"Mestre II", "Mestria da grade", "laurel"}, // 52
+            {"Mestre III", "Mestria da grade", "laurel"}, // 53
+            {"Mestre IV", "Mestria da grade", "laurel"}, // 54
+            {"Mestre V", "Mestria da grade", "laurel"}, // 55
+            {"Doutorando I", "Tese em andamento", "flame"}, // 56
+            {"Doutorando II", "Tese em andamento", "flame"}, // 57
+            {"Doutorando III", "Tese em andamento", "flame"}, // 58
+            {"Doutorando IV", "Tese em andamento", "flame"}, // 59
+            {"Doutorando V", "Tese em andamento", "flame"}, // 60
+            {"Doutor I", "Doutorado em setas", "cap"}, // 61
+            {"Doutor II", "Doutorado em setas", "cap"}, // 62
+            {"Doutor III", "Doutorado em setas", "cap"}, // 63
+            {"Doutor IV", "Doutorado em setas", "cap"}, // 64
+            {"Doutor V", "Doutorado em setas", "cap"}, // 65
+            {"Pós-doutor I", "Além do doutorado", "sun"}, // 66
+            {"Pós-doutor II", "Além do doutorado", "sun"}, // 67
+            {"Pós-doutor III", "Além do doutorado", "sun"}, // 68
+            {"Pós-doutor IV", "Além do doutorado", "sun"}, // 69
+            {"Pós-doutor V", "Além do doutorado", "sun"}, // 70
+            {"Professor I", "Ensina o caminho", "rays"}, // 71
+            {"Professor II", "Ensina o caminho", "rays"}, // 72
+            {"Professor III", "Ensina o caminho", "rays"}, // 73
+            {"Professor IV", "Ensina o caminho", "rays"}, // 74
+            {"Professor V", "Ensina o caminho", "rays"}, // 75
+            {"Catedrático I", "Cátedra das setas", "tower"}, // 76
+            {"Catedrático II", "Cátedra das setas", "tower"}, // 77
+            {"Catedrático III", "Cátedra das setas", "tower"}, // 78
+            {"Catedrático IV", "Cátedra das setas", "tower"}, // 79
+            {"Catedrático V", "Cátedra das setas", "tower"}, // 80
+            {"Decano I", "Veterano da faculdade", "key"}, // 81
+            {"Decano II", "Veterano da faculdade", "key"}, // 82
+            {"Decano III", "Veterano da faculdade", "key"}, // 83
+            {"Decano IV", "Veterano da faculdade", "key"}, // 84
+            {"Decano V", "Veterano da faculdade", "key"}, // 85
+            {"Reitor I", "Comanda a universidade", "crown"}, // 86
+            {"Reitor II", "Comanda a universidade", "crown"}, // 87
+            {"Reitor III", "Comanda a universidade", "crown"}, // 88
+            {"Reitor IV", "Comanda a universidade", "crown"}, // 89
+            {"Reitor V", "Comanda a universidade", "crown"}, // 90
+            {"Emérito I", "Honra máxima da casa", "laurel"}, // 91
+            {"Emérito II", "Honra máxima da casa", "laurel"}, // 92
+            {"Emérito III", "Honra máxima da casa", "laurel"}, // 93
+            {"Emérito IV", "Honra máxima da casa", "laurel"}, // 94
+            {"Emérito V", "Honra máxima da casa", "laurel"}, // 95
+            {"Candidato a PhD I", "Reta final do doutorado", "crown"}, // 96
+            {"Candidato a PhD II", "Reta final do doutorado", "crown"}, // 97
+            {"Candidato a PhD III", "Reta final do doutorado", "crown"}, // 98
+            {"Candidato a PhD IV", "Reta final do doutorado", "crown"}, // 99
+            {"Dr. PhD em Setas", "Grau máximo · lenda da grade", "crown"}, // 100
     };
 
     final Handler handler = new Handler();
@@ -270,7 +271,7 @@ public class MainActivity extends Activity {
         undo.setOnClickListener(v -> board.undo());
         TextView restart = chip("REINICIAR"); row1.addView(restart, chipParams());
         restart.setOnClickListener(v -> load(stage));
-        TextView album = chip("ÁLBUM ✦"); row1.addView(album, chipParams());
+        TextView album = chip("🎓 CONQUISTAS"); row1.addView(album, chipParams());
         album.setOnClickListener(v -> showAlbum());
 
         LinearLayout row2 = new LinearLayout(this);
@@ -377,8 +378,8 @@ public class MainActivity extends Activity {
         StringBuilder starText = new StringBuilder();
         for (int i = 0; i < 3; i++) starText.append(i < stars ? "★" : "☆");
         msgLabel.setText("Fase concluída! " + starText + " " + score + " pontos"
-                + (newCard ? " · nova carta: " + SAINTS[wonStage - 1][0] + "!"
-                           : " · carta: " + SAINTS[wonStage - 1][0])
+                + (newCard ?  · nova conquista: " + TITLES[wonStage - 1][0] + "!"
+                           :  · título: " + TITLES[wonStage - 1][0])
                 + (score > prev ? " · novo recorde!" : ""));
         final int token = loadToken;
         handler.postDelayed(() -> {
@@ -871,7 +872,7 @@ public class MainActivity extends Activity {
         return p;
     }
 
-    // ================= cartas de santos / álbum =================
+    // ================= conquistas acadêmicas / galeria =================
 
     View overlay;
     android.animation.ValueAnimator overlayAnim;
@@ -884,7 +885,7 @@ public class MainActivity extends Activity {
         return n;
     }
 
-    /** Concede a carta da fase; true se for inédita (rejogar não duplica). */
+    /** Concede o título da fase; true se for inédita (rejogar não duplica). */
     boolean grantCard(int phase) {
         if (hasCard(phase)) return false;
         prefs.edit().putBoolean("card." + phase, true).apply();
@@ -901,7 +902,7 @@ public class MainActivity extends Activity {
 
     static final String[] TIER_NAMES = {"BRONZE", "PRATA", "OURO", "AMETISTA", "LENDÁRIA"};
     static final int[] TIER_COLORS = {0xffc07a3e, 0xffc7d2e0, 0xfff2c94c, 0xffb388ff, 0xffffe9a8};
-    /** Cor do manto por capítulo (10 fases cada), tons profundos. */
+    /** Cor do capelo por capítulo (10 fases cada), tons profundos. */
     static final int[] CHAPTER_COLORS = {0xff7c2d3e, 0xff1d4e5f, 0xff274472, 0xff3d2c6e,
             0xff14532d, 0xff713f12, 0xff581c4d, 0xff134e4a, 0xff4a2c14, 0xff312e81};
     static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -949,7 +950,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Revelação cinematográfica da carta ao concluir a fase. */
+    /** Revelação cinematográfica da conquista ao concluir a fase. */
     void showReveal(final int phase, final boolean isNew, int score, StringBuilder starText,
                     long sec, int prev) {
         FrameLayout o = overlayBase();
@@ -962,20 +963,20 @@ public class MainActivity extends Activity {
         col.setPadding(dp(24), dp(18), dp(24), dp(18));
         o.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView head = label(isNew ? "✦ Nova carta! ✦" : "Carta da fase", 26, 0xffffe9a8);
+        TextView head = label(isNew ? "🎓 Nova conquista! 🎓" : "Conquista da fase", 26, 0xffffe9a8);
         head.setTypeface(Typeface.create("serif", Typeface.BOLD));
         head.setGravity(Gravity.CENTER);
         col.addView(head, new LinearLayout.LayoutParams(-1, -2));
         TextView sub = label("Fase " + phase + " concluída " + starText + " · " + score
                 + " pontos · " + moveCount + " mov. · " + sec + "s"
                 + (score > prev ? " · novo recorde!" : " · recorde: " + prev)
-                + "\nÁlbum: " + cardCount() + "/100 cartas", 13, 0xffc7d2e0);
+                + "\nConquistas: " + cardCount() + "/100 títulos", 13, 0xffc7d2e0);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = dp(4); sp.bottomMargin = dp(10);
         col.addView(sub, sp);
 
-        SaintCardView card = new SaintCardView(this, phase, true, false);
+        TitleCardView card = new TitleCardView(this, phase, true, false);
         int cardW = Math.min(dp(272), getResources().getDisplayMetrics().widthPixels - dp(72));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(cardW, (int) (cardW * 1.40f));
         col.addView(card, cp);
@@ -985,7 +986,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, dp(54));
         rp.topMargin = dp(14);
         col.addView(row, rp);
-        TextView album = overlayBtn("ÁLBUM", false);
+        TextView album = overlayBtn("CONQUISTAS", false);
         row.addView(album, chipParams());
         album.setOnClickListener(v -> showAlbum());
         TextView repeat = overlayBtn("REPETIR", false);
@@ -1029,7 +1030,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Álbum do jogador: grade 4 colunas, conquistadas e silhuetas "?". */
+    /** Galeria de conquistas do jogador: grade 4 colunas, conquistadas e silhuetas "?". */
     void showAlbum() {
         FrameLayout o = overlayBase();
         LinearLayout col = new LinearLayout(this);
@@ -1040,7 +1041,7 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(top, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView title = label("Álbum de Santos", 22, 0xffffe9a8);
+        TextView title = label("Conquistas", 22, 0xffffe9a8);
         title.setTypeface(Typeface.create("serif", Typeface.BOLD));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView count = label(cardCount() + "/100", 16, 0xfff4f7fb);
@@ -1052,7 +1053,7 @@ public class MainActivity extends Activity {
         top.addView(close, clp);
         close.setOnClickListener(v -> closeOverlay());
 
-        TextView hint = label("Uma carta por fase concluída. Toque numa carta para vê-la grande.",
+        TextView hint = label("Um título por fase, de Iniciante a Dr. PhD em Setas. Toque numa conquista para vê-la grande.",
                 12, 0xff93a4bb);
         col.addView(hint, new LinearLayout.LayoutParams(-1, dp(26)));
 
@@ -1066,7 +1067,7 @@ public class MainActivity extends Activity {
             grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
             for (int c = 0; c < 4; c++) {
                 final int phase = r * 4 + c + 1;
-                SaintCardView mini = new SaintCardView(this, phase, hasCard(phase), true);
+                TitleCardView mini = new TitleCardView(this, phase, hasCard(phase), true);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(118), 1);
                 p.setMargins(dp(4), dp(4), dp(4), dp(4));
                 row.addView(mini, p);
@@ -1083,13 +1084,13 @@ public class MainActivity extends Activity {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(dp(24), dp(20), dp(24), dp(20));
         o.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        SaintCardView card = new SaintCardView(this, phase, owned, false);
+        TitleCardView card = new TitleCardView(this, phase, owned, false);
         int cardW = Math.min(dp(292), getResources().getDisplayMetrics().widthPixels - dp(64));
         col.addView(card, new LinearLayout.LayoutParams(cardW, (int) (cardW * 1.40f)));
         TextView msg = label(owned
-                ? SAINTS[phase - 1][0] + " — " + SAINTS[phase - 1][1]
-                        + "\nCarta " + phase + "/100 · conquistada na fase " + phase
-                : "Complete a fase " + phase + " para conquistar esta carta.",
+                ? TITLES[phase - 1][0] + " — " + TITLES[phase - 1][1]
+                        + "\nConquista " + phase + "/100 · obtida na fase " + phase
+                : "Complete a fase " + phase + " para conquistar este título.",
                 14, 0xffc7d2e0);
         msg.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
@@ -1098,7 +1099,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         col.addView(row, new LinearLayout.LayoutParams(-1, dp(52)));
-        TextView back = overlayBtn("← ÁLBUM", false);
+        TextView back = overlayBtn("← CONQUISTAS", false);
         row.addView(back, chipParams());
         back.setOnClickListener(v -> showAlbum());
         TextView close = overlayBtn("FECHAR", true);
@@ -1154,20 +1155,20 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Carta desenhada com respeito, sem caricatura: moldura por raridade,
-     * halo, figura simples de manto (silhueta, sem feições), símbolo do
-     * santo em medalhão dourado, nome e título.
+     * Diploma desenhado: moldura por raridade, capelo de formatura com
+     * borla dourada, símbolo acadêmico em medalhão, nome do título e
+     * subtítulo.
      */
-    class SaintCardView extends View {
+    class TitleCardView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final int phase;
         final boolean owned, mini;
-        SaintCardView(Activity a, int phase, boolean owned, boolean mini) {
+        TitleCardView(Activity a, int phase, boolean owned, boolean mini) {
             super(a);
             this.phase = phase; this.owned = owned; this.mini = mini;
             setContentDescription(owned
-                    ? "Carta " + phase + ": " + SAINTS[phase - 1][0]
-                    : "Carta " + phase + " ainda não conquistada");
+                    ? "Conquista " + phase + ": " + TITLES[phase - 1][0]
+                    : "Conquista " + phase + " ainda não obtida");
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -1245,7 +1246,7 @@ public class MainActivity extends Activity {
         }
 
         void drawBig(Canvas c, float w, float h, int frame, int tier) {
-            String[] saint = SAINTS[phase - 1];
+            String[] title = TITLES[phase - 1];
             float cx = w / 2f;
             // topo: número e raridade
             p.setStyle(Paint.Style.FILL);
@@ -1253,7 +1254,7 @@ public class MainActivity extends Activity {
             p.setTextSize(w * 0.042f);
             p.setColor(owned ? 0xffc7d2e0 : 0xff5b6b82);
             p.setTextAlign(Paint.Align.LEFT);
-            c.drawText("CARTA " + phase + "/100", w * 0.09f, h * 0.065f, p);
+            c.drawText("CONQUISTA " + phase + "/100", w * 0.09f, h * 0.065f, p);
             p.setTextAlign(Paint.Align.RIGHT);
             p.setColor(frame);
             c.drawText(owned ? TIER_NAMES[tier] : "?", w * 0.91f, h * 0.065f, p);
@@ -1269,14 +1270,14 @@ public class MainActivity extends Activity {
             p.setColor(frame);
             c.drawCircle(cx, medY, medR, p);
             c.drawCircle(cx, medY, medR * 0.86f, p);
-            if (owned) drawSymbol(c, saint[2], cx, medY, medR * 0.62f, 0xfff2c94c);
+            if (owned) drawSymbol(c, title[2], cx, medY, medR * 0.62f, 0xfff2c94c);
             else text(c, "?", cx, medY + medR * 0.42f, medR * 2, medR * 1.15f,
                     0xff8fa3bd, true, true);
 
             if (owned) {
-                float nameY = wrappedName(c, saint[0], cx, h * 0.755f, w * 0.84f,
+                float nameY = wrappedName(c, title[0], cx, h * 0.755f, w * 0.84f,
                         w * 0.082f, 0xfff7ecd2);
-                text(c, saint[1], cx, nameY + h * 0.052f, w * 0.84f, w * 0.052f,
+                text(c, title[1], cx, nameY + h * 0.052f, w * 0.84f, w * 0.052f,
                         0xffc7d2e0, true, false);
             } else {
                 text(c, "?", cx, h * 0.79f, w * 0.5f, w * 0.11f, 0xff8fa3bd, true, true);
@@ -1304,7 +1305,7 @@ public class MainActivity extends Activity {
         }
 
         void drawMini(Canvas c, float w, float h, int frame) {
-            String[] saint = SAINTS[phase - 1];
+            String[] title = TITLES[phase - 1];
             float cx = w / 2f;
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
@@ -1313,7 +1314,7 @@ public class MainActivity extends Activity {
             p.setColor(owned ? 0xffc7d2e0 : 0xff5b6b82);
             c.drawText(String.valueOf(phase), w * 0.10f, h * 0.13f, p);
             float medY = h * 0.40f, medR = w * 0.30f;
-            // halo mini atrás do medalhão
+            // anel mini atrás do medalhão
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(1.2f, w * 0.03f));
             p.setColor(frame);
@@ -1328,8 +1329,8 @@ public class MainActivity extends Activity {
             p.setColor(frame);
             c.drawCircle(cx, medY, medR, p);
             if (owned) {
-                drawSymbol(c, saint[2], cx, medY, medR * 0.62f, 0xfff2c94c);
-                wrappedName(c, saint[0], cx, h * 0.80f, w * 0.88f,
+                drawSymbol(c, title[2], cx, medY, medR * 0.62f, 0xfff2c94c);
+                wrappedName(c, title[0], cx, h * 0.80f, w * 0.88f,
                         Math.max(9f, w * 0.135f), 0xfff7ecd2);
             } else {
                 text(c, "?", cx, medY + medR * 0.42f, medR * 2, medR * 1.15f,
@@ -1339,105 +1340,69 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Figura de manto em silhueta serena, halo dourado, sem feições. */
+        /** Capelo de formatura com borla dourada sobre medalhão de luz. */
         void drawFigure(Canvas c, float cx, float top, float fw, float fh, boolean lit) {
-            String name = SAINTS[phase - 1][0];
-            boolean veiled = name.startsWith("Santa") || name.startsWith("Nossa");
             int mantle = lit ? CHAPTER_COLORS[(phase - 1) / 10] : 0xff1c2637;
-            float headR = fw * 0.145f;
-            float headY = top + fh * 0.20f;
-            // resplendor
+            float cy = top + fh * 0.42f;
             if (lit) {
                 p.setStyle(Paint.Style.FILL);
-                p.setShader(new RadialGradient(cx, headY, fw * 0.52f,
+                p.setShader(new RadialGradient(cx, cy, fw * 0.52f,
                         new int[]{0x4df2c94c, 0x00000000},
                         new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-                c.drawCircle(cx, headY, fw * 0.52f, p);
+                c.drawCircle(cx, cy, fw * 0.52f, p);
                 p.setShader(null);
             }
-            // halo
+            // anéis do medalhão
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(2f, fw * 0.018f));
+            p.setStrokeWidth(Math.max(2f, fw * 0.014f));
             p.setColor(lit ? 0xfff2c94c : 0xff3a465c);
-            c.drawCircle(cx, headY, headR * 1.55f, p);
+            c.drawCircle(cx, cy, fw * 0.46f, p);
             p.setAlpha(120);
-            c.drawCircle(cx, headY, headR * 1.78f, p);
+            c.drawCircle(cx, cy, fw * 0.52f, p);
             p.setAlpha(255);
-            // véu (santas e Nossa Senhora)
-            if (veiled) {
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(lit ? 0xff24406b : 0xff16202f);
-                Path veil = new Path();
-                veil.moveTo(cx - headR * 1.5f, headY + headR * 2.1f);
-                veil.cubicTo(cx - headR * 1.9f, headY - headR * 0.6f,
-                        cx - headR * 0.9f, headY - headR * 1.85f, cx, headY - headR * 1.85f);
-                veil.cubicTo(cx + headR * 0.9f, headY - headR * 1.85f,
-                        cx + headR * 1.9f, headY - headR * 0.6f,
-                        cx + headR * 1.5f, headY + headR * 2.1f);
-                veil.close();
-                c.drawPath(veil, p);
-            }
-            // manto: sino sereno dos ombros à base
-            float shoulderY = headY + headR * 1.35f;
-            float baseY = top + fh;
+            // base do capelo
+            float capY = cy - fh * 0.10f;
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(cx - fw / 2, top, cx + fw / 2, baseY,
+            p.setColor(lit ? 0xff16233d : 0xff141d2c);
+            Path base = new Path();
+            base.moveTo(cx - fw * 0.25f, capY + fh * 0.06f);
+            base.lineTo(cx - fw * 0.25f, capY + fh * 0.24f);
+            base.cubicTo(cx - fw * 0.25f, capY + fh * 0.36f, cx + fw * 0.25f,
+                    capY + fh * 0.36f, cx + fw * 0.25f, capY + fh * 0.24f);
+            base.lineTo(cx + fw * 0.25f, capY + fh * 0.06f);
+            base.lineTo(cx, capY + fh * 0.16f);
+            base.close();
+            c.drawPath(base, p);
+            // tábua do capelo (losango)
+            p.setShader(new LinearGradient(cx - fw / 2, capY - fh * 0.2f,
+                    cx + fw / 2, capY + fh * 0.2f,
                     new int[]{mantle, lit ? 0xff0d1526 : 0xff101827}, null,
                     Shader.TileMode.CLAMP));
-            Path robe = new Path();
-            robe.moveTo(cx - fw * 0.20f, shoulderY);
-            robe.cubicTo(cx - fw * 0.46f, shoulderY + fh * 0.18f,
-                    cx - fw * 0.50f, baseY - fh * 0.16f, cx - fw * 0.50f, baseY);
-            robe.lineTo(cx + fw * 0.50f, baseY);
-            robe.cubicTo(cx + fw * 0.50f, baseY - fh * 0.16f,
-                    cx + fw * 0.46f, shoulderY + fh * 0.18f, cx + fw * 0.20f, shoulderY);
-            robe.cubicTo(cx + fw * 0.10f, shoulderY - fh * 0.045f,
-                    cx - fw * 0.10f, shoulderY - fh * 0.045f, cx - fw * 0.20f, shoulderY);
-            robe.close();
-            c.drawPath(robe, p);
+            Path board = new Path();
+            board.moveTo(cx - fw * 0.50f, capY);
+            board.lineTo(cx, capY - fh * 0.22f);
+            board.lineTo(cx + fw * 0.50f, capY);
+            board.lineTo(cx, capY + fh * 0.16f);
+            board.close();
+            c.drawPath(board, p);
             p.setShader(null);
-            // faixa interna clara (túnica)
-            if (lit) {
-                p.setColor(0xfff7ecd2);
-                p.setAlpha(215);
-                Path inner = new Path();
-                inner.moveTo(cx - fw * 0.085f, shoulderY + fh * 0.02f);
-                inner.lineTo(cx + fw * 0.085f, shoulderY + fh * 0.02f);
-                inner.lineTo(cx + fw * 0.16f, baseY);
-                inner.lineTo(cx - fw * 0.16f, baseY);
-                inner.close();
-                c.drawPath(inner, p);
-                p.setAlpha(255);
-                // dobra dourada do manto
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(1.2f, fw * 0.008f));
-                p.setColor(0xfff2c94c);
-                p.setAlpha(150);
-                Path fold = new Path();
-                fold.moveTo(cx - fw * 0.20f, shoulderY + fh * 0.04f);
-                fold.cubicTo(cx - fw * 0.30f, shoulderY + fh * 0.34f,
-                        cx - fw * 0.34f, baseY - fh * 0.20f, cx - fw * 0.36f, baseY);
-                c.drawPath(fold, p);
-                Path fold2 = new Path();
-                fold2.moveTo(cx + fw * 0.20f, shoulderY + fh * 0.04f);
-                fold2.cubicTo(cx + fw * 0.30f, shoulderY + fh * 0.34f,
-                        cx + fw * 0.34f, baseY - fh * 0.20f, cx + fw * 0.36f, baseY);
-                c.drawPath(fold2, p);
-                p.setAlpha(255);
-            }
-            // cabeça serena, sem feições
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1.2f, fw * 0.008f));
+            p.setColor(lit ? 0xfff2c94c : 0xff3a465c);
+            p.setAlpha(lit ? 190 : 110);
+            c.drawPath(board, p);
+            p.setAlpha(255);
+            // borla dourada
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(Math.max(2f, fw * 0.016f));
+            p.setColor(lit ? 0xfff2c94c : 0xff3a465c);
+            c.drawLine(cx + fw * 0.50f, capY, cx + fw * 0.50f, capY + fh * 0.30f, p);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(lit ? 0xffe8c39a : 0xff2a3648);
-            c.drawCircle(cx, headY, headR, p);
-            if (lit) {
-                p.setColor(0xfff7ecd2);
-                p.setAlpha(90);
-                c.drawCircle(cx - headR * 0.3f, headY - headR * 0.35f, headR * 0.55f, p);
-                p.setAlpha(255);
-            }
+            c.drawCircle(cx + fw * 0.50f, capY + fh * 0.34f, fw * 0.045f, p);
+            c.drawCircle(cx, capY, fw * 0.035f, p);
         }
 
-        /** Símbolo simples do santo, traço dourado dentro do medalhão. */
+        /** Símbolo acadêmico simples, traço dourado dentro do medalhão. */
         void drawSymbol(Canvas c, String sym, float cx, float cy, float r, int color) {
             p.setShader(null);
             p.setAlpha(255);
@@ -1448,6 +1413,49 @@ public class MainActivity extends Activity {
             p.setStrokeWidth(sw);
             Path path = new Path();
             switch (sym) {
+                case "cap":
+                    p.setStyle(Paint.Style.STROKE);
+                    path.moveTo(cx - r, cy - r * 0.25f);
+                    path.lineTo(cx, cy - r * 0.85f);
+                    path.lineTo(cx + r, cy - r * 0.25f);
+                    path.lineTo(cx, cy + r * 0.30f);
+                    path.close();
+                    c.drawPath(path, p);
+                    path.reset();
+                    path.moveTo(cx - r * 0.55f, cy + r * 0.05f);
+                    path.lineTo(cx - r * 0.55f, cy + r * 0.55f);
+                    path.cubicTo(cx - r * 0.55f, cy + r * 0.95f, cx + r * 0.55f,
+                            cy + r * 0.95f, cx + r * 0.55f, cy + r * 0.55f);
+                    path.lineTo(cx + r * 0.55f, cy + r * 0.05f);
+                    c.drawPath(path, p);
+                    c.drawLine(cx + r, cy - r * 0.25f, cx + r, cy + r * 0.45f, p);
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawCircle(cx + r, cy + r * 0.58f, r * 0.13f, p);
+                    break;
+                case "diploma":
+                    p.setStyle(Paint.Style.STROKE);
+                    c.drawRect(new RectF(cx - r * 0.65f, cy - r, cx + r * 0.65f, cy + r), p);
+                    c.drawLine(cx - r * 0.38f, cy - r * 0.55f, cx + r * 0.38f, cy - r * 0.55f, p);
+                    c.drawLine(cx - r * 0.38f, cy - r * 0.15f, cx + r * 0.38f, cy - r * 0.15f, p);
+                    c.drawCircle(cx, cy + r * 0.48f, r * 0.30f, p);
+                    break;
+                case "laurel":
+                    p.setStyle(Paint.Style.STROKE);
+                    c.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), 55, 250, false, p);
+                    c.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), -125, 250, false, p);
+                    for (int i = 0; i < 5; i++) {
+                        double a1 = Math.toRadians(120 + i * 38);
+                        double a2 = Math.toRadians(60 - i * 38);
+                        c.drawLine(cx + (float) Math.cos(a1) * r * 0.82f,
+                                cy + (float) Math.sin(a1) * r * 0.82f,
+                                cx + (float) Math.cos(a1) * r * 1.05f,
+                                cy + (float) Math.sin(a1) * r * 1.05f, p);
+                        c.drawLine(cx + (float) Math.cos(a2) * r * 0.82f,
+                                cy + (float) Math.sin(a2) * r * 0.82f,
+                                cx + (float) Math.cos(a2) * r * 1.05f,
+                                cy + (float) Math.sin(a2) * r * 1.05f, p);
+                    }
+                    break;
                 case "cross":
                     p.setStyle(Paint.Style.STROKE);
                     c.drawLine(cx, cy - r, cx, cy + r, p);
