@@ -2,7 +2,7 @@
    - cache do payload (kernel/initramfs) para boot rápido nas próximas visitas
    - o guest Debian acessa os repositórios oficiais pelo relay fetch/CORS do navegador.
    - outros pedidos do guest tentam direto e via proxies CORS. */
-var CACHE = "sinthos-debian-amd64-v35";
+var CACHE = "sinthos-debian-amd64-v36";
 
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
