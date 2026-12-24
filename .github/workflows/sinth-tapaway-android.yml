@@ -1,0 +1,34 @@
+name: Sinth TapAway Android
+on:
+  push:
+    branches: [main]
+    paths: ['apps/sinth-tapaway/**','.github/workflows/sinth-tapaway-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        working-directory: apps/sinth-tapaway
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Sign APK for direct install
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/tapaway.keystore" -storepass android -keypass android -alias tapaway -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sinth TapAway,O=Sinth,C=BR"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 apps/sinth-tapaway/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/tapaway.keystore" --ks-pass pass:android --key-pass pass:android --out "$RUNNER_TEMP/Sinth-TapAway.apk" "$RUNNER_TEMP/aligned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/Sinth-TapAway.apk"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="tapaway-v0.1.$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" "$RUNNER_TEMP/Sinth-TapAway.apk#Sinth-TapAway.apk" --repo "$GITHUB_REPOSITORY" --title "Sinth TapAway $TAG" --notes "APK compilado do commit $GITHUB_SHA."
