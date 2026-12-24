@@ -624,11 +624,64 @@
     panel.textContent = splashConsoleLines.join("\n");
     panel.scrollTop = panel.scrollHeight;
   }
+  var bootElapsedTimer = null, bootStartedAt = 0;
+  var bootStages = [
+    "Preparando ambiente e emulador",
+    "Carregando kernel Linux",
+    "Carregando initramfs Debian 13",
+    "Alocando memória da máquina virtual",
+    "Iniciando kernel e serviços Debian"
+  ];
+  function renderBootStages(pct, waiting) {
+    var panel = $("splashStages");
+    if (!panel) {
+      panel = document.createElement("ol");
+      panel.id = "splashStages";
+      panel.setAttribute("aria-label", "Etapas da inicialização");
+      panel.style.cssText = "width:min(560px,86vw);margin:12px auto 0;padding:0;display:grid;gap:6px;list-style:none;text-align:left;font:11px/1.35 ui-monospace,monospace;color:rgba(225,240,250,.78)";
+      var style = document.createElement("style");
+      style.textContent = "#splashStages li{display:flex;align-items:center;gap:9px;min-height:15px}#splashStages .dot{width:7px;height:7px;border-radius:50%;background:#52616b;flex:0 0 7px}#splashStages li.done .dot{background:#78c9a7;box-shadow:0 0 8px #78c9a7}#splashStages li.active .dot{background:#8bcfff;box-shadow:0 0 10px #8bcfff;animation:sinthStagePulse 1.4s ease-in-out infinite}#splashStages li.active{color:#f2f8ff}@keyframes sinthStagePulse{50%{opacity:.35;transform:scale(.72)}}#splashBarFill.boot-indeterminate{width:100%!important;background:linear-gradient(90deg,transparent,#8bcfff 45%,#d7efff 50%,#8bcfff 55%,transparent);background-size:220% 100%;animation:sinthBootSweep 1.8s linear infinite}@keyframes sinthBootSweep{from{background-position:100% 0}to{background-position:-120% 0}}";
+      document.head.appendChild(style);
+      var msg = $("splashMsg");
+      if (msg && msg.parentNode) msg.parentNode.insertBefore(panel, msg.nextSibling);
+    }
+    var active = pct >= 96 ? 4 : pct >= 94 ? 3 : pct >= 38 ? 2 : pct >= 8 ? 1 : 0;
+    panel.innerHTML = bootStages.map(function (label, i) {
+      var state = i < active ? "done" : i === active ? "active" : "";
+      if (waiting && i === 4) state = "active";
+      return '<li class="' + state + '"><span class="dot"></span><span>' +
+        (i < active ? "✓ " : i === active ? "› " : "· ") + label + "</span></li>";
+    }).join("");
+    if (waiting) {
+      var elapsed = Math.max(0, Math.floor((Date.now() - bootStartedAt) / 1000));
+      var clock = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
+      var last = panel.lastElementChild;
+      if (last) last.querySelector("span:last-child").textContent = "› " + bootStages[4] + " · " + clock;
+    }
+  }
   function progress(pct, msg) {
-    if (bootBar) bootBar.style.width = Math.round(pct) + "%";
+    var waitingForKernel = pct >= 96 && pct < 100;
+    if (bootBar) {
+      bootBar.classList.toggle("boot-indeterminate", waitingForKernel);
+      bootBar.style.width = waitingForKernel ? "100%" : Math.round(pct) + "%";
+    }
     if (bootMsg && msg) bootMsg.textContent = msg;
     if (msg) splashConsoleWrite("[" + Math.round(pct) + "%] " + msg);
-    splashProgress(pct, msg);
+    splashProgress(waitingForKernel ? 96 : pct, msg);
+    renderBootStages(pct, waitingForKernel);
+    if (waitingForKernel) {
+      if (!bootStartedAt) bootStartedAt = Date.now();
+      if (!bootElapsedTimer) bootElapsedTimer = setInterval(function () {
+        renderBootStages(96, true);
+        var elapsed = Math.floor((Date.now() - bootStartedAt) / 1000);
+        var m = $("splashMsg");
+        if (m) m.textContent = "Kernel em execução · aguardando confirmação do Debian · " +
+          Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
+      }, 1000);
+    } else if (pct >= 100 || pct <= 0) {
+      if (bootElapsedTimer) clearInterval(bootElapsedTimer);
+      bootElapsedTimer = null;
+    }
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
@@ -763,7 +816,8 @@
       });
     }
     return Promise.all([worker(), worker(), worker()]).then(function () {
-      sinthDiag.add("payload-complete", key + " received=" + received + " expected=" + part.size);\n      if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
+      sinthDiag.add("payload-complete", key + " received=" + received + " expected=" + part.size);
+      if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
       if (part.sha256 && window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
         return window.crypto.subtle.digest("SHA-256", out).then(function (hash) {
           var actual = Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -819,6 +873,9 @@
       return;
     }
     booting = true;
+    bootStartedAt = Date.now();
+    if (bootElapsedTimer) clearInterval(bootElapsedTimer);
+    bootElapsedTimer = null;
     if (bootRetryBtn) bootRetryBtn.hidden = true;
     showSplash("Ligando o Sinth OS…");
     bootEl.classList.remove("done");
@@ -865,6 +922,8 @@
       bootWatchdogTimer = setTimeout(function () {
         if (booted) return;
         booting = false; bootFailed = true;
+        if (bootElapsedTimer) clearInterval(bootElapsedTimer);
+        bootElapsedTimer = null;
         if (bootRetryBtn) bootRetryBtn.hidden = false;
         splashConsoleWrite("ERRO: kernel não confirmou o boot após 240 segundos.");
         progress(0, "O kernel não concluiu a inicialização em 4 minutos. Confira o registro e tente novamente.");
@@ -887,7 +946,8 @@
         if (!booted) {
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
-            booted = true; booting = false;\n            sinthDiag.add("boot-success", "SINTH-OS-BOOT-OK recebido pela serial.");
+            booted = true; booting = false;
+            sinthDiag.add("boot-success", "SINTH-OS-BOOT-OK recebido pela serial.");
             clearTimeout(bootWatchdogTimer); bootWatchdogTimer = null;
             progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
@@ -908,7 +968,8 @@
       });
     }).catch(function (err) {
       booting = false;
-      sinthDiag.add("boot-failure", (err && (err.stack || err.message)) || err || "rede indisponível");\n      progress(0, "Falha ao iniciar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — confira o registro e toque em Tentar novamente.");
+      sinthDiag.add("boot-failure", (err && (err.stack || err.message)) || err || "rede indisponível");
+      progress(0, "Falha ao iniciar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — confira o registro e toque em Tentar novamente.");
       if (splash) splash.onclick = function () { hideSplash(true); splash.onclick = null; };
       setTimeout(hideSplash, 3500);
       setStatus("Falha ao iniciar — use Tentar novamente");
