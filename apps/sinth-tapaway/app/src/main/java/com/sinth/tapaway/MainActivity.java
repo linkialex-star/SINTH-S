@@ -1,0 +1,46 @@
+package com.sinth.tapaway;
+import android.app.*;import android.os.*;import android.graphics.*;import android.view.*;import android.animation.*;import android.widget.*;import android.content.*;import android.net.*;import java.net.*;import java.io.*;import java.util.*;import org.json.*;
+public class MainActivity extends Activity{
+ Handler h=new Handler();FrameLayout root;Board board;TextView level,moves,progress;int stage=0,moveCount=0;long start;
+ public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(-1);getWindow().setNavigationBarColor(-1);getWindow().getDecorView().setSystemUiVisibility(0x2000|0x10);intro();updates();}
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ void intro(){root=new FrameLayout(this);root.setBackgroundColor(-1);setContentView(root);root.addView(new Intro(this));h.postDelayed(this::game,1850);}
+ TextView label(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);return t;}
+ void game(){root.removeAllViews();LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(16),dp(20),dp(12));root.addView(l);
+ LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);l.addView(top,new LinearLayout.LayoutParams(-1,dp(58)));
+ level=label("FASE 01",22,0xff182230);level.setTypeface(null,1);top.addView(level,new LinearLayout.LayoutParams(0,-2,1));
+ progress=label("0/8",13,0xff64748b);top.addView(progress);moves=label("MOV. 0",13,0xff64748b);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-2,-2);mp.leftMargin=dp(14);top.addView(moves,mp);
+ l.addView(label("Toque em uma seta para liberar o caminho.",13,0xff778190),new LinearLayout.LayoutParams(-1,dp(32)));
+ board=new Board(this);l.addView(board,new LinearLayout.LayoutParams(-1,0,1));
+ LinearLayout foot=new LinearLayout(this);foot.setGravity(Gravity.CENTER);l.addView(foot,new LinearLayout.LayoutParams(-1,dp(54)));
+ TextView reset=button("REINICIAR");foot.addView(reset);reset.setOnClickListener(v->load(stage));
+ TextView next=button("PRÓXIMA FASE");LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-2,dp(42));np.leftMargin=dp(10);foot.addView(next,np);next.setOnClickListener(v->{if(stage<9)load(stage+1);});
+ load(0);}
+ TextView button(String s){TextView t=label(s,12,0xff182230);t.setTypeface(null,1);t.setGravity(17);t.setPadding(dp(15),0,dp(15),0);android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(0xfff1f3f6);d.setCornerRadius(dp(24));t.setBackground(d);return t;}
+ void load(int n){stage=n;moveCount=0;start=System.currentTimeMillis();if(board!=null){board.setStage(n);hud();}}
+ void hud(){level.setText(String.format(Locale.US,"FASE %02d",stage+1));progress.setText(board.gone+"/"+board.arrows.size());moves.setText("MOV. "+moveCount);}
+ void solved(){long sec=Math.max(1,(System.currentTimeMillis()-start)/1000);int score=Math.max(500,1000-moveCount*12-(int)sec*2);new AlertDialog.Builder(this).setTitle("Fase concluída").setMessage(score+" pontos · "+moveCount+" movimentos · "+sec+"s").setPositiveButton(stage==9?"Recomeçar":"Próxima fase",(d,w)->load(stage==9?0:stage+1)).setNegativeButton("Repetir",(d,w)->load(stage)).show();}
+ void updates(){new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL("https://api.github.com/repos/linkialex-star/SINTH-S/releases/latest").openConnection();c.setConnectTimeout(4000);c.setReadTimeout(4000);if(c.getResponseCode()==200){ByteArrayOutputStream o=new ByteArrayOutputStream();c.getInputStream().transferTo(o);JSONObject j=new JSONObject(o.toString("UTF-8"));String tag=j.optString("tag_name",""),url=j.optString("html_url","https://github.com/linkialex-star/SINTH-S/releases");if(tag.startsWith("tapaway-")&&!tag.equals("tapaway-v"+BuildConfig.VERSION_NAME))runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Atualização disponível").setMessage("Uma nova versão está disponível no GitHub.").setPositiveButton("Ver atualização",(d,w)->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)))).setNegativeButton("Depois",null).show());}}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}}).start();}
+ class Intro extends View{Paint p=new Paint(3);float rot;Intro(Activity a){super(a);ValueAnimator v=ValueAnimator.ofFloat(-80,0,360);v.setDuration(1700);v.addUpdateListener(x->{rot=(float)x.getAnimatedValue();invalidate();});v.start();}
+ protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f;p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",1));p.setTextSize(dp(30));p.setColor(0xff182230);c.drawText("SINTH",x,y-dp(10),p);p.setTypeface(Typeface.DEFAULT);p.setTextSize(dp(11));p.setColor(0xff687386);c.drawText("T A P A W A Y",x,y+dp(18),p);c.save();Camera cam=new Camera();cam.rotateY(rot%360);Matrix m=new Matrix();cam.getMatrix(m);m.preTranslate(-x,-y);m.postTranslate(x,y);c.concat(m);int[] cs={0xffef4444,0xfff59e0b,0xffeab308,0xff22c55e,0xff06b6d4,0xff3b82f6,0xff8b5cf6,0xffec4899};p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(3));for(int i=0;i<8;i++){p.setColor(cs[i]);c.drawLine(x-dp(55)+i*dp(15),y+dp(55),x-dp(46)+i*dp(15),y+dp(55),p);}c.restore();}}
+ class A{int x1,y1,x2,y2,color;boolean out;A(int a,int b,int c,int d,int e){x1=a;y1=b;x2=c;y2=d;color=e;}}
+ class Board extends View{Paint p=new Paint(3);ArrayList<A> arrows=new ArrayList<>();int gone=0,size=5;float zoom=1,ox,oy,lx,ly;ScaleGestureDetector pinch;int[] colors={0xffef4444,0xfff59e0b,0xffeab308,0xff22c55e,0xff06b6d4,0xff3b82f6,0xff8b5cf6,0xffec4899};
+ int[][][] levels={
+ {{0,1,2,1},{3,0,3,2},{4,3,2,3},{1,4,1,2},{2,4,4,4},{0,3,0,4},{4,0,4,1},{2,0,0,0}},
+ {{0,0,3,0},{4,1,4,4},{1,4,3,4},{0,2,2,2},{2,1,2,0},{1,3,1,1},{3,2,4,2},{3,3,0,3}},
+ {{0,0,0,3},{1,4,4,4},{2,0,4,0},{3,1,3,4},{0,2,2,2},{4,1,1,1},{1,3,1,2},{2,3,4,3}},
+ {{0,1,4,1},{1,0,1,3},{2,4,2,1},{3,0,3,3},{4,2,0,2},{0,4,1,4},{4,4,4,3},{2,0,0,0}},
+ {{0,0,4,0},{4,1,4,4},{0,2,3,2},{1,4,3,4},{2,1,2,3},{0,3,1,3},{3,1,3,0},{1,1,0,1}},
+ {{0,0,0,4},{1,0,4,0},{2,4,4,4},{3,1,3,4},{4,2,1,2},{0,3,2,3},{1,1,1,3},{2,0,4,0}},
+ {{0,1,4,1},{0,2,3,2},{0,3,4,3},{1,0,1,4},{2,0,2,4},{3,0,3,4},{4,0,4,4},{0,4,4,4}},
+ {{0,0,4,0},{4,0,4,4},{4,4,0,4},{0,4,0,0},{1,1,3,1},{3,1,3,3},{3,3,1,3},{1,3,1,1}},
+ {{0,0,3,0},{0,1,4,1},{0,2,3,2},{0,3,4,3},{1,4,4,4},{2,0,2,4},{3,0,3,4},{4,0,4,4}},
+ {{0,0,4,0},{0,1,4,1},{0,2,4,2},{0,3,4,3},{0,4,4,4},{1,0,1,4},{2,0,2,4},{3,0,3,4}}};
+ Board(Activity a){super(a);pinch=new ScaleGestureDetector(a,new ScaleGestureDetector.SimpleOnScaleGestureListener(){public boolean onScale(ScaleGestureDetector d){zoom=Math.max(.7f,Math.min(2.6f,zoom*d.getScaleFactor()));invalidate();return true;}});}
+ void setStage(int n){arrows.clear();gone=0;size=5+n/2;for(int i=0;i<levels[n].length;i++){int[] q=levels[n][i];arrows.add(new A(q[0],q[1],q[2],q[3],colors[i%8]));}zoom=1;ox=oy=0;invalidate();}
+ protected void onDraw(Canvas c){super.onDraw(c);float u=Math.min(getWidth(),getHeight())/(size+1f),x0=(getWidth()-u*(size-1))/2+ox,y0=(getHeight()-u*(size-1))/2+oy;c.save();c.translate(x0,y0);c.scale(zoom,zoom);p.setStyle(Paint.Style.FILL);p.setColor(0xffd9dee6);for(int x=0;x<size;x++)for(int y=0;y<size;y++)c.drawCircle(x*u,y*u,dp(1.2f),p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setStrokeCap(Paint.Cap.SQUARE);for(A a:arrows)if(!a.out){p.setColor(a.color);c.drawLine(a.x1*u,a.y1*u,a.x2*u,a.y2*u,p);float dx=Math.signum(a.x2-a.x1),dy=Math.signum(a.y2-a.y1),x=a.x2*u,y=a.y2*u;Path h=new Path();h.moveTo(x,y);h.lineTo(x-dx*dp(11)-dy*dp(6),y-dy*dp(11)+dx*dp(6));h.moveTo(x,y);h.lineTo(x-dx*dp(11)+dy*dp(6),y-dy*dp(11)-dx*dp(6));c.drawPath(h,p);}c.restore();}
+ public boolean onTouchEvent(android.view.MotionEvent e){pinch.onTouchEvent(e);if(e.getAction()==0){lx=e.getX();ly=e.getY();return true;}if(e.getAction()==2&&e.getPointerCount()==1&&zoom>1.03f){ox+=e.getX()-lx;oy+=e.getY()-ly;lx=e.getX();ly=e.getY();invalidate();return true;}if(e.getAction()==1&&e.getPointerCount()==1){float u=Math.min(getWidth(),getHeight())/(size+1f),x0=(getWidth()-u*(size-1))/2+ox,y0=(getHeight()-u*(size-1))/2+oy,x=(e.getX()-x0)/(u*zoom),y=(e.getY()-y0)/(u*zoom);A hit=null;float best=.5f;for(A a:arrows)if(!a.out){float d=dist(x,y,a);if(d<best){best=d;hit=a;}}if(hit!=null){if(clear(hit)){hit.out=true;gone++;moveCount++;hud();if(gone==arrows.size())solved();}else Toast.makeText(MainActivity.this,"Caminho bloqueado",0).show();}invalidate();return true;}return true;}
+ float dist(float x,float y,A a){float dx=a.x2-a.x1,dy=a.y2-a.y1,t=Math.max(0,Math.min(1,((x-a.x1)*dx+(y-a.y1)*dy)/(dx*dx+dy*dy+.001f)));return (float)Math.hypot(x-a.x1-t*dx,y-a.y1-t*dy);}
+ boolean clear(A a){int dx=(int)Math.signum(a.x2-a.x1),dy=(int)Math.signum(a.y2-a.y1),x=a.x2+dx,y=a.y2+dy;while(x>=0&&y>=0&&x<size&&y<size){for(A b:arrows)if(!b.out&&b!=a){int minx=Math.min(b.x1,b.x2),maxx=Math.max(b.x1,b.x2),miny=Math.min(b.y1,b.y2),maxy=Math.max(b.y1,b.y2);if(dx!=0&&y>=miny&&y<=maxy&&x>=minx&&x<=maxx)return false;if(dy!=0&&x>=minx&&x<=maxx&&y>=miny&&y<=maxy)return false;}x+=dx;y+=dy;}return true;}
+ }
+}
