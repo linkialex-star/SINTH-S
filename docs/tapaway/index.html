@@ -3,28 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<meta name="description" content="Sinth TapAway: puzzle de setas geométricas. Jogue no navegador ou baixe o APK Android. Fases geradas com solução garantida, dicas, desfazer e recorde.">
+<meta name="theme-color" content="#070b12">
+<meta name="description" content="Sinth TapAway: puzzle de setas coloridas em tabuleiro escuro. 100 fases com dificuldade crescente e solução garantida, corações, combo, dicas e efeitos cinematográficos. Jogue no navegador ou baixe o APK Android.">
 <title>Sinth TapAway — Jogue agora | Sinth</title>
 <style>
-:root{--ink:#17212f;--muted:#687586;--line:#e8edf2;--soft:#f7f9fb;--rainbow:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899)}
-*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+:root{--ink:#f4f7fb;--muted:#93a4bb;--line:#1d2a3d;--panel:#0b1220;--accent:#38c6d9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 620px at 50% -8%,#12314a 0%,#070b12 58%);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{width:min(100% - 32px,880px);margin:auto}.top{height:56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--muted)}.top a{color:inherit;text-decoration:none}
 .hero{padding:38px 0 8px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--muted)}
-h1{font-size:clamp(44px,9vw,76px);line-height:.95;letter-spacing:-.07em;margin:14px 0 12px}.dot{color:#06b6d4}
-.hero p{color:var(--muted);max-width:620px;margin:0}.spectrum{height:4px;width:180px;background:var(--rainbow);margin:22px 0}
-.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:750;background:var(--ink);color:#fff;border:1px solid var(--ink);min-height:48px;cursor:pointer}
-.btn.secondary{background:#fff;color:var(--ink);border-color:#dce3ea}.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
-.game{border:1px solid var(--line);border-radius:24px;padding:clamp(14px,3.5vw,26px);margin:26px 0 10px;background:#fff;box-shadow:0 18px 50px rgba(23,33,47,.06)}
+h1{font-size:clamp(44px,9vw,76px);line-height:.95;letter-spacing:-.07em;margin:14px 0 12px}.dot{color:var(--accent)}
+.hero p{color:var(--muted);max-width:620px;margin:0}.spectrum{height:4px;width:180px;background:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899);margin:22px 0;border-radius:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:750;background:var(--ink);color:#0b1220;border:1px solid var(--ink);min-height:48px;cursor:pointer}
+.btn.secondary{background:transparent;color:var(--ink);border-color:#2b3d57}.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
+.game{border:1px solid var(--line);border-radius:24px;padding:clamp(14px,3.5vw,26px);margin:26px 0 10px;background:linear-gradient(180deg,#0d1626,#081020);box-shadow:0 24px 70px rgba(0,0,0,.5)}
 .hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.hud small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em}.hud strong{font-size:21px;letter-spacing:-.03em}
-canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;border-radius:14px}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{border:1px solid #dce3ea;background:#fff;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:13px;font-weight:750;cursor:pointer;min-height:42px}.chip:active{transform:scale(.97)}.chip:disabled{opacity:.4;cursor:default}
+.hearts{color:#fb7185;letter-spacing:2px}.hearts .off{color:#334155}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;border-radius:16px;background:radial-gradient(640px 640px at 50% 42%,#10203a 0%,#081020 72%)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{border:1px solid #2b3d57;background:#0e1a2e;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:13px;font-weight:750;cursor:pointer;min-height:42px}.chip:active{transform:scale(.97)}.chip:disabled{opacity:.4;cursor:default}
 .msg{min-height:24px;font-size:14px;color:var(--muted);margin-top:8px}.stars{color:#f59e0b;letter-spacing:2px}
-.levels{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.lv{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.lv.cur{background:var(--ink);color:#fff}.lv:disabled{opacity:.35;cursor:default}
+.levels{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;max-height:132px;overflow:auto;padding-right:4px}.lv{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#0e1a2e;color:var(--ink);font:inherit;font-size:13px;font-weight:750;cursor:pointer}.lv.cur{background:var(--accent);color:#06222b;border-color:var(--accent)}.lv:disabled{opacity:.3;cursor:default}
 .section{padding:44px 0;border-top:1px solid var(--line);margin-top:36px}.section h2{font-size:clamp(26px,5vw,38px);letter-spacing:-.05em;margin:0 0 12px}.lead{color:var(--muted);max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.item{padding:18px;border:1px solid var(--line);border-radius:16px}.item b{display:block;margin-bottom:6px}.item p{font-size:14px;color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.item{padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(13,22,38,.6)}.item b{display:block;margin-bottom:6px}.item p{font-size:14px;color:var(--muted);margin:0}
 .foot{padding:26px 0 46px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.foot a{color:inherit}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.hud strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body><main>
@@ -32,7 +34,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <section class="hero">
 <div class="eyebrow">SINTH / GAMES</div>
 <h1>Sinth<br>TapAway<span class="dot">.</span></h1>
-<p>Cada seta guarda um caminho. Toque nas setas cuja direção está livre, descubra a sequência e limpe o tabuleiro. Fases geradas com solução garantida, sem vidas e sem punição — errar só mostra quem está bloqueando.</p>
+<p>Setas coloridas presas num tabuleiro escuro. Toque nas que têm o caminho livre até a borda, encadeie o combo e limpe a grade. São 100 fases com dificuldade crescente — tabuleiro maior, mais setas, bloqueios em cadeia — e solução garantida em todas.</p>
 <div class="spectrum"></div>
 <div class="actions"><a class="btn" id="download" href="https://github.com/linkialex-star/SINTH-S/releases">↓ <span id="downloadLabel">Baixar APK Android</span></a><a class="btn secondary" href="#jogar">Jogar aqui</a></div>
 <div class="status" id="status" aria-live="polite">Verificando a versão mais recente…</div>
@@ -41,6 +43,9 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <section class="game" id="jogar" aria-label="Sinth TapAway jogável">
 <div class="hud">
 <div><small>FASE</small><strong id="hudLevel">01</strong></div>
+<div><small>CAPÍTULO</small><strong id="hudChapter">Aquecimento</strong></div>
+<div><small>CORAÇÕES</small><strong class="hearts" id="hudHearts">♥♥♥</strong></div>
+<div><small>COMBO</small><strong id="hudCombo">×0</strong></div>
 <div><small>LIBERADAS</small><strong id="hudProgress">0/0</strong></div>
 <div><small>MOVIMENTOS</small><strong id="hudMoves">0</strong></div>
 <div><small>TEMPO</small><strong id="hudTime">0:00</strong></div>
@@ -54,15 +59,15 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <button class="chip" id="btnSound">🔊 Som</button>
 <button class="chip" id="btnNext" disabled>Próxima fase →</button>
 </div>
-<div class="msg" id="msg" aria-live="polite">Toque em uma seta para liberar o caminho.</div>
+<div class="msg" id="msg" aria-live="polite">Toque em uma seta com o caminho livre até a borda.</div>
 <div class="levels" id="levels" aria-label="Selecionar fase"></div>
 </section>
 
-<section class="section"><div class="eyebrow">COMO JOGAR</div><h2>Direção livre, seta fora.</h2>
-<p class="lead">Uma seta sai quando nada bloqueia o caminho da ponta dela até a borda. Se estiver bloqueada, ela treme e o bloqueador pisca — sem perder vida. Use dica e desfazer quando travar; eles custam estrelas, não o avanço.</p>
+<section class="section"><div class="eyebrow">COMO JOGAR</div><h2>Caminho livre, seta fora.</h2>
+<p class="lead">Uma seta desliza para fora quando nada bloqueia a linha da ponta dela até a borda. Tocar numa bloqueada custa um coração e mostra quem está segurando. Acerte em sequência para subir o combo e a escala musical. A dica acende uma seta livre com a linha de saída.</p>
 <div class="grid">
-<article class="item"><b>Solução garantida</b><p>Cada fase é construída de trás para frente a partir de uma ordem de saída válida. Sempre existe sequência que limpa o tabuleiro.</p></article>
-<article class="item"><b>Progressão de verdade</b><p>Tabuleiro e número de setas crescem fase a fase, com fases desbloqueadas e recorde salvos no aparelho.</p></article>
+<article class="item"><b>100 fases, dificuldade crescente</b><p>Tabuleiro de 5×5 a 14×14 e de 4 a 40 setas, com cadeias de bloqueio cada vez mais profundas. Cada fase é construída de trás para frente: sempre existe sequência que limpa o tabuleiro.</p></article>
+<article class="item"><b>Cinemática em cada toque</b><p>Seta saindo com rastro de luz e partículas, combo com escala musical ascendente, celebração ao limpar a grade e transição suave entre fases.</p></article>
 <article class="item"><b>Atualização no app</b><p>O APK consulta as versões publicadas e avisa quando há uma nova, oferecendo o download direto.</p></article>
 </div></section>
 <footer class="foot"><span>© SINTH · Sinth TapAway · by xcape</span><span><a href="https://github.com/linkialex-star/SINTH-S">GitHub</a> · <a href="../">Voltar ao Sinth</a></span></footer>
@@ -70,59 +75,94 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <script>
 "use strict";
 const COLORS=["#ef4444","#f59e0b","#eab308","#22c55e","#06b6d4","#3b82f6","#8b5cf6","#ec4899"];
-const MAXLEVEL=60;
+const MAXLEVEL=100;
+const CHAPTERS=[[1,"Aquecimento"],[11,"Fluxo"],[26,"Trama"],[41,"Nó"],[56,"Labirinto"],[71,"Tempestade"],[86,"Lenda"]];
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function segCells(a){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x1,y=a.y1;c.push([x,y]);while(x!==a.x2||y!==a.y2){x+=dx;y+=dy;c.push([x,y])}return c}
-function pathCells(a,size){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x2+dx,y=a.y2+dy;while(x>=0&&y>=0&&x<size&&y<size){c.push([x,y]);x+=dx;y+=dy}return c}
+function segCells(a){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x1,y=a.y1;c.push(x+","+y);while(x!==a.x2||y!==a.y2){x+=dx;y+=dy;c.push(x+","+y)}return c}
+function pathCells(a,size){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x2+dx,y=a.y2+dy;while(x>=0&&y>=0&&x<size&&y<size){c.push(x+","+y);x+=dx;y+=dy}return c}
+function levelParams(level){
+  return{size:Math.min(14,5+Math.floor((level-1)/7)),
+         count:Math.min(40,4+Math.round((level-1)*0.36)),
+         maxClear:Math.max(0.16,0.62-(level-1)*0.0048),
+         minDepth:Math.min(9,1+Math.floor((level-1)/11))};
+}
+function metrics(arrows,size){
+  const blockers=new Map();
+  for(const a of arrows){const p=new Set(pathCells(a,size));blockers.set(a,arrows.filter(b=>b!==a&&segCells(b).some(c=>p.has(c))))}
+  const clear=arrows.filter(a=>blockers.get(a).length===0).length;
+  const memo=new Map();
+  const depth=a=>{if(memo.has(a))return memo.get(a);memo.set(a,0);const d=blockers.get(a).length?1+Math.max(...blockers.get(a).map(depth)):0;memo.set(a,d);return d};
+  return{clear,maxDepth:Math.max(...arrows.map(depth)),
+         avgBlock:arrows.reduce((s,a)=>s+blockers.get(a).length,0)/arrows.length};
+}
 function genLevel(level){
-  const size=Math.min(9,5+Math.floor((level-1)/6));
-  const count=Math.min(18,6+Math.floor((level-1)*0.25));
-  for(let attempt=0;attempt<60;attempt++){
-    const rand=rng(1234567+level*7919+attempt*104729);
-    const placed=[],occ=new Set();
-    let guard=0;
-    while(placed.length<count&&guard++<4000){
-      const horiz=rand()<0.5,dir=rand()<0.5?1:-1,len=1+Math.floor(rand()*Math.min(4,size-1));
-      const x1=Math.floor(rand()*size),y1=Math.floor(rand()*size);
-      const x2=horiz?x1+dir*len:x1,y2=horiz?y1:y1+dir*len;
-      if(x2<0||y2<0||x2>=size||y2>=size)continue;
-      const a={x1,y1,x2,y2,color:COLORS[placed.length%8],out:false,travel:0,alpha:1,shake:0,flash:0};
-      const cells=segCells(a);
-      if(cells.some(([x,y])=>occ.has(x+","+y)))continue;
-      if(pathCells(a,size).some(([x,y])=>occ.has(x+","+y)))continue;
-      cells.forEach(([x,y])=>occ.add(x+","+y));placed.push(a);
+  const{size,count,maxClear,minDepth}=levelParams(level);
+  let best=null;
+  for(let attempt=0;attempt<14;attempt++){
+    const rand=rng(987654321+level*7919+attempt*104729);
+    const placed=[],occ=new Set();let guard=0;
+    while(placed.length<count&&guard++<6000){
+      let cand=null,candScore=-1;
+      for(let s=0;s<8;s++){
+        const horiz=rand()<0.5,dir=rand()<0.5?1:-1;
+        const maxLen=level>70?2:Math.min(4,size-1);
+        const len=1+Math.floor(Math.pow(rand(),0.7)*maxLen);
+        const x1=Math.floor(rand()*size),y1=Math.floor(rand()*size);
+        const x2=horiz?x1+dir*len:x1,y2=horiz?y1:y1+dir*len;
+        if(x2<0||y2<0||x2>=size||y2>=size)continue;
+        const a={x1,y1,x2,y2};
+        const cells=segCells(a);
+        if(cells.some(c=>occ.has(c)))continue;
+        if(pathCells(a,size).some(c=>occ.has(c)))continue;
+        let score=rand()*0.6;const cellSet=new Set(cells);
+        for(const b of placed)if(pathCells(b,size).some(c=>cellSet.has(c)))score++;
+        if(score>candScore){candScore=score;cand=a}
+      }
+      if(!cand)continue;
+      segCells(cand).forEach(c=>occ.add(c));placed.push(cand);
     }
     if(placed.length<count)continue;
-    const arrows=placed.slice().reverse();
-    const clear=arrows.filter(a=>isClear(a,arrows,size)).length;
-    if(level>2&&(clear===0||clear>Math.ceil(count*0.55)))continue;
-    return{size,arrows};
+    const arrows=placed.slice().reverse().map((a,i)=>({...a,color:COLORS[i%8],out:false,travel:0,alpha:1,shake:0,flash:0,guide:0,trail:[]}));
+    const m=metrics(arrows,size);
+    const score=m.maxDepth*10+m.avgBlock*4-(m.clear/count)*20;
+    if(!best||score>best.score)best={arrows,size,m,score};
+    if(m.clear>=1&&m.clear<=Math.max(2,Math.ceil(count*maxClear))&&m.maxDepth>=minDepth)return{arrows,size};
   }
-  const size2=5;return{size:size2,arrows:[{x1:0,y1:2,x2:2,y2:2,color:COLORS[4],out:false,travel:0,alpha:1,shake:0,flash:0}]};
+  if(best)return{arrows:best.arrows,size:best.size};
+  return{size:5,arrows:[{x1:0,y1:2,x2:2,y2:2,color:COLORS[4],out:false,travel:0,alpha:1,shake:0,flash:0,guide:0,trail:[]}]};
 }
 function blockerOf(a,arrows,size){
-  const path=new Set(pathCells(a,size).map(([x,y])=>x+","+y));
-  for(const b of arrows){if(b===a||b.out)continue;if(segCells(b).some(([x,y])=>path.has(x+","+y)))return b}
+  const path=new Set(pathCells(a,size));
+  for(const b of arrows){if(b===a||b.out)continue;if(segCells(b).some(c=>path.has(c)))return b}
   return null;
 }
 function isClear(a,arrows,size){return !blockerOf(a,arrows,size)}
 
 const cv=document.getElementById("board"),ctx=cv.getContext("2d");
 let level=+(localStorage.getItem("tapaway.level")||1),unlocked=+(localStorage.getItem("tapaway.unlocked")||1);
-let size=5,arrows=[],moves=0,hints=0,undos=0,startAt=0,timer=null,soundOn=localStorage.getItem("tapaway.sound")!=="0",history=[],particles=[],animating=false;
+let size=5,arrows=[],moves=0,hints=0,undos=0,hearts=3,combo=0,bestCombo=0,startAt=0,timer=null;
+let soundOn=localStorage.getItem("tapaway.sound")!=="0",history=[],particles=[],rings=[],animating=false,zoomPulse=0,fadeIn=1;
 const $=id=>document.getElementById(id);
 function bestKey(){return"tapaway.best."+level}
+function chapterOf(l){let name=CHAPTERS[0][1];for(const[from,n]of CHAPTERS)if(l>=from)name=n;return name}
 function load(n){
   level=Math.max(1,Math.min(MAXLEVEL,n));const g=genLevel(level);size=g.size;arrows=g.arrows;
-  moves=0;hints=0;undos=0;history=[];particles=[];startAt=Date.now();
+  moves=0;hints=0;undos=0;hearts=3;combo=0;bestCombo=0;history=[];particles=[];rings=[];startAt=Date.now();
+  fadeIn=REDUCED?1:0;
   localStorage.setItem("tapaway.level",level);
-  $("btnNext").disabled=true;$("msg").textContent="Toque em uma seta para liberar o caminho.";
-  clearInterval(timer);timer=setInterval(hud,500);hud();draw();buildLevels();
+  $("btnNext").disabled=true;$("msg").textContent="Toque em uma seta com o caminho livre até a borda.";
+  clearInterval(timer);timer=setInterval(hud,500);hud();buildLevels();
+  if(fadeIn<1){const t0=Date.now();(function anim(){fadeIn=Math.min(1,(Date.now()-t0)/420);draw();if(fadeIn<1)requestAnimationFrame(anim)})()}
+  else draw();
 }
 function elapsed(){return Math.floor((Date.now()-startAt)/1000)}
 function hud(){
   const gone=arrows.filter(a=>a.out).length;
   $("hudLevel").textContent=String(level).padStart(2,"0");
+  $("hudChapter").textContent=chapterOf(level);
+  $("hudHearts").innerHTML="♥".repeat(hearts)+"<span class='off'>"+"♥".repeat(3-hearts)+"</span>";
+  $("hudCombo").textContent="×"+combo;
   $("hudProgress").textContent=gone+"/"+arrows.length;
   $("hudMoves").textContent=moves;
   const s=elapsed();$("hudTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
@@ -132,76 +172,119 @@ function buildLevels(){
   const box=$("levels");box.innerHTML="";
   for(let i=1;i<=MAXLEVEL;i++){const b=document.createElement("button");b.className="lv"+(i===level?" cur":"");b.textContent=i;b.disabled=i>unlocked;b.onclick=()=>load(i);box.appendChild(b)}
 }
-function geom(){const W=cv.width,pad=70,u=(W-pad*2)/(size-1||1);return{u,x0:pad,y0:pad}}
-function draw(){
-  const W=cv.width;ctx.clearRect(0,0,W,W);const{u,x0,y0}=geom();
-  ctx.fillStyle="#d9dee6";
-  for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,3,0,7);ctx.fill()}
-  ctx.lineCap="square";ctx.lineJoin="miter";
-  for(const a of arrows){
-    if(a.out&&a.alpha<=0)continue;
-    const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
-    const sh=a.shake?Math.sin(Date.now()/28)*6*a.shake:0;
-    const ox=dx*u*a.travel+(dy?sh:0),oy=dy*u*a.travel+(dx?sh:0);
-    ctx.save();ctx.globalAlpha=Math.max(0,a.alpha);
-    ctx.strokeStyle=a.flash>0?"#17212f":a.color;ctx.lineWidth=a.flash>0?11:8;
-    ctx.shadowColor=a.color;ctx.shadowBlur=a.flash>0?18:0;
-    const X1=x0+a.x1*u+ox,Y1=y0+a.y1*u+oy,X2=x0+a.x2*u+ox,Y2=y0+a.y2*u+oy;
-    ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2,Y2);
-    const h=20,w=11;
-    ctx.moveTo(X2,Y2);ctx.lineTo(X2-dx*h-dy*w,Y2-dy*h+dx*w);
-    ctx.moveTo(X2,Y2);ctx.lineTo(X2-dx*h+dy*w,Y2-dy*h-dx*w);
-    ctx.stroke();ctx.restore();
+function geom(){const W=cv.width,pad=size>10?52:72,u=(W-pad*2)/(size-1||1);return{u,x0:pad,y0:pad}}
+function drawArrow(a,u,x0,y0){
+  const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
+  const sh=a.shake?Math.sin(Date.now()/26)*7*a.shake:0;
+  const ox=dx*u*a.travel+(dy?sh:0),oy=dy*u*a.travel+(dx?sh:0);
+  const X1=x0+a.x1*u+ox,Y1=y0+a.y1*u+oy,X2=x0+a.x2*u+ox,Y2=y0+a.y2*u+oy;
+  const w=Math.max(9,Math.min(17,u*0.34));
+  ctx.save();ctx.globalAlpha=Math.max(0,a.alpha)*fadeIn;
+  ctx.lineCap="round";ctx.lineJoin="round";
+  if(a.guide>0){
+    ctx.strokeStyle="rgba(255,255,255,"+(0.55*a.guide)+")";ctx.lineWidth=3;ctx.setLineDash([8,10]);
+    ctx.beginPath();ctx.moveTo(X2,Y2);ctx.lineTo(X2+dx*cv.width,Y2+dy*cv.width);ctx.stroke();ctx.setLineDash([]);
   }
-  for(const p of particles){ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.restore()}
+  ctx.shadowColor=a.flash>0?"#ffffff":a.color;ctx.shadowBlur=a.flash>0?26:14;
+  ctx.strokeStyle=a.flash>0?"#ffffff":a.color;ctx.lineWidth=w;
+  const h=w*1.55,hw=w*0.92;
+  ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2,Y2);
+  ctx.moveTo(X2-dx*h-dy*hw,Y2-dy*h+dx*hw);ctx.lineTo(X2,Y2);ctx.lineTo(X2-dx*h+dy*hw,Y2-dy*h-dx*hw);
+  ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(2.5,w*0.22);
+  ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2-dx*h*0.55,Y2-dy*h*0.55);ctx.stroke();
+  ctx.restore();
+}
+function draw(){
+  const W=cv.width;ctx.clearRect(0,0,W,W);
+  const{u,x0,y0}=geom();
+  ctx.save();
+  if(zoomPulse>0&&!REDUCED){const s=1+0.035*Math.sin(zoomPulse*Math.PI);ctx.translate(W/2,W/2);ctx.scale(s,s);ctx.translate(-W/2,-W/2)}
+  ctx.fillStyle="rgba(147,164,187,.28)";
+  for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,2.6,0,7);ctx.fill()}
+  for(const a of arrows)if(!(a.out&&a.alpha<=0))drawArrow(a,u,x0,y0);
+  for(const r of rings){ctx.save();ctx.globalAlpha=r.life*0.8;ctx.strokeStyle=r.color;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.stroke();ctx.restore()}
+  for(const p of particles){ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.color;
+    ctx.shadowColor=p.color;ctx.shadowBlur=8;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.restore()}
+  ctx.restore();
 }
 let AC=null;
-function tone(f,d=0.12,type="sine",g=0.08){
+function tone(f,d=0.14,type="sine",g=0.09){
   if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
   const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
   gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
   o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}
 }
-function burst(a){
-  const{u,x0,y0}=geom();
-  for(let i=0;i<16;i++)particles.push({x:x0+a.x2*u,y:y0+a.y2*u,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,r:2+Math.random()*4,color:a.color,life:1});
+const SCALE=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
+function burst(a,n=18){
+  const{u,x0,y0}=geom();const x=x0+a.x2*u,y=y0+a.y2*u;
+  rings.push({x,y,r:8,color:a.color,life:1});
+  for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,r:2+Math.random()*4,color:a.color,life:1});
 }
-function tickParticles(){
-  particles=particles.filter(p=>p.life>0);
-  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life-=0.03}
-  draw();if(particles.length)requestAnimationFrame(tickParticles);
+let fxRunning=false;
+function tickFx(){
+  if(fxRunning)return;fxRunning=true;
+  (function frame(){
+    particles=particles.filter(p=>p.life>0);rings=rings.filter(r=>r.life>0);
+    for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.vx*=0.985;p.life-=0.028}
+    for(const r of rings){r.r+=5.5;r.life-=0.05}
+    if(zoomPulse>0)zoomPulse=Math.max(0,zoomPulse-0.045);
+    draw();
+    if(particles.length||rings.length||zoomPulse>0)requestAnimationFrame(frame);else fxRunning=false;
+  })();
 }
 function tap(a){
   if(animating||a.out)return;
   const blocker=blockerOf(a,arrows,size);
   if(blocker){
-    moves++;a.shake=1;blocker.flash=1;tone(140,0.15,"square",0.05);
-    if(navigator.vibrate)navigator.vibrate(35);
-    $("msg").textContent="Bloqueada — quem segura essa seta está piscando.";
-    const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/420;a.shake=Math.max(0,k);blocker.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();
+    moves++;combo=0;hearts--;a.shake=1;blocker.flash=1;tone(150,0.16,"square",0.05);
+    if(navigator.vibrate)navigator.vibrate([35,40,35]);
+    const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/440;a.shake=Math.max(0,k);blocker.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();
+    if(hearts<=0){
+      $("msg").textContent="Sem corações — a fase recomeça. Observe as linhas até a borda.";
+      tone(220,.3,"triangle",.08);setTimeout(()=>load(level),900);
+    }else $("msg").textContent="Bloqueada — quem segura essa seta está piscando. −1 coração.";
     hud();return;
   }
-  animating=true;history.push(a);moves++;burst(a);tone(520+arrows.filter(x=>x.out).length*40,0.14,"sine",0.09);
-  const t0=Date.now();
+  animating=true;history.push(a);moves++;combo++;bestCombo=Math.max(bestCombo,combo);
+  tone(SCALE[Math.min(SCALE.length-1,combo-1)],0.16,"sine",0.1);
+  if(navigator.vibrate)navigator.vibrate(12);
+  const dur=REDUCED?60:520,t0=Date.now(),{u,x0,y0}=geom();
   (function anim(){
-    const k=Math.min(1,(Date.now()-t0)/460);
-    a.travel=k*(size+2);a.alpha=1-k;draw();
+    const k=Math.min(1,(Date.now()-t0)/dur);
+    const e=k*k*(0.4+0.6*k);
+    a.travel=e*(size+2.5);a.alpha=1-Math.max(0,k-0.55)/0.45;
+    if(!REDUCED&&k<0.9){
+      const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
+      particles.push({x:x0+a.x2*u+dx*u*a.travel,y:y0+a.y2*u+dy*u*a.travel,
+        vx:-dx*1.6+(Math.random()-.5)*1.6,vy:-dy*1.6+(Math.random()-.5)*1.6,
+        r:2.4+Math.random()*3,color:a.color,life:0.9});
+    }
+    draw();tickFx();
     if(k<1)requestAnimationFrame(anim);
-    else{a.out=true;a.alpha=0;animating=false;hud();tickParticles();
-      if(arrows.every(x=>x.out))solved();else $("msg").textContent="Boa. Continue liberando.";}
+    else{a.out=true;a.alpha=0;animating=false;burst(a);zoomPulse=REDUCED?0:1;tickFx();hud();
+      if(arrows.every(x=>x.out))solved();
+      else $("msg").textContent=combo>=4?"Combo ×"+combo+"! Continue na sequência.":"Boa. Continue liberando.";}
   })();
 }
 function solved(){
   clearInterval(timer);const sec=Math.max(1,elapsed());
-  const score=Math.max(300,1200-moves*18-sec*3-hints*90-undos*50);
-  const stars=score>=950?3:score>=700?2:1;
+  const score=Math.max(300,1400-moves*14-sec*3-hints*90-undos*50-(3-hearts)*120+bestCombo*25);
+  const stars=score>=1100?3:score>=800?2:1;
   const prev=+(localStorage.getItem(bestKey())||0);
   if(score>prev)localStorage.setItem(bestKey(),score);
   unlocked=Math.max(unlocked,Math.min(MAXLEVEL,level+1));localStorage.setItem("tapaway.unlocked",unlocked);
   $("btnNext").disabled=level>=MAXLEVEL;
-  $("msg").innerHTML="Fase concluída! <span class='stars'>"+"★".repeat(stars)+"☆".repeat(3-stars)+"</span> "+score+" pontos · "+moves+" movimentos · "+sec+"s"+(score>prev?" · novo recorde!":"");
-  tone(660,.16);setTimeout(()=>tone(880,.2),140);setTimeout(()=>tone(1180,.26),300);
-  for(const a of arrows)burst(a);tickParticles();hud();buildLevels();
+  $("msg").innerHTML="Fase concluída! <span class='stars'>"+"★".repeat(stars)+"☆".repeat(3-stars)+"</span> "+score+" pontos · melhor combo ×"+bestCombo+" · "+sec+"s"+(score>prev?" · novo recorde!":"");
+  [660,880,1180,1560].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*130));
+  if(navigator.vibrate)navigator.vibrate([20,60,20,60,60]);
+  for(const a of arrows)burst(a,10);
+  for(let i=0;i<70;i++)particles.push({x:Math.random()*cv.width,y:-10-Math.random()*120,
+    vx:(Math.random()-.5)*2,vy:2.5+Math.random()*3,r:2.5+Math.random()*3.5,
+    color:COLORS[i%8],life:1.6});
+  zoomPulse=REDUCED?0:1;tickFx();hud();buildLevels();
 }
 function distSeg(px,py,a){const dx=a.x2-a.x1,dy=a.y2-a.y1;const t=Math.max(0,Math.min(1,((px-a.x1)*dx+(py-a.y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-a.x1-t*dx,py-a.y1-t*dy)}
 cv.addEventListener("pointerdown",e=>{
@@ -214,19 +297,19 @@ cv.addEventListener("pointerdown",e=>{
 $("btnHint").onclick=()=>{
   const a=arrows.find(x=>!x.out&&isClear(x,arrows,size));
   if(!a){$("msg").textContent="Nenhuma seta livre agora — desfaça um movimento.";return}
-  hints++;a.flash=1;tone(980,.12);
-  $("msg").textContent="Dica: a seta piscando está livre. (−90 pts)";
-  const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/900;a.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();hud();
+  hints++;a.flash=1;a.guide=1;tone(1180,.14);
+  $("msg").textContent="Dica: a seta acesa tem a linha de saída livre. (−90 pts)";
+  const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/1100;a.flash=Math.max(0,k);a.guide=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();hud();
 };
 $("btnUndo").onclick=()=>{
   const a=history.pop();if(!a){$("msg").textContent="Nada para desfazer.";return}
-  undos++;a.out=false;a.travel=0;a.alpha=1;$("btnNext").disabled=true;
+  undos++;combo=0;a.out=false;a.travel=0;a.alpha=1;$("btnNext").disabled=true;
   if(!timer)timer=setInterval(hud,500);
   $("msg").textContent="Movimento desfeito. (−50 pts)";draw();hud();
 };
 $("btnRestart").onclick=()=>load(level);
 $("btnNext").onclick=()=>load(level+1);
-$("btnSound").onclick=()=>{soundOn=!soundOn;localStorage.setItem("tapaway.sound",soundOn?"1":"0");$("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";if(soundOn)tone(760,.1)};
+$("btnSound").onclick=()=>{soundOn=!soundOn;localStorage.setItem("tapaway.sound",soundOn?"1":"0");$("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";if(soundOn)tone(880,.1)};
 $("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";
 load(Math.min(level,unlocked));
 
