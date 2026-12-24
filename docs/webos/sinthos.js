@@ -26,6 +26,7 @@
   /* ---------- configurações e arquivos (guardados no navegador) ---------- */
   var settings = { wallpaper: "wp-espaco", ram: "auto", installed: [], pkgInstalled: [], browser: "firefox", autologin: false, session: "petroleo" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("sinthos-settings") || "{}")); } catch (e) {}
+  if (settings.ram === "512") settings.ram = "auto"; /* perfil antigo insuficiente para o initramfs Debian 13 */
   settings.pkgInstalled = []; /* os pacotes do guest vivem na RAM e não sobrevivem a um reload */
   /* identidade nova: papéis antigos (verde/roxo) viram o espaço */
   settings.wallpaper = "wp-espaco"; /* tema único: Petróleo, fundo de espaço */
