@@ -64,8 +64,7 @@
     };
   }
   function guestRamMB() {
-    if (settings.ram !== "auto") return Math.max(512, parseInt(settings.ram, 10) || 512);
-    var h = hw();
+    if (settings.ram !== "auto") return Math.max(768, parseInt(settings.ram, 10) || 768);
     // Debian 13 rootfs is embedded in a ~181 MB compressed initramfs.
     // 512 MB leaves too little room for the unpacked rootfs during early boot.
     // 768 MB is the minimum automatic profile; 1 GB remains selectable.
@@ -1139,14 +1138,14 @@
     rec.body.appendChild(wrap);
     function render() {
       var wps = [["wp-espaco", "Espaço profundo"]];
-      var rams = [["auto", "Automática"], ["512", "512 MB"], ["768", "768 MB"], ["1024", "1 GB"]];
+      var rams = [["auto", "Automática (768 MB)"], ["768", "768 MB"], ["1024", "1 GB"]];
       wrap.innerHTML = "<h2>Configurações</h2>" +
         "<h3>Papel de parede</h3><div class='wp-row'>" +
         wps.map(function (w) {
           return "<button type='button' class='wp-swatch " + w[0] + (settings.wallpaper === w[0] ? " sel" : "") +
             "' data-wp='" + w[0] + "'>" + w[1] + "</button>";
         }).join("") + "</div>" +
-        "<h3>Memória do Linux (guest)</h3><p>Vale no próximo boot do Terminal. Automática lê a memória e os núcleos do aparelho: celular recebe menos, PC forte recebe mais.</p>" +
+        "<h3>Memória do Linux (guest)</h3><p>Vale no próximo boot do Terminal. Automática reserva 768 MB para o Debian 13; 1 GB pode ser selecionado em aparelhos com mais memória.</p>" +
         "<div class='seg'>" + rams.map(function (r) {
           return "<button type='button' data-ram='" + r[0] + "'" +
             (String(settings.ram) === r[0] ? " class='on'" : "") + ">" + r[1] + "</button>";
