@@ -632,7 +632,7 @@
   }
   function ensureSW() {
     if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js?v=20261224-payload2", { updateViaCache: "none" })
+    return navigator.serviceWorker.register("sw.js?v=20261224-payload3", { updateViaCache: "none" })
       .then(function () { return true; }).catch(function () { return false; });
   }
   /* repositório de pacotes servido pela própria página (nunca só pelo SW:
@@ -676,7 +676,7 @@
       var filename = part.chunks[index];
       var offset = index * chunkSize;
       var expected = Math.min(chunkSize, part.size - offset);
-      var chunkUrl = "payload/" + filename + "?v=20261224-payload2";
+      var chunkUrl = "payload/" + filename + "?v=20261224-payload3";
       return fetch(chunkUrl, { cache: "reload" }).then(function (r) {
         if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
         return r.text();
@@ -766,7 +766,7 @@
       progress(5, "Baixando o emulador…");
       return Promise.all([
         loadScript(V86_BASE + "libv86.js"),
-        fetch("payload/manifest.json?v=20261224-payload2", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
+        fetch("payload/manifest.json?v=20261224-payload3", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest HTTP " + r.status); return r.json(); })
       ]);
     }).then(function (res) {
       var manifest = res[1];
