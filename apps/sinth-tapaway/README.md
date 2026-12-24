@@ -4,12 +4,12 @@ Puzzle Android nativo, parte do ecossistema Sinth-S.
 
 - Identidade Swiss Design: fundo branco, grade pontilhada e setas finas em segmentos geométricos arco-íris.
 - Abertura 3D leve com perspectiva.
-- Dez tabuleiros iniciais artesanais.
-- **Saída garantida:** toda fase recebe uma seta de escape na borda, apontada para fora do tabuleiro. Sempre existe ao menos uma jogada possível.
+- **60 fases geradas com solução garantida:** construção reversa a partir de uma ordem de saída válida; tabuleiro 5×5→9×9 e 6→18 setas.
+- Dica (mostra seta livre), desfazer, reiniciar, seletor de fases desbloqueadas, estrelas, recorde por fase e progresso salvos no aparelho.
+- Som e vibração ao liberar/bloquear; seta bloqueada treme e o bloqueador pisca.
 - Toque com resposta visual: a seta pulsa ao ser selecionada; quando liberada, desloca-se para fora do tabuleiro e desaparece. Setas bloqueadas também dão retorno visual.
-- Zoom por pinça e navegação por arraste.
 - Sem vidas; pontuação combina movimentos e tempo.
-- Ao iniciar, consulta GitHub Releases. Se detectar versão mais recente, oferece download direto do APK; a instalação continua dependendo da confirmação do Android.
+- Ao iniciar (e pelo botão "Verificar atualização"), consulta as releases `tapaway-*` no GitHub e só oferece versão numericamente maior que a instalada, com download direto do APK; a instalação continua dependendo da confirmação do Android.
 
 ## Build
 JDK 17, Android SDK 35 e Gradle 8.9+: `gradle :app:assembleRelease`.
@@ -22,3 +22,6 @@ JDK 17, Android SDK 35 e Gradle 8.9+: `gradle :app:assembleRelease`.
 
 ## Página pública
 https://linkialex-star.github.io/SINTH-S/tapaway/
+
+## Página jogável
+A página pública também é o jogo completo no navegador (mesmas fases e regras, recorde local): https://linkialex-star.github.io/SINTH-S/tapaway/

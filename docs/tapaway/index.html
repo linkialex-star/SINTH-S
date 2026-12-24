@@ -4,60 +4,245 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="Conheça o Sinth TapAway: jogo de lógica com setas geométricas coloridas, fases artesanais, zoom por pinça e desafios progressivos para Android.">
-<title>Sinth TapAway — Jogo de lógica | Sinth-S</title>
+<meta name="description" content="Sinth TapAway: puzzle de setas geométricas. Jogue no navegador ou baixe o APK Android. Fases geradas com solução garantida, dicas, desfazer e recorde.">
+<title>Sinth TapAway — Jogue agora | Sinth</title>
 <style>
 :root{--ink:#17212f;--muted:#687586;--line:#e8edf2;--soft:#f7f9fb;--rainbow:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}main{width:min(100% - 40px,1000px);margin:auto}.top{height:58px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:11px;font-weight:750;letter-spacing:.15em;color:var(--muted)}.top a{text-decoration:none}
-.hero{padding:clamp(58px,10vw,112px) 0 56px;max-width:760px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:#687586}.hero h1{font-size:clamp(52px,10vw,96px);line-height:.94;letter-spacing:-.075em;margin:20px 0 24px;font-weight:780}.dot{color:#06b6d4}.hero p{max-width:650px;font-size:clamp(17px,2.5vw,21px);color:var(--muted);margin:0}.spectrum{height:4px;width:180px;background:var(--rainbow);margin:30px 0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 22px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:750;background:var(--ink);color:#fff;border:1px solid var(--ink);min-height:50px}.btn.secondary{background:#fff;color:var(--ink);border-color:#dce3ea}.status{font-size:13px;color:var(--muted);min-height:24px}.preview{margin:12px 0 72px;border:1px solid var(--line);border-radius:24px;padding:clamp(16px,4vw,32px);background:#fff}.hud{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:20px}.hud small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.1em}.hud strong{font-size:22px;letter-spacing:-.04em}.board{width:min(100%,580px);margin:auto}.board svg{display:block;width:100%;height:auto}.section{padding:54px 0;border-top:1px solid var(--line)}.section h2{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-.055em;margin:0 0 14px}.lead{max-width:680px;color:var(--muted);margin:0 0 28px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.item{padding:20px;border:1px solid var(--line);border-radius:18px;background:#fff}.item b{display:block;margin-bottom:7px}.item p{font-size:14px;color:var(--muted);margin:0}.num{font-size:12px;color:#06b6d4;font-weight:850;letter-spacing:.1em;margin-bottom:14px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{background:var(--soft);border-radius:18px;padding:20px}.step b{display:block;margin:8px 0}.step p{font-size:14px;color:var(--muted);margin:0}.faq{border-top:1px solid var(--line)}details{padding:18px 0;border-bottom:1px solid var(--line)}summary{font-weight:700;cursor:pointer}details p{color:var(--muted);margin:10px 0 0}.download{background:var(--soft);border-radius:24px;padding:clamp(24px,5vw,44px);margin:50px 0}.download h2{font-size:clamp(30px,5vw,44px);letter-spacing:-.06em;line-height:1.05;margin:0 0 12px}.download p{color:var(--muted);max-width:600px}.foot{padding:30px 0 50px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.foot a{color:inherit}
-@media(max-width:700px){main{width:min(100% - 32px,1000px)}.grid,.steps{grid-template-columns:1fr}.hero{padding-top:62px}.hud strong{font-size:18px}.preview{border-radius:18px}.top{font-size:10px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100% - 32px,880px);margin:auto}.top{height:56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--muted)}.top a{color:inherit;text-decoration:none}
+.hero{padding:38px 0 8px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--muted)}
+h1{font-size:clamp(44px,9vw,76px);line-height:.95;letter-spacing:-.07em;margin:14px 0 12px}.dot{color:#06b6d4}
+.hero p{color:var(--muted);max-width:620px;margin:0}.spectrum{height:4px;width:180px;background:var(--rainbow);margin:22px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:750;background:var(--ink);color:#fff;border:1px solid var(--ink);min-height:48px;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--ink);border-color:#dce3ea}.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
+.game{border:1px solid var(--line);border-radius:24px;padding:clamp(14px,3.5vw,26px);margin:26px 0 10px;background:#fff;box-shadow:0 18px 50px rgba(23,33,47,.06)}
+.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.hud small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em}.hud strong{font-size:21px;letter-spacing:-.03em}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;border-radius:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{border:1px solid #dce3ea;background:#fff;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:13px;font-weight:750;cursor:pointer;min-height:42px}.chip:active{transform:scale(.97)}.chip:disabled{opacity:.4;cursor:default}
+.msg{min-height:24px;font-size:14px;color:var(--muted);margin-top:8px}.stars{color:#f59e0b;letter-spacing:2px}
+.levels{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.lv{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.lv.cur{background:var(--ink);color:#fff}.lv:disabled{opacity:.35;cursor:default}
+.section{padding:44px 0;border-top:1px solid var(--line);margin-top:36px}.section h2{font-size:clamp(26px,5vw,38px);letter-spacing:-.05em;margin:0 0 12px}.lead{color:var(--muted);max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.item{padding:18px;border:1px solid var(--line);border-radius:16px}.item b{display:block;margin-bottom:6px}.item p{font-size:14px;color:var(--muted);margin:0}
+.foot{padding:26px 0 46px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.foot a{color:inherit}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.hud strong{font-size:17px}}
 </style>
 </head>
-<body>
-<main>
-<header class="top"><a href="../">SINTH-S</a><span>PLATAFORMA · ANDROID</span></header>
+<body><main>
+<header class="top"><a href="../">SINTH</a><span>TAPAWAY · JOGUE NO NAVEGADOR OU ANDROID</span></header>
 <section class="hero">
-<div class="eyebrow">SINTH-S / GAMES / ANDROID</div>
-<div class="eyebrow" style="margin-top:10px;color:#16a34a">VERSÃO DISPONÍVEL · 0.1.9</div>
+<div class="eyebrow">SINTH / GAMES</div>
 <h1>Sinth<br>TapAway<span class="dot">.</span></h1>
-<p>Olá, Carla! Bem-vinda ao Sinth TapAway. Um quebra-cabeça de lógica em que cada seta guarda um caminho. Libere as peças na direção correta, descubra a sequência e complete cada tabuleiro no seu ritmo.</p>
+<p>Cada seta guarda um caminho. Toque nas setas cuja direção está livre, descubra a sequência e limpe o tabuleiro. Fases geradas com solução garantida, sem vidas e sem punição — errar só mostra quem está bloqueando.</p>
 <div class="spectrum"></div>
-<div class="actions"><a class="btn" id="download" href="https://github.com/linkialex-star/SINTH-S/releases/download/tapaway-v0.1.9/Sinth-TapAway.apk">↓ <span id="downloadLabel">Baixar para Android</span></a><a class="btn secondary" href="#sobre">Conhecer o jogo</a></div>
+<div class="actions"><a class="btn" id="download" href="https://github.com/linkialex-star/SINTH-S/releases">↓ <span id="downloadLabel">Baixar APK Android</span></a><a class="btn secondary" href="#jogar">Jogar aqui</a></div>
 <div class="status" id="status" aria-live="polite">Verificando a versão mais recente…</div>
 </section>
-<section class="preview" aria-label="Prévia ilustrativa do tabuleiro">
-<div class="hud"><div><small>FASE</small><strong>024</strong></div><div><small>SETAS LIBERADAS</small><strong>12 / 18</strong></div><div><small>MOVIMENTOS</small><strong>16</strong></div></div>
-<div class="board"><svg viewBox="0 0 600 390" role="img" aria-label="Tabuleiro ilustrativo com setas geométricas coloridas sobre uma grade pontilhada">
-<defs><pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#d7dee7"/></pattern></defs><rect width="600" height="390" fill="url(#dots)"/>
-<g fill="none" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter">
-<path stroke="#ef4444" d="M90 150H210V60m-12 18 12-18 12 18"/><path stroke="#f59e0b" d="M270 60V180H390m-18-12 18 12-18 12"/><path stroke="#22c55e" d="M480 120V270m-12-18 12 18 12-18"/><path stroke="#3b82f6" d="M90 270H240V330m-12-18 12 18 12-18"/><path stroke="#8b5cf6" d="M300 270H480m-18-12 18 12-18 12"/><path stroke="#ec4899" d="M150 210V240H210m-18-12 18 12-18 12"/>
-</g></svg></div>
+
+<section class="game" id="jogar" aria-label="Sinth TapAway jogável">
+<div class="hud">
+<div><small>FASE</small><strong id="hudLevel">01</strong></div>
+<div><small>LIBERADAS</small><strong id="hudProgress">0/0</strong></div>
+<div><small>MOVIMENTOS</small><strong id="hudMoves">0</strong></div>
+<div><small>TEMPO</small><strong id="hudTime">0:00</strong></div>
+<div><small>RECORDE</small><strong id="hudBest">—</strong></div>
+</div>
+<canvas id="board" width="760" height="760" aria-label="Tabuleiro do jogo"></canvas>
+<div class="controls">
+<button class="chip" id="btnHint">💡 Dica</button>
+<button class="chip" id="btnUndo">↩ Desfazer</button>
+<button class="chip" id="btnRestart">⟳ Reiniciar</button>
+<button class="chip" id="btnSound">🔊 Som</button>
+<button class="chip" id="btnNext" disabled>Próxima fase →</button>
+</div>
+<div class="msg" id="msg" aria-live="polite">Toque em uma seta para liberar o caminho.</div>
+<div class="levels" id="levels" aria-label="Selecionar fase"></div>
 </section>
-<section class="section" id="sobre"><div class="eyebrow">01 / SOBRE O JOGO</div><h2>Lógica, direção e espaço.</h2><p class="lead">Sinth TapAway é um puzzle para Android baseado em setas direcionais. Observe o tabuleiro, identifique quais caminhos estão livres e toque nas setas para removê-las. O desafio cresce com novas configurações e combinações de bloqueios.</p>
+
+<section class="section"><div class="eyebrow">COMO JOGAR</div><h2>Direção livre, seta fora.</h2>
+<p class="lead">Uma seta sai quando nada bloqueia o caminho da ponta dela até a borda. Se estiver bloqueada, ela treme e o bloqueador pisca — sem perder vida. Use dica e desfazer quando travar; eles custam estrelas, não o avanço.</p>
 <div class="grid">
-<article class="item"><div class="num">01</div><b>Setas geométricas</b><p>Segmentos finos e precisos, cores do arco-íris e uma grade pontilhada sobre fundo branco.</p></article>
-<article class="item"><div class="num">02</div><b>Jogue no seu ritmo</b><p>Sem vidas e sem punição por errar. Experimente possibilidades e reinicie a fase quando quiser.</p></article>
-<article class="item"><div class="num">03</div><b>Desempenho opcional</b><p>Movimentos e tempo compõem a pontuação e as estrelas, sem bloquear o avanço na campanha.</p></article>
+<article class="item"><b>Solução garantida</b><p>Cada fase é construída de trás para frente a partir de uma ordem de saída válida. Sempre existe sequência que limpa o tabuleiro.</p></article>
+<article class="item"><b>Progressão de verdade</b><p>Tabuleiro e número de setas crescem fase a fase, com fases desbloqueadas e recorde salvos no aparelho.</p></article>
+<article class="item"><b>Atualização no app</b><p>O APK consulta as versões publicadas e avisa quando há uma nova, oferecendo o download direto.</p></article>
 </div></section>
-<section class="section"><div class="eyebrow">02 / COMO JOGAR</div><h2>Três gestos. Um tabuleiro.</h2><p class="lead">A interface foi pensada para telas sensíveis ao toque, com navegação confortável em tabuleiros maiores.</p>
-<div class="steps"><article class="step"><div class="num">TOQUE</div><b>Libere uma seta</b><p>Toque em uma seta. Cada fase mantém pelo menos uma saída possível. Se o caminho indicado estiver livre, ela sai do tabuleiro.</p></article><article class="step"><div class="num">PINÇA</div><b>Amplie ou reduza</b><p>Use dois dedos para aproximar e afastar a área de jogo, mantendo o ponto observado sob os dedos.</p></article><article class="step"><div class="num">ARRASTE</div><b>Explore o tabuleiro</b><p>Quando ampliado, arraste a área para navegar pelas partes que estão fora da tela.</p></article></div>
-</section>
-<section class="section"><div class="eyebrow">03 / PROGRESSÃO</div><h2>Desafios feitos à mão.</h2><p class="lead">A campanha é organizada em fases artesanais, com soluções verificadas e introdução gradual de novas ideias. O objetivo é aumentar a complexidade do raciocínio, não apenas o tamanho do tabuleiro.</p>
-<div class="grid"><article class="item"><b>Aprendizado</b><p>Primeiros movimentos, direções e leitura dos caminhos.</p></article><article class="item"><b>Estratégia</b><p>Bloqueios, setas longas e dependências entre movimentos.</p></article><article class="item"><b>Domínio</b><p>Combinações de mecânicas e tabuleiros mais exigentes.</p></article></div>
-</section>
-<section class="section"><div class="eyebrow">04 / PERGUNTAS FREQUENTES</div><h2>Antes de instalar.</h2><div class="faq">
-<details><summary>O jogo é gratuito?</summary><p>O APK disponibilizado nesta página pode ser baixado gratuitamente.</p></details>
-<details><summary>Preciso de internet para jogar?</summary><p>A campanha principal foi concebida para funcionar localmente. A conexão é necessária para consultar atualizações e baixar novas versões.</p></details>
-<details><summary>Como recebo atualizações?</summary><p>O aplicativo consulta as versões publicadas no GitHub. Quando encontra uma versão mais recente, informa o jogador e oferece o download direto do APK. A instalação exige confirmação do Android e assinatura compatível com a versão instalada.</p></details>
-<details><summary>O aplicativo instala atualizações sozinho?</summary><p>Não. O aplicativo oferece o download; por segurança, o Android exige confirmação do usuário para instalar um APK atualizado. A nova versão também precisa usar a mesma chave de assinatura da versão instalada.</p></details>
-<details><summary>Em quais aparelhos funciona?</summary><p>É destinado a celulares Android. Compatibilidade com diferentes versões e tamanhos de tela deve ser confirmada nos testes de cada versão.</p></details>
-</div></section>
-<section class="download" id="download"><div class="eyebrow">SINTH-S / DOWNLOAD OFICIAL</div><h2>Pronto para encontrar<br>o caminho?</h2><p>Baixe o Sinth TapAway para Android. A página consulta o GitHub para localizar a versão mais recente publicada.</p><div class="actions"><a class="btn" id="downloadBottom" href="https://github.com/linkialex-star/SINTH-S/releases">↓ Baixar APK</a><a class="btn secondary" href="https://github.com/linkialex-star/SINTH-S/releases">Ver todas as versões</a></div><div class="status" id="statusBottom" aria-live="polite">Consultando versões publicadas…</div></section>
-<footer class="foot"><span>© SINTH-S · Sinth TapAway</span><span><a href="https://github.com/linkialex-star/SINTH-S">GitHub</a> · <a href="https://github.com/linkialex-star/SINTH-S/issues">Suporte e problemas</a></span></footer>
+<footer class="foot"><span>© SINTH · Sinth TapAway · by xcape</span><span><a href="https://github.com/linkialex-star/SINTH-S">GitHub</a> · <a href="../">Voltar ao Sinth</a></span></footer>
 </main>
 <script>
-(async()=>{const status=document.getElementById('status'),bottom=document.getElementById('statusBottom'),buttons=[document.getElementById('download'),document.getElementById('downloadBottom')];try{const response=await fetch('https://api.github.com/repos/linkialex-star/SINTH-S/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(!response.ok)throw new Error('Não foi possível consultar as versões agora. Use o link para ver os downloads no GitHub.');const release=await response.json();const apk=(release.assets||[]).find(asset=>asset.name.toLowerCase().endsWith('.apk'));if(!apk)throw new Error('Nenhum APK foi anexado à versão mais recente. Consulte as versões no GitHub.');buttons.forEach(button=>button.href=apk.browser_download_url);document.getElementById('downloadLabel').textContent='Baixar APK · '+release.tag_name;status.textContent='Versão mais recente: '+release.tag_name+' · '+(apk.size/1024/1024).toFixed(1)+' MB';bottom.textContent=status.textContent;}catch(error){status.textContent=error.message;bottom.textContent=error.message;}})();
+"use strict";
+const COLORS=["#ef4444","#f59e0b","#eab308","#22c55e","#06b6d4","#3b82f6","#8b5cf6","#ec4899"];
+const MAXLEVEL=60;
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function segCells(a){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x1,y=a.y1;c.push([x,y]);while(x!==a.x2||y!==a.y2){x+=dx;y+=dy;c.push([x,y])}return c}
+function pathCells(a,size){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x2+dx,y=a.y2+dy;while(x>=0&&y>=0&&x<size&&y<size){c.push([x,y]);x+=dx;y+=dy}return c}
+function genLevel(level){
+  const size=Math.min(9,5+Math.floor((level-1)/6));
+  const count=Math.min(18,6+Math.floor((level-1)*0.25));
+  for(let attempt=0;attempt<60;attempt++){
+    const rand=rng(1234567+level*7919+attempt*104729);
+    const placed=[],occ=new Set();
+    let guard=0;
+    while(placed.length<count&&guard++<4000){
+      const horiz=rand()<0.5,dir=rand()<0.5?1:-1,len=1+Math.floor(rand()*Math.min(4,size-1));
+      const x1=Math.floor(rand()*size),y1=Math.floor(rand()*size);
+      const x2=horiz?x1+dir*len:x1,y2=horiz?y1:y1+dir*len;
+      if(x2<0||y2<0||x2>=size||y2>=size)continue;
+      const a={x1,y1,x2,y2,color:COLORS[placed.length%8],out:false,travel:0,alpha:1,shake:0,flash:0};
+      const cells=segCells(a);
+      if(cells.some(([x,y])=>occ.has(x+","+y)))continue;
+      if(pathCells(a,size).some(([x,y])=>occ.has(x+","+y)))continue;
+      cells.forEach(([x,y])=>occ.add(x+","+y));placed.push(a);
+    }
+    if(placed.length<count)continue;
+    const arrows=placed.slice().reverse();
+    const clear=arrows.filter(a=>isClear(a,arrows,size)).length;
+    if(level>2&&(clear===0||clear>Math.ceil(count*0.55)))continue;
+    return{size,arrows};
+  }
+  const size2=5;return{size:size2,arrows:[{x1:0,y1:2,x2:2,y2:2,color:COLORS[4],out:false,travel:0,alpha:1,shake:0,flash:0}]};
+}
+function blockerOf(a,arrows,size){
+  const path=new Set(pathCells(a,size).map(([x,y])=>x+","+y));
+  for(const b of arrows){if(b===a||b.out)continue;if(segCells(b).some(([x,y])=>path.has(x+","+y)))return b}
+  return null;
+}
+function isClear(a,arrows,size){return !blockerOf(a,arrows,size)}
+
+const cv=document.getElementById("board"),ctx=cv.getContext("2d");
+let level=+(localStorage.getItem("tapaway.level")||1),unlocked=+(localStorage.getItem("tapaway.unlocked")||1);
+let size=5,arrows=[],moves=0,hints=0,undos=0,startAt=0,timer=null,soundOn=localStorage.getItem("tapaway.sound")!=="0",history=[],particles=[],animating=false;
+const $=id=>document.getElementById(id);
+function bestKey(){return"tapaway.best."+level}
+function load(n){
+  level=Math.max(1,Math.min(MAXLEVEL,n));const g=genLevel(level);size=g.size;arrows=g.arrows;
+  moves=0;hints=0;undos=0;history=[];particles=[];startAt=Date.now();
+  localStorage.setItem("tapaway.level",level);
+  $("btnNext").disabled=true;$("msg").textContent="Toque em uma seta para liberar o caminho.";
+  clearInterval(timer);timer=setInterval(hud,500);hud();draw();buildLevels();
+}
+function elapsed(){return Math.floor((Date.now()-startAt)/1000)}
+function hud(){
+  const gone=arrows.filter(a=>a.out).length;
+  $("hudLevel").textContent=String(level).padStart(2,"0");
+  $("hudProgress").textContent=gone+"/"+arrows.length;
+  $("hudMoves").textContent=moves;
+  const s=elapsed();$("hudTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  const b=localStorage.getItem(bestKey());$("hudBest").textContent=b?b+" pts":"—";
+}
+function buildLevels(){
+  const box=$("levels");box.innerHTML="";
+  for(let i=1;i<=MAXLEVEL;i++){const b=document.createElement("button");b.className="lv"+(i===level?" cur":"");b.textContent=i;b.disabled=i>unlocked;b.onclick=()=>load(i);box.appendChild(b)}
+}
+function geom(){const W=cv.width,pad=70,u=(W-pad*2)/(size-1||1);return{u,x0:pad,y0:pad}}
+function draw(){
+  const W=cv.width;ctx.clearRect(0,0,W,W);const{u,x0,y0}=geom();
+  ctx.fillStyle="#d9dee6";
+  for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,3,0,7);ctx.fill()}
+  ctx.lineCap="square";ctx.lineJoin="miter";
+  for(const a of arrows){
+    if(a.out&&a.alpha<=0)continue;
+    const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
+    const sh=a.shake?Math.sin(Date.now()/28)*6*a.shake:0;
+    const ox=dx*u*a.travel+(dy?sh:0),oy=dy*u*a.travel+(dx?sh:0);
+    ctx.save();ctx.globalAlpha=Math.max(0,a.alpha);
+    ctx.strokeStyle=a.flash>0?"#17212f":a.color;ctx.lineWidth=a.flash>0?11:8;
+    ctx.shadowColor=a.color;ctx.shadowBlur=a.flash>0?18:0;
+    const X1=x0+a.x1*u+ox,Y1=y0+a.y1*u+oy,X2=x0+a.x2*u+ox,Y2=y0+a.y2*u+oy;
+    ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2,Y2);
+    const h=20,w=11;
+    ctx.moveTo(X2,Y2);ctx.lineTo(X2-dx*h-dy*w,Y2-dy*h+dx*w);
+    ctx.moveTo(X2,Y2);ctx.lineTo(X2-dx*h+dy*w,Y2-dy*h-dx*w);
+    ctx.stroke();ctx.restore();
+  }
+  for(const p of particles){ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.restore()}
+}
+let AC=null;
+function tone(f,d=0.12,type="sine",g=0.08){
+  if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+  o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}
+}
+function burst(a){
+  const{u,x0,y0}=geom();
+  for(let i=0;i<16;i++)particles.push({x:x0+a.x2*u,y:y0+a.y2*u,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,r:2+Math.random()*4,color:a.color,life:1});
+}
+function tickParticles(){
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life-=0.03}
+  draw();if(particles.length)requestAnimationFrame(tickParticles);
+}
+function tap(a){
+  if(animating||a.out)return;
+  const blocker=blockerOf(a,arrows,size);
+  if(blocker){
+    moves++;a.shake=1;blocker.flash=1;tone(140,0.15,"square",0.05);
+    if(navigator.vibrate)navigator.vibrate(35);
+    $("msg").textContent="Bloqueada — quem segura essa seta está piscando.";
+    const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/420;a.shake=Math.max(0,k);blocker.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();
+    hud();return;
+  }
+  animating=true;history.push(a);moves++;burst(a);tone(520+arrows.filter(x=>x.out).length*40,0.14,"sine",0.09);
+  const t0=Date.now();
+  (function anim(){
+    const k=Math.min(1,(Date.now()-t0)/460);
+    a.travel=k*(size+2);a.alpha=1-k;draw();
+    if(k<1)requestAnimationFrame(anim);
+    else{a.out=true;a.alpha=0;animating=false;hud();tickParticles();
+      if(arrows.every(x=>x.out))solved();else $("msg").textContent="Boa. Continue liberando.";}
+  })();
+}
+function solved(){
+  clearInterval(timer);const sec=Math.max(1,elapsed());
+  const score=Math.max(300,1200-moves*18-sec*3-hints*90-undos*50);
+  const stars=score>=950?3:score>=700?2:1;
+  const prev=+(localStorage.getItem(bestKey())||0);
+  if(score>prev)localStorage.setItem(bestKey(),score);
+  unlocked=Math.max(unlocked,Math.min(MAXLEVEL,level+1));localStorage.setItem("tapaway.unlocked",unlocked);
+  $("btnNext").disabled=level>=MAXLEVEL;
+  $("msg").innerHTML="Fase concluída! <span class='stars'>"+"★".repeat(stars)+"☆".repeat(3-stars)+"</span> "+score+" pontos · "+moves+" movimentos · "+sec+"s"+(score>prev?" · novo recorde!":"");
+  tone(660,.16);setTimeout(()=>tone(880,.2),140);setTimeout(()=>tone(1180,.26),300);
+  for(const a of arrows)burst(a);tickParticles();hud();buildLevels();
+}
+function distSeg(px,py,a){const dx=a.x2-a.x1,dy=a.y2-a.y1;const t=Math.max(0,Math.min(1,((px-a.x1)*dx+(py-a.y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-a.x1-t*dx,py-a.y1-t*dy)}
+cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect(),{u,x0,y0}=geom();
+  const px=((e.clientX-r.left)/r.width*cv.width-x0)/u,py=((e.clientY-r.top)/r.height*cv.height-y0)/u;
+  let hit=null,best=0.55;
+  for(const a of arrows){if(a.out)continue;const d=distSeg(px,py,a);if(d<best){best=d;hit=a}}
+  if(hit)tap(hit);
+});
+$("btnHint").onclick=()=>{
+  const a=arrows.find(x=>!x.out&&isClear(x,arrows,size));
+  if(!a){$("msg").textContent="Nenhuma seta livre agora — desfaça um movimento.";return}
+  hints++;a.flash=1;tone(980,.12);
+  $("msg").textContent="Dica: a seta piscando está livre. (−90 pts)";
+  const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/900;a.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();hud();
+};
+$("btnUndo").onclick=()=>{
+  const a=history.pop();if(!a){$("msg").textContent="Nada para desfazer.";return}
+  undos++;a.out=false;a.travel=0;a.alpha=1;$("btnNext").disabled=true;
+  if(!timer)timer=setInterval(hud,500);
+  $("msg").textContent="Movimento desfeito. (−50 pts)";draw();hud();
+};
+$("btnRestart").onclick=()=>load(level);
+$("btnNext").onclick=()=>load(level+1);
+$("btnSound").onclick=()=>{soundOn=!soundOn;localStorage.setItem("tapaway.sound",soundOn?"1":"0");$("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";if(soundOn)tone(760,.1)};
+$("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";
+load(Math.min(level,unlocked));
+
+(async()=>{
+  const status=$("status");
+  try{
+    const r=await fetch("https://api.github.com/repos/linkialex-star/SINTH-S/releases?per_page=20",{headers:{Accept:"application/vnd.github+json"}});
+    if(!r.ok)throw 0;
+    const rels=await r.json();
+    const rel=rels.find(x=>x.tag_name&&x.tag_name.startsWith("tapaway-"));
+    const apk=rel&&(rel.assets||[]).find(a=>a.name.toLowerCase().endsWith(".apk"));
+    if(!apk)throw 0;
+    $("download").href=apk.browser_download_url;
+    $("downloadLabel").textContent="Baixar APK · "+rel.tag_name.replace("tapaway-","");
+    status.textContent="Versão mais recente: "+rel.tag_name+" · "+(apk.size/1024/1024).toFixed(1)+" MB. Quem já tem o app é avisado dentro dele.";
+  }catch(e){status.textContent="Não consegui consultar a versão agora — o botão leva às versões no GitHub."}
+})();
 </script>
 </body></html>
