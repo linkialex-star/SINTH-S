@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b12">
-<meta name="description" content="Sinth TapAway: puzzle de setas coloridas em tabuleiro escuro. 100 fases com dificuldade crescente e solução garantida, corações, combo, dicas e efeitos cinematográficos. Jogue no navegador ou baixe o APK Android.">
+<meta name="description" content="Sinth TapAway: puzzle de setas coloridas em grade pontilhada. Peças em curva que deslizam pela grade, 100 fases com dificuldade crescente e solução garantida, corações, combo e efeitos de impacto e uma carta de santo a cada fase para o seu álbum. Jogue no navegador ou baixe o APK Android.">
 <title>Sinth TapAway — Jogue agora | Sinth</title>
 <style>
 :root{--ink:#f4f7fb;--muted:#93a4bb;--line:#1d2a3d;--panel:#0b1220;--accent:#38c6d9}
@@ -27,6 +27,37 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 .foot{padding:26px 0 46px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.foot a{color:inherit}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.hud strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.chip.album{border-color:#92600a;background:#241a05;color:#fcd34d}
+.overlay{position:fixed;inset:0;background:rgba(3,6,12,.88);backdrop-filter:blur(6px);z-index:50;display:none;overflow:auto;padding:22px 14px}
+.overlay.open{display:block}
+#cardReveal{align-items:center;justify-content:center}
+#cardReveal.open{display:flex}
+#cardRevealInner{text-align:center;max-width:340px;margin:auto}
+#cardRevealInner.pop{animation:cardPop .7s cubic-bezier(.2,1.4,.3,1)}
+@keyframes cardPop{0%{transform:scale(.4) rotateY(90deg);opacity:0}60%{transform:scale(1.08) rotateY(0)}100%{transform:scale(1)}}
+.cr-kicker{font-size:12px;font-weight:900;letter-spacing:.18em;color:#fcd34d;text-transform:uppercase;margin-bottom:14px;text-shadow:0 0 18px rgba(251,191,36,.8)}
+.cr-count{color:var(--muted);font-size:13px;margin:12px 0}
+.cr-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cr-next{background:#f59e0b!important;color:#231300!important;border-color:#f59e0b!important}
+.saint-card{--rc:#94a3b8;width:230px;margin:auto;padding:16px 14px 14px;border-radius:18px;text-align:center;
+ background:linear-gradient(170deg,#16233c,#0a1120 70%);border:2px solid var(--rc);
+ box-shadow:0 0 34px -6px var(--rc),inset 0 0 40px rgba(0,0,0,.55)}
+.sc-num{font-size:10px;font-weight:900;letter-spacing:.16em;color:var(--rc);text-transform:uppercase}
+.sc-fig{width:132px;height:auto;margin:6px auto 2px;display:block}
+.sc-name{font-size:19px;font-weight:850;letter-spacing:-.02em;line-height:1.2}
+.sc-title{font-size:12.5px;color:var(--muted);margin-top:3px}
+.saint-card.locked{border-color:#263449;box-shadow:none;opacity:.75}
+.saint-card.locked .sc-name{color:#64748b}
+.album-head{max-width:880px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.album-head h2{margin:0;font-size:30px;letter-spacing:-.04em}
+.album-head p{color:var(--muted);margin:4px 0 0}
+#albumGrid{max-width:880px;margin:18px auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#albumGrid .saint-card{width:auto;margin:0;padding:12px 8px 10px}
+#albumGrid .sc-fig{width:92px}
+#albumGrid .sc-name{font-size:15px}
+#albumGrid .sc-title{font-size:11px}
+@media(prefers-reduced-motion:reduce){#cardRevealInner.pop{animation:none}}
+
 </style>
 </head>
 <body><main>
@@ -34,7 +65,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <section class="hero">
 <div class="eyebrow">SINTH / GAMES</div>
 <h1>Sinth<br>TapAway<span class="dot">.</span></h1>
-<p>Setas coloridas presas num tabuleiro escuro. Toque nas que têm o caminho livre até a borda, encadeie o combo e limpe a grade. São 100 fases com dificuldade crescente — tabuleiro maior, mais setas, bloqueios em cadeia — e solução garantida em todas.</p>
+<p>Setas coloridas encaixadas numa grade pontilhada, corpos em curva ocupando as células vizinhas. Toque nas que têm o caminho livre até a borda: elas deslizam curvando pela grade e somem no impacto. São 100 fases com dificuldade crescente e solução garantida em todas.</p>
 <div class="spectrum"></div>
 <div class="actions"><a class="btn" id="download" href="https://github.com/linkialex-star/SINTH-S/releases">↓ <span id="downloadLabel">Baixar APK Android</span></a><a class="btn secondary" href="#jogar">Jogar aqui</a></div>
 <div class="status" id="status" aria-live="polite">Verificando a versão mais recente…</div>
@@ -57,6 +88,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 <button class="chip" id="btnUndo">↩ Desfazer</button>
 <button class="chip" id="btnRestart">⟳ Reiniciar</button>
 <button class="chip" id="btnSound">🔊 Som</button>
+<button class="chip album" id="btnAlbum">✦ Álbum de Santos</button>
 <button class="chip" id="btnNext" disabled>Próxima fase →</button>
 </div>
 <div class="msg" id="msg" aria-live="polite">Toque em uma seta com o caminho livre até a borda.</div>
@@ -64,91 +96,119 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;bor
 </section>
 
 <section class="section"><div class="eyebrow">COMO JOGAR</div><h2>Caminho livre, seta fora.</h2>
-<p class="lead">Uma seta desliza para fora quando nada bloqueia a linha da ponta dela até a borda. Tocar numa bloqueada custa um coração e mostra quem está segurando. Acerte em sequência para subir o combo e a escala musical. A dica acende uma seta livre com a linha de saída.</p>
+<p class="lead">Cada seta é um caminho com curvas dentro da grade. Ela desliza para fora seguindo o próprio corpo quando nada bloqueia a linha da ponta até a borda. Tocar numa bloqueada custa um coração e mostra quem está segurando. Acerte em sequência para subir o combo, o tremor e a escala musical.</p>
 <div class="grid">
-<article class="item"><b>100 fases, dificuldade crescente</b><p>Tabuleiro de 5×5 a 14×14 e de 4 a 40 setas, com cadeias de bloqueio cada vez mais profundas. Cada fase é construída de trás para frente: sempre existe sequência que limpa o tabuleiro.</p></article>
-<article class="item"><b>Cinemática em cada toque</b><p>Seta saindo com rastro de luz e partículas, combo com escala musical ascendente, celebração ao limpar a grade e transição suave entre fases.</p></article>
+<article class="item"><b>100 fases, dificuldade crescente</b><p>Grade de 7×7 a 13×13 cada vez mais cheia, peças mais longas e cadeias de bloqueio mais profundas. Cada fase é construída de trás para frente: sempre existe sequência que limpa o tabuleiro.</p></article>
+<article class="item"><b>Impacto em cada toque</b><p>Saída curvando pela grade com faíscas, tremor de tela, flash, anéis de choque, combo com peso e celebração grande ao limpar a fase.</p></article>
+<article class="item"><b>Álbum de Santos</b><p>Ao concluir cada fase você conquista a carta de um santo católico — 100 cartas para colecionar, com revelação ao fim da fase e álbum com as faltantes em silhueta.</p></article>
 <article class="item"><b>Atualização no app</b><p>O APK consulta as versões publicadas e avisa quando há uma nova, oferecendo o download direto.</p></article>
 </div></section>
 <footer class="foot"><span>© SINTH · Sinth TapAway · by xcape</span><span><a href="https://github.com/linkialex-star/SINTH-S">GitHub</a> · <a href="../">Voltar ao Sinth</a></span></footer>
 </main>
+<div class="overlay" id="cardReveal" role="dialog" aria-label="Carta conquistada"><div id="cardRevealInner"></div></div>
+<div class="overlay" id="album" role="dialog" aria-label="Álbum de cartas de santos">
+  <div class="album-head"><div><h2>Álbum de Santos</h2><p id="albumCount"></p>
+  <p>Uma carta a cada fase concluída. As silhuetas mostram o que ainda falta conquistar.</p></div>
+  <button class="chip" id="albumClose">Fechar ✕</button></div>
+  <div id="albumGrid"></div>
+</div>
+
 <script>
 "use strict";
 const COLORS=["#ef4444","#f59e0b","#eab308","#22c55e","#06b6d4","#3b82f6","#8b5cf6","#ec4899"];
 const MAXLEVEL=100;
 const CHAPTERS=[[1,"Aquecimento"],[11,"Fluxo"],[26,"Trama"],[41,"Nó"],[56,"Labirinto"],[71,"Tempestade"],[86,"Lenda"]];
 const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function segCells(a){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x1,y=a.y1;c.push(x+","+y);while(x!==a.x2||y!==a.y2){x+=dx;y+=dy;c.push(x+","+y)}return c}
-function pathCells(a,size){const c=[],dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);let x=a.x2+dx,y=a.y2+dy;while(x>=0&&y>=0&&x<size&&y<size){c.push(x+","+y);x+=dx;y+=dy}return c}
+function headDir(a){const h=a.cells[a.cells.length-1],p=a.cells[a.cells.length-2];return[h[0]-p[0],h[1]-p[1]]}
+function rayCells(a,size){const h=a.cells[a.cells.length-1],[dx,dy]=headDir(a),c=[];let x=h[0]+dx,y=h[1]+dy;while(x>=0&&y>=0&&x<size&&y<size){c.push(x+","+y);x+=dx;y+=dy}return c}
 function levelParams(level){
-  return{size:Math.min(14,5+Math.floor((level-1)/7)),
-         count:Math.min(40,4+Math.round((level-1)*0.36)),
-         maxClear:Math.max(0.16,0.62-(level-1)*0.0048),
-         minDepth:Math.min(9,1+Math.floor((level-1)/11))};
+  return{size:Math.min(13,7+Math.floor((level-1)/9)),
+         cover:Math.min(0.74,0.50+(level-1)*0.0026),
+         maxLen:Math.min(7,3+Math.floor(level/18)),
+         minDepth:Math.min(10,1+Math.floor((level-1)/10)),
+         maxClear:Math.max(0.14,0.55-(level-1)*0.004)};
 }
 function metrics(arrows,size){
-  const blockers=new Map();
-  for(const a of arrows){const p=new Set(pathCells(a,size));blockers.set(a,arrows.filter(b=>b!==a&&segCells(b).some(c=>p.has(c))))}
-  const clear=arrows.filter(a=>blockers.get(a).length===0).length;
+  const occ=new Map();arrows.forEach((a,i)=>a.cells.forEach(c=>occ.set(c[0]+","+c[1],i)));
+  const blockers=arrows.map((a,i)=>{const s=new Set();for(const c of rayCells(a,size)){const j=occ.get(c);if(j!==undefined&&j!==i)s.add(j)}return[...s]});
+  const clear=blockers.filter(b=>!b.length).length;
   const memo=new Map();
-  const depth=a=>{if(memo.has(a))return memo.get(a);memo.set(a,0);const d=blockers.get(a).length?1+Math.max(...blockers.get(a).map(depth)):0;memo.set(a,d);return d};
-  return{clear,maxDepth:Math.max(...arrows.map(depth)),
-         avgBlock:arrows.reduce((s,a)=>s+blockers.get(a).length,0)/arrows.length};
+  const depth=i=>{if(memo.has(i))return memo.get(i);memo.set(i,0);const d=blockers[i].length?1+Math.max(...blockers[i].map(depth)):0;memo.set(i,d);return d};
+  return{clear,maxDepth:Math.max(...arrows.map((_,i)=>depth(i))),
+         avgBlock:blockers.reduce((s,b)=>s+b.length,0)/arrows.length};
 }
 function genLevel(level){
-  const{size,count,maxClear,minDepth}=levelParams(level);
+  const{size,cover,maxLen,minDepth,maxClear}=levelParams(level);
+  const target=Math.round(size*size*cover);
   let best=null;
-  for(let attempt=0;attempt<14;attempt++){
+  for(let attempt=0;attempt<20;attempt++){
     const rand=rng(987654321+level*7919+attempt*104729);
-    const placed=[],occ=new Set();let guard=0;
-    while(placed.length<count&&guard++<6000){
+    const placed=[],occ=new Set();let cellsUsed=0,guard=0;
+    while(cellsUsed<target&&guard++<4000){
       let cand=null,candScore=-1;
-      for(let s=0;s<8;s++){
-        const horiz=rand()<0.5,dir=rand()<0.5?1:-1;
-        const maxLen=level>70?2:Math.min(4,size-1);
-        const len=1+Math.floor(Math.pow(rand(),0.7)*maxLen);
-        const x1=Math.floor(rand()*size),y1=Math.floor(rand()*size);
-        const x2=horiz?x1+dir*len:x1,y2=horiz?y1:y1+dir*len;
-        if(x2<0||y2<0||x2>=size||y2>=size)continue;
-        const a={x1,y1,x2,y2};
-        const cells=segCells(a);
-        if(cells.some(c=>occ.has(c)))continue;
-        if(pathCells(a,size).some(c=>occ.has(c)))continue;
-        let score=rand()*0.6;const cellSet=new Set(cells);
-        for(const b of placed)if(pathCells(b,size).some(c=>cellSet.has(c)))score++;
+      for(let s=0;s<14;s++){
+        const len=2+Math.floor(Math.pow(rand(),0.8)*(maxLen-1));
+        let x=Math.floor(rand()*size),y=Math.floor(rand()*size);
+        const cells=[[x,y]],seen=new Set([x+","+y]);let ok=true,lastDir=null;
+        for(let i=1;i<len;i++){
+          const opts=DIRS.filter(([dx,dy])=>{const nx=x+dx,ny=y+dy;
+            return nx>=0&&ny>=0&&nx<size&&ny<size&&!seen.has(nx+","+ny)&&!occ.has(nx+","+ny)});
+          if(!opts.length){ok=false;break}
+          const straight=opts.find(([dx,dy])=>lastDir&&dx===lastDir[0]&&dy===lastDir[1]);
+          const pick=(straight&&rand()<0.45)?straight:opts[Math.floor(rand()*opts.length)];
+          x+=pick[0];y+=pick[1];lastDir=pick;cells.push([x,y]);seen.add(x+","+y);
+        }
+        if(!ok||cells.length<2)continue;
+        if(cells.some(c=>occ.has(c[0]+","+c[1])))continue;
+        const a={cells};
+        if(rayCells(a,size).some(c=>occ.has(c)))continue;
+        let score=rand()*0.8;const cellSet=new Set(cells.map(c=>c[0]+","+c[1]));
+        for(const b of placed)if(rayCells(b,size).some(c=>cellSet.has(c)))score+=1.2;
+        const turns=cells.filter((c,i)=>i>1&&(c[0]-cells[i-1][0]!==cells[i-1][0]-cells[i-2][0]||c[1]-cells[i-1][1]!==cells[i-1][1]-cells[i-2][1])).length;
+        score+=turns*0.5+Math.min(rayCells(a,size).length,6)*0.35;
+        {const rows=new Set(),cols=new Set();
+         occ.forEach(c=>{const q=c.split(",");rows.add(+q[1]);cols.add(+q[0])});
+         for(const c of cells){if(!rows.has(c[1]))score+=0.45;if(!cols.has(c[0]))score+=0.45}}
         if(score>candScore){candScore=score;cand=a}
       }
       if(!cand)continue;
-      segCells(cand).forEach(c=>occ.add(c));placed.push(cand);
+      cand.cells.forEach(c=>occ.add(c[0]+","+c[1]));cellsUsed+=cand.cells.length;placed.push(cand);
     }
-    if(placed.length<count)continue;
-    const arrows=placed.slice().reverse().map((a,i)=>({...a,color:COLORS[i%8],out:false,travel:0,alpha:1,shake:0,flash:0,guide:0,trail:[]}));
+    if(cellsUsed<target*0.8)continue;
+    const arrows=placed.slice().reverse().map((a,i)=>({cells:a.cells,color:COLORS[i%8],
+      out:false,travel:0,alpha:1,shake:0,flash:0,guide:0}));
     const m=metrics(arrows,size);
-    const score=m.maxDepth*10+m.avgBlock*4-(m.clear/count)*20;
-    if(!best||score>best.score)best={arrows,size,m,score};
-    if(m.clear>=1&&m.clear<=Math.max(2,Math.ceil(count*maxClear))&&m.maxDepth>=minDepth)return{arrows,size};
+    const score=m.maxDepth*10+m.avgBlock*4-(m.clear/arrows.length)*40+cellsUsed/(size*size)*6;
+    if(!best||score>best.score)best={arrows,size,score};
+    if(m.clear>=1&&m.clear<=Math.max(2,Math.ceil(arrows.length*maxClear))&&m.maxDepth>=minDepth)
+      return{arrows,size};
   }
   if(best)return{arrows:best.arrows,size:best.size};
-  return{size:5,arrows:[{x1:0,y1:2,x2:2,y2:2,color:COLORS[4],out:false,travel:0,alpha:1,shake:0,flash:0,guide:0,trail:[]}]};
+  return{size:7,arrows:[{cells:[[0,2],[1,2],[2,2]],color:COLORS[4],out:false,travel:0,alpha:1,shake:0,flash:0,guide:0}]};
 }
 function blockerOf(a,arrows,size){
-  const path=new Set(pathCells(a,size));
-  for(const b of arrows){if(b===a||b.out)continue;if(segCells(b).some(c=>path.has(c)))return b}
+  const occ=new Map();
+  for(const b of arrows){if(b===a||b.out)continue;b.cells.forEach(c=>occ.set(c[0]+","+c[1],b))}
+  for(const c of rayCells(a,size))if(occ.has(c))return occ.get(c);
   return null;
 }
 function isClear(a,arrows,size){return !blockerOf(a,arrows,size)}
 
 const cv=document.getElementById("board"),ctx=cv.getContext("2d");
 let level=+(localStorage.getItem("tapaway.level")||1),unlocked=+(localStorage.getItem("tapaway.unlocked")||1);
-let size=5,arrows=[],moves=0,hints=0,undos=0,hearts=3,combo=0,bestCombo=0,startAt=0,timer=null;
-let soundOn=localStorage.getItem("tapaway.sound")!=="0",history=[],particles=[],rings=[],animating=false,zoomPulse=0,fadeIn=1;
+let size=7,arrows=[],moves=0,hints=0,undos=0,hearts=3,combo=0,bestCombo=0,startAt=0,timer=null;
+let soundOn=localStorage.getItem("tapaway.sound")!=="0",history=[],particles=[],rings=[],texts=[];
+let animating=false,zoomPulse=0,fadeIn=1,shakeMag=0,flashA=0,flashColor="255,255,255";
+let viewScale=1,viewX=0,viewY=0;
 const $=id=>document.getElementById(id);
 function bestKey(){return"tapaway.best."+level}
 function chapterOf(l){let name=CHAPTERS[0][1];for(const[from,n]of CHAPTERS)if(l>=from)name=n;return name}
 function load(n){
   level=Math.max(1,Math.min(MAXLEVEL,n));const g=genLevel(level);size=g.size;arrows=g.arrows;viewScale=1;viewX=0;viewY=0;
-  moves=0;hints=0;undos=0;hearts=3;combo=0;bestCombo=0;history=[];particles=[];rings=[];startAt=Date.now();
+  moves=0;hints=0;undos=0;hearts=3;combo=0;bestCombo=0;history=[];particles=[];rings=[];texts=[];
+  shakeMag=0;flashA=0;startAt=Date.now();
   fadeIn=REDUCED?1:0;
   localStorage.setItem("tapaway.level",level);
   $("btnNext").disabled=true;$("msg").textContent="Toque em uma seta com o caminho livre até a borda.";
@@ -172,100 +232,216 @@ function buildLevels(){
   const box=$("levels");box.innerHTML="";
   for(let i=1;i<=MAXLEVEL;i++){const b=document.createElement("button");b.className="lv"+(i===level?" cur":"");b.textContent=i;b.disabled=i>unlocked;b.onclick=()=>load(i);box.appendChild(b)}
 }
-function geom(){const W=cv.width,pad=size>10?52:72,u=(W-pad*2)/(size-1||1);return{u,x0:pad,y0:pad}}
+function geom(){const W=cv.width,pad=size<=8?66:48,u=(W-pad*2)/(size-1||1);return{u,x0:pad,y0:pad}}
+/* Trajetória da peça: cauda -> cabeça -> raio de saída, por comprimento de arco.
+   Ao sair, cada ponto do corpo segue essa trajetória: a peça curva pela grade. */
+function trackPoints(a){
+  const pts=a.cells.map(c=>[c[0],c[1]]);
+  const[dx,dy]=headDir(a),h=a.cells[a.cells.length-1];
+  for(let i=1;i<=size+4;i++)pts.push([h[0]+dx*i,h[1]+dy*i]);
+  return pts;
+}
+function pointAt(pts,d){
+  if(d<=0)return pts[0];
+  let acc=0;
+  for(let i=1;i<pts.length;i++){
+    const seg=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    if(acc+seg>=d){const t=(d-acc)/seg;return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,
+                                            pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}
+    acc+=seg;
+  }
+  return pts[pts.length-1];
+}
+function bodyPoints(a){
+  const pts=trackPoints(a),n=a.cells.length,out=[];
+  const total=(n-1)+a.travel;
+  for(let d=a.travel;d<=total+0.001;d+=0.2)out.push(pointAt(pts,d));
+  out.push(pointAt(pts,total));
+  return out;
+}
 function drawArrow(a,u,x0,y0){
-  const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
-  const sh=a.shake?Math.sin(Date.now()/26)*7*a.shake:0;
-  const ox=dx*u*a.travel+(dy?sh:0),oy=dy*u*a.travel+(dx?sh:0);
-  const X1=x0+a.x1*u+ox,Y1=y0+a.y1*u+oy,X2=x0+a.x2*u+ox,Y2=y0+a.y2*u+oy;
-  const w=Math.max(9,Math.min(17,u*0.34));
+  const sh=a.shake?Math.sin(Date.now()/24)*6*a.shake:0;
+  const pts=bodyPoints(a).map(p=>[x0+p[0]*u+sh,y0+p[1]*u]);
+  const head=pts[pts.length-1],prev=pts[Math.max(0,pts.length-3)];
+  let dx=head[0]-prev[0],dy=head[1]-prev[1];const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+  const w=Math.max(7,Math.min(15,u*0.30));
   ctx.save();ctx.globalAlpha=Math.max(0,a.alpha)*fadeIn;
   ctx.lineCap="round";ctx.lineJoin="round";
   if(a.guide>0){
-    ctx.strokeStyle="rgba(255,255,255,"+(0.55*a.guide)+")";ctx.lineWidth=3;ctx.setLineDash([8,10]);
-    ctx.beginPath();ctx.moveTo(X2,Y2);ctx.lineTo(X2+dx*cv.width,Y2+dy*cv.width);ctx.stroke();ctx.setLineDash([]);
+    const[hx,hy]=a.cells[a.cells.length-1],[gx,gy]=headDir(a);
+    ctx.strokeStyle="rgba(255,255,255,"+(0.6*a.guide)+")";ctx.lineWidth=3;ctx.setLineDash([8,10]);
+    ctx.beginPath();ctx.moveTo(x0+hx*u,y0+hy*u);
+    ctx.lineTo(x0+(hx+gx*(size+1))*u,y0+(hy+gy*(size+1))*u);ctx.stroke();ctx.setLineDash([]);
   }
-  ctx.shadowColor=a.flash>0?"#ffffff":a.color;ctx.shadowBlur=a.flash>0?26:14;
+  const h=w*1.7,hw=w*0.95;
+  const tip=[head[0]+dx*w*0.55,head[1]+dy*w*0.55];
+  ctx.shadowColor=a.flash>0?"#ffffff":a.color;ctx.shadowBlur=a.flash>0?26:13;
   ctx.strokeStyle=a.flash>0?"#ffffff":a.color;ctx.lineWidth=w;
-  const h=w*1.55,hw=w*0.92;
-  ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2,Y2);
-  ctx.moveTo(X2-dx*h-dy*hw,Y2-dy*h+dx*hw);ctx.lineTo(X2,Y2);ctx.lineTo(X2-dx*h+dy*hw,Y2-dy*h-dx*hw);
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.lineTo(tip[0],tip[1]);
+  ctx.moveTo(tip[0]-dx*h-dy*hw,tip[1]-dy*h+dx*hw);ctx.lineTo(tip[0],tip[1]);
+  ctx.lineTo(tip[0]-dx*h+dy*hw,tip[1]-dy*h-dx*hw);
   ctx.stroke();
-  ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(2.5,w*0.22);
-  ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2-dx*h*0.55,Y2-dy*h*0.55);ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=Math.max(2,w*0.24);
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke();
   ctx.restore();
 }
 function draw(){
   const W=cv.width;ctx.clearRect(0,0,W,W);
   const{u,x0,y0}=geom();
   ctx.save();
+  if(shakeMag>0.2&&!REDUCED)ctx.translate((Math.random()-.5)*shakeMag,(Math.random()-.5)*shakeMag);
+  if(zoomPulse>0&&!REDUCED){const s=1+0.03*Math.sin(zoomPulse*Math.PI);ctx.translate(W/2,W/2);ctx.scale(s,s);ctx.translate(-W/2,-W/2)}
   ctx.translate(W/2+viewX,W/2+viewY);ctx.scale(viewScale,viewScale);ctx.translate(-W/2,-W/2);
-  if(zoomPulse>0&&!REDUCED){const s=1+0.035*Math.sin(zoomPulse*Math.PI);ctx.translate(W/2,W/2);ctx.scale(s,s);ctx.translate(-W/2,-W/2)}
-  ctx.fillStyle="rgba(147,164,187,.28)";
-  for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,2.6,0,7);ctx.fill()}
+  /* grade pontilhada bem visível */
+  ctx.strokeStyle="rgba(147,164,187,.16)";ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let i=0;i<size;i++){
+    ctx.moveTo(x0+i*u,y0);ctx.lineTo(x0+i*u,y0+(size-1)*u);
+    ctx.moveTo(x0,y0+i*u);ctx.lineTo(x0+(size-1)*u,y0+i*u);
+  }
+  ctx.stroke();
+  ctx.fillStyle="rgba(203,222,248,.62)";
+  const dr=Math.max(3.2,Math.min(5.2,u*0.085));
+  for(let x=0;x<size;x++)for(let y=0;y<size;y++){ctx.beginPath();ctx.arc(x0+x*u,y0+y*u,dr,0,7);ctx.fill()}
+  ctx.strokeStyle="rgba(56,198,217,.35)";ctx.lineWidth=2;
+  const m=u*0.55;
+  ctx.strokeRect(x0-m,y0-m,(size-1)*u+2*m,(size-1)*u+2*m);
   for(const a of arrows)if(!(a.out&&a.alpha<=0))drawArrow(a,u,x0,y0);
-  for(const r of rings){ctx.save();ctx.globalAlpha=r.life*0.8;ctx.strokeStyle=r.color;ctx.lineWidth=3;
+  for(const r of rings){ctx.save();ctx.globalAlpha=r.life*0.85;ctx.strokeStyle=r.color;ctx.lineWidth=3.5;
+    ctx.shadowColor=r.color;ctx.shadowBlur=10;
     ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.stroke();ctx.restore()}
-  for(const p of particles){ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.color;
-    ctx.shadowColor=p.color;ctx.shadowBlur=8;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.restore()}
+  for(const p of particles){ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.shadowColor=p.color;ctx.shadowBlur=9;
+    if(p.spark){ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2.2,p.y-p.vy*2.2);ctx.stroke()}
+    else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+    ctx.restore()}
+  for(const t of texts){ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,t.life));
+    ctx.font="900 "+t.size+"px Inter,system-ui,sans-serif";ctx.textAlign="center";
+    ctx.shadowColor=t.color;ctx.shadowBlur=16;ctx.fillStyle=t.color;
+    ctx.fillText(t.text,t.x,t.y);ctx.restore()}
   ctx.restore();
+  if(flashA>0.01){ctx.fillStyle="rgba("+flashColor+","+flashA+")";ctx.fillRect(0,0,W,W)}
 }
 let AC=null;
+function audio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();return AC}catch(e){return null}}
 function tone(f,d=0.14,type="sine",g=0.09){
-  if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
-  const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
-  gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
-  o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}
+  if(!soundOn)return;const ac=audio();if(!ac)return;
+  const o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(g,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
+  o.connect(gn).connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+}
+function punch(g=0.16,d=0.12){
+  if(!soundOn)return;const ac=audio();if(!ac)return;
+  const n=Math.floor(ac.sampleRate*d),buf=ac.createBuffer(1,n,ac.sampleRate),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
+  const src=ac.createBufferSource();src.buffer=buf;
+  const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  const gn=ac.createGain();gn.gain.value=g;
+  src.connect(f).connect(gn).connect(ac.destination);src.start();
+  tone(72,0.18,"sine",0.14);
 }
 const SCALE=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
-function burst(a,n=18){
-  const{u,x0,y0}=geom();const x=x0+a.x2*u,y=y0+a.y2*u;
-  rings.push({x,y,r:8,color:a.color,life:1});
-  for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,r:2+Math.random()*4,color:a.color,life:1});
+function headXY(a){const{u,x0,y0}=geom(),h=a.cells[a.cells.length-1];return[x0+h[0]*u,y0+h[1]*u]}
+function burst(a,n=26,power=9){
+  const[x,y]=headXY(a);
+  rings.push({x,y,r:10,color:a.color,life:1});
+  rings.push({x,y,r:2,color:"#ffffff",life:0.9});
+  for(let i=0;i<n;i++){const ang=Math.random()*Math.PI*2,sp=(0.3+Math.random())*power;
+    particles.push({x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-1.5,
+      r:2+Math.random()*4,color:Math.random()<0.25?"#ffffff":a.color,life:1,spark:Math.random()<0.55})}
 }
-let fxRunning=false,viewScale=1,viewX=0,viewY=0;
+function floatText(x,y,text,color,size=34){texts.push({x,y,text,color,size,life:1.15})}
+let fxRunning=false;
 function tickFx(){
   if(fxRunning)return;fxRunning=true;
   (function frame(){
-    particles=particles.filter(p=>p.life>0);rings=rings.filter(r=>r.life>0);
-    for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.vx*=0.985;p.life-=0.028}
-    for(const r of rings){r.r+=5.5;r.life-=0.05}
+    particles=particles.filter(p=>p.life>0);rings=rings.filter(r=>r.life>0);texts=texts.filter(t=>t.life>0);
+    for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.14;p.vx*=0.985;p.life-=0.026}
+    for(const r of rings){r.r+=7;r.life-=0.05}
+    for(const t of texts){t.y-=1.1;t.life-=0.02}
     if(zoomPulse>0)zoomPulse=Math.max(0,zoomPulse-0.045);
+    if(shakeMag>0)shakeMag*=0.86;
+    if(flashA>0)flashA*=0.82;
     draw();
-    if(particles.length||rings.length||zoomPulse>0)requestAnimationFrame(frame);else fxRunning=false;
+    if(particles.length||rings.length||texts.length||zoomPulse>0||shakeMag>0.3||flashA>0.02)
+      requestAnimationFrame(frame);
+    else{fxRunning=false;shakeMag=0;flashA=0;draw()}
   })();
 }
 function tap(a){
   if(animating||a.out)return;
   const blocker=blockerOf(a,arrows,size);
+  const[hx,hy]=headXY(a);
   if(blocker){
-    moves++;combo=0;hearts--;a.shake=1;blocker.flash=1;tone(150,0.16,"square",0.05);
-    if(navigator.vibrate)navigator.vibrate([35,40,35]);
-    const t0=Date.now();(function anim(){const k=1-(Date.now()-t0)/440;a.shake=Math.max(0,k);blocker.flash=Math.max(0,k);draw();if(k>0)requestAnimationFrame(anim)})();
-    if(hearts<=0){
-      $("msg").textContent="Sem corações — a fase recomeça. Observe as linhas até a borda.";
-      tone(220,.3,"triangle",.08);setTimeout(()=>load(level),900);
-    }else $("msg").textContent="Bloqueada — quem segura essa seta está piscando. −1 coração.";
-    hud();return;
+    /* batida: avança pelo próprio caminho, bate no bloqueador e volta */
+    moves++;combo=0;
+    const occ=new Map();
+    for(const b of arrows){if(b===a||b.out)continue;b.cells.forEach(c=>occ.set(c[0]+","+c[1],b))}
+    let gap=1;for(const c of rayCells(a,size)){if(occ.has(c))break;gap++}
+    const reach=Math.max(0.25,gap-0.38);
+    const[dx,dy]=headDir(a),{u,x0,y0}=geom(),h=a.cells[a.cells.length-1];
+    const ix=x0+(h[0]+dx*(reach+0.4))*u,iy=y0+(h[1]+dy*(reach+0.4))*u;
+    animating=true;
+    const dur=REDUCED?80:300+reach*70,t0=Date.now();let hit=false;
+    (function anim(){
+      const k=Math.min(1,(Date.now()-t0)/dur);
+      if(k<0.42){const t=k/0.42;a.travel=reach*t*t}
+      else{
+        if(!hit){hit=true;hearts--;blocker.flash=1;
+          punch(0.26,0.16);tone(110,0.2,"square",0.07);
+          if(navigator.vibrate)navigator.vibrate([55,35,85]);
+          if(!REDUCED){shakeMag=15;flashA=0.26;flashColor="244,63,94"}
+          rings.push({x:ix,y:iy,r:8,color:"#fb7185",life:1});
+          for(let i=0;i<26;i++){const ang=Math.random()*Math.PI*2,sp=(0.3+Math.random())*9;
+            particles.push({x:ix,y:iy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-1.5,
+              r:2+Math.random()*3.6,color:Math.random()<0.3?"#ffffff":a.color,life:1,spark:Math.random()<0.6})}
+          floatText(ix,iy-26,"−1 ♥","#fb7185",32);
+          tickFx();hud();
+        }
+        const t=(k-0.42)/0.58;
+        a.travel=reach*Math.max(0,(1-t)*(1-t)-0.12*Math.sin(t*Math.PI)*(1-t));
+        blocker.flash=Math.max(0,1-t);
+      }
+      draw();
+      if(k<1)requestAnimationFrame(anim);
+      else{a.travel=0;animating=false;draw();
+        if(hearts<=0){
+          $("msg").textContent="Sem corações — a fase recomeça. Observe as linhas até a borda.";
+          tone(220,.3,"triangle",.08);setTimeout(()=>load(level),950);
+        }else $("msg").textContent="Bateu no bloqueador — ele está piscando. −1 coração.";
+        hud();}
+    })();
+    return;
   }
   animating=true;history.push(a);moves++;combo++;bestCombo=Math.max(bestCombo,combo);
+  punch(0.1+Math.min(0.1,combo*0.012),0.1);
   tone(SCALE[Math.min(SCALE.length-1,combo-1)],0.16,"sine",0.1);
-  if(navigator.vibrate)navigator.vibrate(12);
-  const dur=REDUCED?60:520,t0=Date.now(),{u,x0,y0}=geom();
+  if(navigator.vibrate)navigator.vibrate(combo>=4?[16,30,26]:14);
+  if(!REDUCED){shakeMag=Math.min(11,4+combo*1.1);flashA=Math.min(0.16,0.05+combo*0.014);flashColor="255,255,255"}
+  burst(a,20+combo*3,8+combo*0.7);
+  if(combo>=2)floatText(hx,hy-30,"COMBO ×"+combo,a.color,30+Math.min(22,combo*3));
+  const dist=size+a.cells.length+2;
+  const dur=REDUCED?70:380+dist*26,t0=Date.now(),{u,x0,y0}=geom();
   (function anim(){
     const k=Math.min(1,(Date.now()-t0)/dur);
-    const e=k*k*(0.4+0.6*k);
-    a.travel=e*(size+2.5);a.alpha=1-Math.max(0,k-0.55)/0.45;
-    if(!REDUCED&&k<0.9){
-      const dx=Math.sign(a.x2-a.x1),dy=Math.sign(a.y2-a.y1);
-      particles.push({x:x0+a.x2*u+dx*u*a.travel,y:y0+a.y2*u+dy*u*a.travel,
-        vx:-dx*1.6+(Math.random()-.5)*1.6,vy:-dy*1.6+(Math.random()-.5)*1.6,
-        r:2.4+Math.random()*3,color:a.color,life:0.9});
+    const e=k*k*(0.35+0.65*k);
+    a.travel=e*dist;a.alpha=1-Math.max(0,k-0.6)/0.4;
+    if(!REDUCED&&k<0.92){
+      const pts=bodyPoints(a);
+      for(let i=0;i<2;i++){
+        const p=pts[Math.floor(Math.random()*pts.length)];
+        particles.push({x:x0+p[0]*u,y:y0+p[1]*u,vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4,
+          r:2+Math.random()*3.4,color:a.color,life:0.85,spark:Math.random()<0.4});
+      }
     }
     draw();tickFx();
     if(k<1)requestAnimationFrame(anim);
-    else{a.out=true;a.alpha=0;animating=false;burst(a);zoomPulse=REDUCED?0:1;tickFx();hud();
+    else{a.out=true;a.alpha=0;animating=false;burst(a,14,7);zoomPulse=REDUCED?0:1;tickFx();hud();
       if(arrows.every(x=>x.out))solved();
       else $("msg").textContent=combo>=4?"Combo ×"+combo+"! Continue na sequência.":"Boa. Continue liberando.";}
   })();
@@ -279,20 +455,30 @@ function solved(){
   unlocked=Math.max(unlocked,Math.min(MAXLEVEL,level+1));localStorage.setItem("tapaway.unlocked",unlocked);
   $("btnNext").disabled=level>=MAXLEVEL;
   $("msg").innerHTML="Fase concluída! <span class='stars'>"+"★".repeat(stars)+"☆".repeat(3-stars)+"</span> "+score+" pontos · melhor combo ×"+bestCombo+" · "+sec+"s"+(score>prev?" · novo recorde!":"");
-  [660,880,1180,1560].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*130));
-  if(navigator.vibrate)navigator.vibrate([20,60,20,60,60]);
-  for(const a of arrows)burst(a,10);
-  for(let i=0;i<70;i++)particles.push({x:Math.random()*cv.width,y:-10-Math.random()*120,
-    vx:(Math.random()-.5)*2,vy:2.5+Math.random()*3,r:2.5+Math.random()*3.5,
-    color:COLORS[i%8],life:1.6});
+  punch(0.22,0.2);
+  [660,880,1180,1560].forEach((f,i)=>setTimeout(()=>tone(f,.24),i*130));
+  if(navigator.vibrate)navigator.vibrate([25,60,25,60,90]);
+  if(!REDUCED){shakeMag=14;flashA=0.3;flashColor="255,240,200"}
+  floatText(cv.width/2,cv.height/2-10,"FASE LIMPA!","#fbbf24",54);
+  for(const a of arrows)burst(a,12,9);
+  for(let i=0;i<150;i++)particles.push({x:Math.random()*cv.width,y:-10-Math.random()*160,
+    vx:(Math.random()-.5)*3,vy:2.5+Math.random()*4,r:2.5+Math.random()*4,
+    color:COLORS[i%8],life:1.7,spark:Math.random()<0.3});
   zoomPulse=REDUCED?0:1;tickFx();hud();buildLevels();
+  const isNewCard=grantCard(level);
+  setTimeout(()=>showCardReveal(level,isNewCard),REDUCED?150:1050);
 }
-function distSeg(px,py,a){const dx=a.x2-a.x1,dy=a.y2-a.y1;const t=Math.max(0,Math.min(1,((px-a.x1)*dx+(py-a.y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-a.x1-t*dx,py-a.y1-t*dy)}
+function distSeg(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1;
+  const t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(px-x1-t*dx,py-y1-t*dy);
+}
 let pointers=new Map(),gesture=null,suppressTap=false;
 function canvasPoint(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*cv.width,y:(e.clientY-r.top)/r.height*cv.height}}
 function zoomAt(x,y,next){const old=viewScale;next=Math.max(1,Math.min(2.8,next));viewX=x-cv.width/2-(x-cv.width/2-viewX)*next/old;viewY=y-cv.height/2-(y-cv.height/2-viewY)*next/old;viewScale=next}
 cv.addEventListener("pointerdown",e=>{
-  cv.setPointerCapture(e.pointerId);const p=canvasPoint(e);pointers.set(e.pointerId,p);
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  const p=canvasPoint(e);pointers.set(e.pointerId,p);
   if(pointers.size===1){gesture={start:p,last:p,moved:false};suppressTap=false}
   else if(pointers.size===2){const q=[...pointers.values()];gesture={pinch:true,distance:Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y),scale:viewScale};suppressTap=true}
 });
@@ -304,7 +490,17 @@ cv.addEventListener("pointermove",e=>{
 function releasePointer(e){
   if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
   if(pointers.size===0){
-    if(gesture&&!gesture.pinch&&!gesture.moved&&!suppressTap){const x=(p.x-cv.width/2-viewX)/viewScale+cv.width/2,y=(p.y-cv.height/2-viewY)/viewScale+cv.height/2,{u,x0,y0}=geom(),px=(x-x0)/u,py=(y-y0)/u;let hit=null,best=0.55;for(const a of arrows){if(a.out)continue;const d=distSeg(px,py,a);if(d<best){best=d;hit=a}}if(hit)tap(hit)}
+    if(gesture&&!gesture.pinch&&!gesture.moved&&!suppressTap){
+      const x=(p.x-cv.width/2-viewX)/viewScale+cv.width/2,y=(p.y-cv.height/2-viewY)/viewScale+cv.height/2;
+      const{u,x0,y0}=geom(),px=(x-x0)/u,py=(y-y0)/u;
+      let hit=null,best=0.52;
+      for(const a of arrows){if(a.out)continue;
+        for(let i=1;i<a.cells.length;i++){
+          const d=distSeg(px,py,a.cells[i-1][0],a.cells[i-1][1],a.cells[i][0],a.cells[i][1]);
+          if(d<best){best=d;hit=a}
+        }}
+      if(hit)tap(hit);
+    }
     gesture=null;suppressTap=false;
   }else if(pointers.size===1){const q=[...pointers.values()][0];gesture={start:q,last:q,moved:true};suppressTap=true}
 }
@@ -327,7 +523,114 @@ $("btnRestart").onclick=()=>load(level);
 $("btnNext").onclick=()=>load(level+1);
 $("btnSound").onclick=()=>{soundOn=!soundOn;localStorage.setItem("tapaway.sound",soundOn?"1":"0");$("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";if(soundOn)tone(880,.1)};
 $("btnSound").textContent=soundOn?"🔊 Som":"🔇 Som";
+window.__tapaway={get arrows(){return arrows},get size(){return size},isClear:a=>isClear(a,arrows,size),load,geom};
 load(Math.min(level,unlocked));
+
+/* Cartas de santos: uma por fase, álbum do jogador */
+const SAINTS=[["São Pedro", "Apóstolo · as chaves", "key"], ["São Paulo", "Apóstolo dos gentios", "sword"], ["Santo André", "Apóstolo · a cruz em X", "cross"], ["São Tiago Maior", "Apóstolo · a concha", "shell"], ["São João Evangelista", "Apóstolo · a águia", "star"], ["São Filipe", "Apóstolo", "cross"], ["São Bartolomeu", "Apóstolo e mártir", "cross"], ["São Mateus", "Evangelista", "book"], ["São Tomé", "Apóstolo", "hand"], ["São Judas Tadeu", "Apóstolo das causas difíceis", "flame"], ["São Simão", "Apóstolo", "saw"], ["São Matias", "Apóstolo", "axe"], ["Nossa Senhora Aparecida", "Padroeira do Brasil", "crown"], ["Santa Maria", "Mãe de Deus", "lily"], ["São José", "Guardião da Sagrada Família", "lily"], ["São João Batista", "Precursor", "lamb"], ["Santa Ana", "Mãe de Maria", "book"], ["São Joaquim", "Pai de Maria", "staff"], ["Santa Isabel", "Mãe de João Batista", "heart"], ["São Zacarias", "Sacerdote", "flame"], ["Santo Estêvão", "Primeiro mártir", "stone"], ["São Lourenço", "Diácono e mártir", "flame"], ["Santa Cecília", "Padroeira da música", "music"], ["Santa Águeda", "Virgem e mártir", "palm"], ["Santa Luzia", "Padroeira da visão", "eye"], ["São Sebastião", "Mártir · as flechas", "arrow"], ["São Jorge", "Mártir · o dragão", "sword"], ["Santa Bárbara", "Mártir · a torre", "tower"], ["São Nicolau", "Bispo generoso", "gift"], ["Santa Catarina de Alexandria", "Mártir · a roda", "wheel"], ["São Cristóvão", "Padroeiro dos viajantes", "staff"], ["Santo Antônio de Pádua", "Doutor da Igreja", "lily"], ["São Francisco de Assis", "O pobrezinho de Assis", "dove"], ["Santa Clara de Assis", "Fundadora das Clarissas", "sun"], ["São Domingos de Gusmão", "Fundador dos Dominicanos", "star"], ["São Tomás de Aquino", "Doutor Angélico", "book"], ["Santo Agostinho", "Bispo e doutor", "heart"], ["Santa Mônica", "Mãe perseverante", "tear"], ["São Bento", "Pai dos monges do Ocidente", "cross"], ["Santa Escolástica", "Irmã de São Bento", "dove"], ["São Gregório Magno", "Papa e doutor", "dove"], ["São Leão Magno", "Papa e doutor", "lion"], ["Santa Teresa de Ávila", "Doutora da Igreja", "flame"], ["São João da Cruz", "Doutor místico", "cross"], ["Santa Teresinha do Menino Jesus", "Pequena via do amor", "rose"], ["São Padre Pio", "Estigmas e confissão", "cross"], ["Santa Faustina Kowalska", "Apóstola da Misericórdia", "rays"], ["São Maximiliano Kolbe", "Mártir da caridade", "crown"], ["Santa Rita de Cássia", "Santa das causas impossíveis", "rose"], ["Santa Filomena", "Virgem e mártir", "anchor"], ["São Expedito", "Causas urgentes", "palm"], ["Santa Edwiges", "Padroeira dos endividados", "church"], ["São Longuinho", "O soldado da lança", "spear"], ["Santa Dulce dos Pobres", "Anjo bom da Bahia", "heart"], ["São Frei Galvão", "Primeiro santo brasileiro", "pill"], ["Santo André de Soveral", "Mártir do Brasil", "palm"], ["Santa Paulina", "Fundadora no Brasil", "cross"], ["São José de Anchieta", "Apóstolo do Brasil", "book"], ["São Carlo Acutis", "Jovem da Eucaristia", "host"], ["Santa Bernadete Soubirous", "Vidente de Lourdes", "spring"], ["Nossa Senhora de Lourdes", "Saúde dos enfermos", "spring"], ["Nossa Senhora de Fátima", "Mãe do Rosário", "rosary"], ["Nossa Senhora do Carmo", "Escapulário", "scapular"], ["Nossa Senhora das Graças", "Medalha Milagrosa", "rays"], ["Santa Catarina Labouré", "Medalha Milagrosa", "medal"], ["São Vicente de Paulo", "Pai dos pobres", "heart"], ["Santa Luísa de Marillac", "Serva dos pobres", "heart"], ["São Camilo de Léllis", "Padroeiro dos enfermos", "cross"], ["São João Bosco", "Pai e mestre da juventude", "star"], ["São Domingos Sávio", "Jovem santo", "lily"], ["Santa Maria Goretti", "Mártir da pureza", "lily"], ["São Tarcísio", "Mártir da Eucaristia", "host"], ["Santa Inês", "Virgem e mártir", "lamb"], ["São Pancrácio", "Jovem mártir", "palm"], ["Santa Perpétua", "Mártir de Cartago", "palm"], ["Santa Felicidade", "Mártir de Cartago", "palm"], ["São Cipriano", "Bispo de Cartago", "book"], ["Santo Atanásio", "Defensor da fé", "book"], ["São Basílio Magno", "Doutor da Igreja", "book"], ["São João Crisóstomo", "Boca de ouro", "book"], ["Santo Ambrósio", "Bispo de Milão", "hive"], ["São Jerônimo", "Tradutor da Bíblia", "lion"], ["Santa Helena", "Descobriu a Santa Cruz", "cross"], ["São Martinho de Tours", "Partilhou o manto", "cloak"], ["São Patrício", "Apóstolo da Irlanda", "clover"], ["Santa Brígida da Irlanda", "Abadessa", "flame"], ["Santo Antônio Abade", "Pai do deserto", "staff"], ["Santa Maria Egipcíaca", "Penitente do deserto", "cross"], ["São Francisco Xavier", "Apóstolo do Oriente", "cross"], ["São Inácio de Loyola", "Fundador dos Jesuítas", "sun"], ["Santa Teresa de Calcutá", "Missionária da Caridade", "heart"], ["São João Paulo II", "Papa peregrino", "cross"], ["Santa Gianna Beretta Molla", "Mãe e médica", "heart"], ["São Josemaria Escrivá", "Santidade no cotidiano", "rose"], ["Santa Josefina Bakhita", "Liberdade e perdão", "chain"], ["São Martinho de Porres", "Humildade e caridade", "broom"], ["Santa Rosa de Lima", "Primeira santa das Américas", "rose"], ["São Juan Diego", "Vidente de Guadalupe", "tilma"], ["Nossa Senhora de Guadalupe", "Padroeira das Américas", "stars"], ["São Miguel Arcanjo", "Príncipe da milícia celeste", "sword"]];
+const SYM={
+cross:'<path d="M12 3v18M7 9h10"/>',star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>',
+shell:'<path d="M12 20c-5 0-8-3.4-8-8 0-5 4-9 8-9s8 4 8 9c0 4.6-3 8-8 8zM12 20V6M6.5 16L9 7M17.5 16L15 7"/>',
+book:'<path d="M5 4h13v16H5zM5 4c2 1.6 4.6 1.6 7 0 2.4 1.6 5 1.6 7 0v16c-2-1.6-4.6-1.6-7 0-2.4-1.6-5-1.6-7 0zM12 4v16"/>',
+hand:'<path d="M8 21v-8M8 13V6a1.6 1.6 0 013.2 0V5a1.6 1.6 0 013.2 0v1a1.6 1.6 0 013.2 0v6c0 5-3 9-7.6 9S8 18 8 13z"/>',
+flame:'<path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 009 0c0-2-1-3.4-2-5-.4 1.4-1.2 2.2-2.4 2.6C13.4 8 13 5.4 12 3z"/>',
+saw:'<path d="M4 16l12-9 4 4-12 9zM8 17l1.5 1.5M11 14.5l1.5 1.5M14 12l1.5 1.5"/>',
+axe:'<path d="M6 21L16 7M13 3c3 1 5 3.4 5.4 7L14 12c-1.6-2.8-1.8-6-1-9z"/>',
+crown:'<path d="M4 18l-1-9 5.5 4L12 5l3.5 8L21 9l-1 9zM4 21h16"/>',
+lily:'<path d="M12 21v-8M12 13c-4 0-7-2.6-7-7 3.4 0 6 1.8 7 4.4C13 7.8 15.6 6 19 6c0 4.4-3 7-7 7zM12 13c-1-3.4-.6-7 0-10 1.6 2.6 2 6.6 0 10z"/>',
+rose:'<path d="M12 21v-7M12 14c-3.4 0-5.6-2-5.6-5C6.4 5.6 9 3.6 12 3.6S17.6 5.6 17.6 9c0 3-2.2 5-5.6 5zM9.4 8.4a2.8 2.8 0 015.2 1.4c0 1.8-1.4 2.8-3 2.4"/>',
+lamb:'<circle cx="10" cy="13" r="5"/><circle cx="17" cy="10" r="2.6"/><path d="M7 18v3M13 18v3M15 7.6c.6-1.6 2-2.4 3.4-2.2"/>',
+stone:'<path d="M5 17l3-8 8-3 4 6-3 6H8z"/>',
+music:'<path d="M9 18V6l10-2v11M9 18a3 3 0 11-6 0 3 3 0 016 0zM19 15a3 3 0 11-6 0 3 3 0 016 0z"/>',
+eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>',
+arrow:'<path d="M4 20L19 5M19 5h-6M19 5v6M7 14l3 3M10 11l3 3"/>',
+sword:'<path d="M5 19L16.5 7.5M14 4l6 6-3.5.6L14 8zM5 19l-1.6 1.6M8 13l3 3"/>',
+tower:'<path d="M7 21V7M17 21V7M7 7h10M7 7l-1.6-3.4h4L10.6 7M13.4 7l1.2-3.4h4L17 7M10.4 21v-4a1.8 1.8 0 013.2 0v4"/>',
+gift:'<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-4 0-5.4-1.4-5.4-3C6.6 2.4 8 1.6 9.2 2.2 11 3 12 5.4 12 7zm0 0c4 0 5.4-1.4 5.4-3 0-1.6-1.4-2.4-2.6-1.8C13 3 12 5.4 12 7z"/>',
+wheel:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2"/><path d="M12 3.4v6.6M12 14v6.6M3.4 12H10M14 12h6.6M6 6l4.6 4.6M13.4 13.4L18 18M18 6l-4.6 4.6M10.6 13.4L6 18"/>',
+staff:'<path d="M14 21V6a3.4 3.4 0 10-6.8 0"/>',
+dove:'<path d="M4 15c5 1 9-1 11-5l4-3-1.4 4.4C19 15 15 19 10 19c-2.4 0-4.6-1.4-6-4zM8 12c1.8-3.4 5-5.4 9-5.4M15 9h.01"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/>',
+heart:'<path d="M12 20.4S4 15.4 4 9.6A4.4 4.4 0 0112 6a4.4 4.4 0 018 3.6c0 5.8-8 10.8-8 10.8z"/>',
+tear:'<path d="M12 3.4c2.8 4.4 5.4 7.8 5.4 11a5.4 5.4 0 11-10.8 0c0-3.2 2.6-6.6 5.4-11z"/>',
+lion:'<circle cx="12" cy="12" r="5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1M9.6 11h.01M14.4 11h.01M10 14.6c.7.6 3.3.6 4 0"/>',
+rays:'<path d="M12 12V3M12 12l6.4-6.4M12 12H3M12 12l-6.4 6.4M12 12v9M12 12l6.4 6.4M12 12h9M12 12L5.6 5.6"/><circle cx="12" cy="12" r="2.4"/>',
+anchor:'<circle cx="12" cy="5" r="2.4"/><path d="M12 7.4V21M5 13H2.8c.6 4.6 4.4 8 9.2 8s8.6-3.4 9.2-8H19M5 13l-1.4-3M19 13l1.4-3M8.4 10.6h7.2"/>',
+palm:'<path d="M12 21c0-6 .6-10 2-14M14 7C11 4.4 7 3.6 3.6 5 6 8 9.6 9 13 8.4M14.4 6.6C16 3.4 19 2 21.4 2.8c-.8 3.4-3.4 5.4-7 5.4M13.6 8.2c-3.8-.8-7.4.6-9.6 3.4 3.4 1.6 7 .8 9.6-1.6"/>',
+church:'<path d="M12 2.6v4M10 4.6h4M5 21V11l7-4.4L19 11v10M3.4 21h17.2M10 21v-4.4a2 2 0 014 0V21"/>',
+pill:'<rect x="3.4" y="8.6" width="17.2" height="7" rx="3.5" transform="rotate(-32 12 12)"/><path d="M9.2 8.2l5.6 7.6"/>',
+host:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7v10M8.4 10.4h7.2"/>',
+spring:'<path d="M3 9c3-2.6 6-2.6 9 0s6 2.6 9 0M3 14.4c3-2.6 6-2.6 9 0s6 2.6 9 0M3 19.8c3-2.6 6-2.6 9 0s6 2.6 9 0"/>',
+rosary:'<circle cx="12" cy="10" r="6.4" stroke-dasharray="0.1 3.4" stroke-width="3"/><path d="M12 16.4V21M9.8 18.6h4.4"/>',
+scapular:'<path d="M8 3v10M16 3v10M5.6 13h12.8v8H5.6zM12 15.4v4M10.2 16.8h3.6"/>',
+medal:'<circle cx="12" cy="14.6" r="5.6"/><path d="M8.6 10L6 3h4l2 4.4L14 3h4l-2.6 7M12 11.4v6M10 13.4h4"/>',
+clover:'<circle cx="8.6" cy="8.6" r="3.6"/><circle cx="15.4" cy="8.6" r="3.6"/><circle cx="12" cy="14.6" r="3.6"/><path d="M12 16.6c0 2.4-.8 4-2.4 5.4"/>',
+cloak:'<path d="M7 4c3.4 1.6 6.6 1.6 10 0l2.4 13c-4.8 2-9.9 2-14.8 0zM12 6v13"/>',
+hive:'<path d="M7 9h10l1.6 4-1.6 4H7L5.4 13zM8.6 5.4h6.8M9.4 17v2.6M14.6 17v2.6M12 17v3"/>',
+chain:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 10-5.7-5.7l-1.4 1.4M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 105.7 5.7l1.4-1.4"/>',
+broom:'<path d="M15.4 3.4L9 13M9 13l-3.4 7.4M9 13l.4 7.8M9 13l4 6.8M9 13l-6.8 3.8M9 13l7.4 2"/>',
+tilma:'<path d="M6 3.4h12V21H6zM12 8v7M9.6 10.6h4.8M9 18.4h6"/>',
+stars:'<path d="M7 5l1 2.2 2.4.3-1.8 1.7.5 2.4L7 10.4 4.9 11.6l.5-2.4L3.6 7.5 6 7.2zM17 12l1 2.2 2.4.3-1.8 1.7.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.7 2.4-.3zM15.4 3.4l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/>',
+spear:'<path d="M12 21V8M12 8c-2-2.4-2-5 0-7 2 2 2 4.6 0 7zM8.4 12h7.2"/>',
+pillar:'<path d="M6 4h12M6 20h12M8.4 4v16M15.6 4v16M12 4v16"/>',
+key:'<circle cx="8" cy="14" r="4.6"/><path d="M11.4 10.6L20 2M16.4 5.6l3 3M13.4 8.6l2.4 2.4"/>'
+};
+function rarityOf(lv){
+  if(lv>=86)return["Lendária","#f59e0b"];
+  if(lv>=56)return["Épica","#a78bfa"];
+  if(lv>=26)return["Rara","#38c6d9"];
+  return["Comum","#94a3b8"];
+}
+function ownedCards(){try{return new Set(JSON.parse(localStorage.getItem("tapaway.cards")||"[]"))}catch(e){return new Set()}}
+function saveCards(set){localStorage.setItem("tapaway.cards",JSON.stringify([...set]))}
+function cardHTML(lv,owned=true){
+  const[name,title,sym]=SAINTS[lv-1];
+  const[rar,rc]=rarityOf(lv);
+  if(!owned)return `<div class="saint-card locked"><div class="sc-num">${String(lv).padStart(3,"0")}</div>
+    <svg viewBox="0 0 100 120" class="sc-fig"><ellipse cx="50" cy="26" rx="17" ry="6" fill="none" stroke="#475569" stroke-width="3"/>
+    <circle cx="50" cy="34" r="11" fill="#1e293b"/><path d="M28 112c2-30 8-48 22-56 14 8 20 26 22 56z" fill="#1e293b"/>
+    <text x="50" y="92" text-anchor="middle" font-size="26" font-weight="900" fill="#475569">?</text></svg>
+    <div class="sc-name">???</div><div class="sc-title">Fase ${lv}</div></div>`;
+  return `<div class="saint-card" style="--rc:${rc}">
+    <div class="sc-num">${String(lv).padStart(3,"0")} · ${rar}</div>
+    <svg viewBox="0 0 100 120" class="sc-fig">
+      <defs><linearGradient id="robe${lv}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${rc}" stop-opacity=".85"/><stop offset="1" stop-color="#22334f"/></linearGradient></defs>
+      <ellipse cx="50" cy="24" rx="18" ry="6.5" fill="none" stroke="#fbbf24" stroke-width="3.4"/>
+      <circle cx="50" cy="34" r="11" fill="#fde8d7"/>
+      <path d="M27 114c2-32 9-50 23-58 14 8 21 26 23 58z" fill="url(#robe${lv})" stroke="rgba(255,255,255,.35)" stroke-width="1.6"/>
+      <path d="M38 66c4 6 8 9 12 9s8-3 12-9" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/>
+      <g transform="translate(38,76) scale(1)" fill="none" stroke="#fde68a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${SYM[sym]||SYM.cross}</g>
+    </svg>
+    <div class="sc-name">${name}</div><div class="sc-title">${title}</div></div>`;
+}
+function grantCard(lv){
+  const set=ownedCards();const isNew=!set.has(lv);
+  if(isNew){set.add(lv);saveCards(set)}
+  return isNew;
+}
+function showCardReveal(lv,isNew){
+  const ov=$("cardReveal");
+  $("cardRevealInner").innerHTML=
+    `<div class="cr-kicker">${isNew?"✦ Nova carta conquistada ✦":"Carta da fase"}</div>`+
+    cardHTML(lv,true)+
+    `<div class="cr-count">Álbum: ${ownedCards().size}/100 cartas</div>
+     <div class="cr-actions"><button class="chip" id="crAlbum">Ver álbum</button>
+     <button class="chip cr-next" id="crClose">${lv<MAXLEVEL?"Próxima fase →":"Fechar"}</button></div>`;
+  ov.classList.add("open");
+  if(!REDUCED){const el=$("cardRevealInner");el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}
+  $("crClose").onclick=()=>{ov.classList.remove("open");if(lv<MAXLEVEL)load(lv+1)};
+  $("crAlbum").onclick=()=>{ov.classList.remove("open");openAlbum()};
+}
+function openAlbum(){
+  const set=ownedCards();
+  $("albumCount").textContent=set.size+"/100 cartas conquistadas";
+  $("albumGrid").innerHTML=SAINTS.map((_,i)=>cardHTML(i+1,set.has(i+1))).join("");
+  $("album").classList.add("open");
+  $("album").scrollTop=0;
+}
+$("btnAlbum").onclick=openAlbum;
+$("albumClose").onclick=()=>$("album").classList.remove("open");
 
 (async()=>{
   const status=$("status");
@@ -342,7 +645,7 @@ load(Math.min(level,unlocked));
     if(!apk)throw 0;
     $("download").href=apk.browser_download_url;
     $("downloadLabel").textContent="Baixar APK · "+rel.tag_name.replace("tapaway-","");
-    status.textContent="Versão mais recente: "+rel.tag_name+" · "+(apk.size/1024).toFixed(0)+" KB. A atualização sobre uma instalação existente depende da mesma chave de assinatura.";
+    status.textContent="Versão mais recente: "+rel.tag_name+" · "+(apk.size/1024/1024).toFixed(1)+" MB. Quem já tem o app é avisado dentro dele.";
   }catch(e){status.textContent="Não consegui consultar a versão agora — o botão leva às versões no GitHub."}
 })();
 </script>
