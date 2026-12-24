@@ -1,6 +1,6 @@
 /* Sinth WebOS — desktop elegante em vidro petróleo (preto,
    branco, azul claro e cinza), em programação web,
-   com Linux de verdade dentro: kernel 7.3 bootando em emulador x86 (v86/
+   com Linux de verdade dentro: kernel Debian 13 amd64 bootando em emulador x86-64 (v86_64/
    WebAssembly), ambiente Debian GNU/Linux 13 (trixie) sobre kernel Linux x86.
    Nada aqui é shell simulado: o Terminal fala com a serial do kernel.
    O painel é só do sistema — sem barra para outros projetos. */
@@ -710,65 +710,7 @@
       });
     };
   }
-  /* Diagnóstico temporário de boot: coleta apenas metadados técnicos, nunca entrada do terminal. */
-  var SINTH_DIAG_KEY = "sinth.webos.session-diagnostic.v1";
-  var sinthDiag = (function () {
-    var data;
-    try { data = JSON.parse(localStorage.getItem(SINTH_DIAG_KEY) || "null"); } catch (e) {}
-    if (!data || data.version !== 1 || data.status === "completed") {
-      data = { version: 1, sessionId: "sinth-" + Date.now().toString(36), startedAt: new Date().toISOString(),
-        status: "collecting", environment: { userAgent: navigator.userAgent, platform: navigator.platform || "",
-          language: navigator.language, online: navigator.onLine, viewport: { width: innerWidth, height: innerHeight },
-          deviceMemoryGB: navigator.deviceMemory || null, hardwareConcurrency: navigator.hardwareConcurrency || null,
-          wasm: typeof WebAssembly !== "undefined" }, events: [] };
-    }
-    function save() { try { localStorage.setItem(SINTH_DIAG_KEY, JSON.stringify(data)); } catch (e) {} }
-    function add(type, detail) {
-      data.events.push({ at: new Date().toISOString(), ms: Math.round(performance.now()), type: type,
-        detail: String(detail || "").slice(0, 700) });
-      if (data.events.length > 250) data.events.shift();
-      save();
-    }
-    function report() {
-      data.finishedAt = new Date().toISOString();
-      data.environment.onlineAtExport = navigator.onLine;
-      data.environment.serviceWorker = navigator.serviceWorker ? "supported" : "unsupported";
-      data.environment.memory = performance.memory ? { usedJSHeapSize: performance.memory.usedJSHeapSize,
-        totalJSHeapSize: performance.memory.totalJSHeapSize, jsHeapSizeLimit: performance.memory.jsHeapSizeLimit } : null;
-      save();
-      return JSON.stringify(data, null, 2);
-    }
-    save();
-    return { add: add, report: report, data: data };
-  })();
-  sinthDiag.add("session", "Diagnóstico iniciado; versão payload4.");
-  window.addEventListener("error", function (e) {
-    sinthDiag.add("window-error", (e.message || "erro") + " @ " + (e.filename || "") + ":" + (e.lineno || 0) + ":" + (e.colno || 0));
-  });
-  window.addEventListener("unhandledrejection", function (e) {
-    sinthDiag.add("unhandled-rejection", e.reason && (e.reason.stack || e.reason.message) || e.reason || "rejeição sem detalhe");
-  });
-  window.addEventListener("online", function () { sinthDiag.add("network", "online"); });
-  window.addEventListener("offline", function () { sinthDiag.add("network", "offline"); });
-  (function addDiagnosticButton() {
-    function mount() {
-      if (document.getElementById("sinthDiagExport")) return;
-      var b = document.createElement("button");
-      b.id = "sinthDiagExport"; b.type = "button"; b.textContent = "Copiar diagnóstico";
-      b.setAttribute("aria-label", "Copiar relatório técnico da sessão");
-      b.style.cssText = "position:fixed;z-index:2147483647;right:12px;bottom:74px;padding:9px 12px;border:1px solid #75bfff;border-radius:8px;background:#071827;color:#eaf5ff;font:600 12px system-ui;box-shadow:0 4px 18px #0008";
-      b.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        var report = sinthDiag.report();
-        function fallback() { var t=document.createElement("textarea");t.value=report;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy");b.textContent="Diagnóstico copiado";}catch(e){b.textContent="Falha ao copiar";}t.remove(); }
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(report).then(function(){b.textContent="Diagnóstico copiado";},fallback);
-        else fallback();
-        sinthDiag.add("report-export", "Usuário exportou relatório técnico.");
-      });
-      document.body.appendChild(b);
-    }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
-  })();
+  /* Diagnóstico de sessão removido do caminho de inicialização. Logs de boot/kernel continuam no app Logs. */
   function b64ToBuffer(b64) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -779,7 +721,7 @@
     if (!part || !part.size || !Array.isArray(part.chunks) || !part.chunks.length) {
       return Promise.reject(new Error("Manifesto inválido para " + key + "."));
     }
-    sinthDiag.add("payload-start", key + " size=" + part.size + " chunkSize=" + (part.chunk_size || 1500000) + " chunks=" + part.chunks.length);
+    /* boot event already appears in system log */
     var out = new Uint8Array(part.size);
     var chunkSize = part.chunk_size || 1500000;
     var done = 0, received = 0, next = 0, started = performance.now();
@@ -789,18 +731,18 @@
       var filename = part.chunks[index];
       var offset = index * chunkSize;
       var expected = Math.min(chunkSize, part.size - offset);
-      var chunkUrl = "payload/" + filename + "?v=20261224-payload4";
+      var chunkUrl = "payload/" + filename + "?v=20261224-payload5";
       var requestStarted = performance.now();
       return fetch(chunkUrl, { cache: "reload" }).then(function (r) {
-        sinthDiag.add("chunk-response", filename + " HTTP " + r.status + " type=" + (r.headers.get("content-type") || "") + " length=" + (r.headers.get("content-length") || "unknown"));
+        /* boot event already appears in system log */
         if (!r.ok) throw new Error("chunk " + filename + " HTTP " + r.status);
         return r.text();
       }).then(function (encoded) {
         var binary = atob(encoded.trim());
         var bytes = new Uint8Array(binary.length);
         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        if (bytes.length !== expected) { sinthDiag.add("chunk-size-mismatch", filename + " decoded=" + bytes.length + " expected=" + expected + " encodedChars=" + encoded.length + " durationMs=" + Math.round(performance.now()-requestStarted)); throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema."); }
-        if (offset + bytes.length > out.length) { sinthDiag.add("chunk-overflow", filename + " offset=" + offset + " bytes=" + bytes.length + " outLength=" + out.length + " index=" + index); throw new Error("Chunk excede o tamanho declarado: " + filename); }
+        if (bytes.length !== expected) { /* boot event already appears in system log */ throw new Error("Chunk inconsistente: " + filename + " (" + bytes.length + " bytes; esperado " + expected + "). Recarregue a imagem do sistema."); }
+        if (offset + bytes.length > out.length) { /* boot event already appears in system log */ throw new Error("Chunk excede o tamanho declarado: " + filename); }
         out.set(bytes, offset);
         received += bytes.length;
         done++;
@@ -816,7 +758,7 @@
       });
     }
     return Promise.all([worker(), worker(), worker()]).then(function () {
-      sinthDiag.add("payload-complete", key + " received=" + received + " expected=" + part.size);
+      /* boot event already appears in system log */
       if (received !== part.size) throw new Error("Arquivo incompleto: " + key + " (" + received + "/" + part.size + " bytes).");
       if (part.sha256 && window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
         return window.crypto.subtle.digest("SHA-256", out).then(function (hash) {
@@ -947,7 +889,7 @@
           buf += ch;
           if (buf.indexOf("SINTH-OS-BOOT-OK") >= 0) {
             booted = true; booting = false;
-            sinthDiag.add("boot-success", "SINTH-OS-BOOT-OK recebido pela serial.");
+            /* boot event already appears in system log */
             clearTimeout(bootWatchdogTimer); bootWatchdogTimer = null;
             progress(100, "Debian inicializado · terminal liberado.");
             logEvent("init", "kernel Linux x86-64 + Debian 13 no ar; sessão xcape pronta");
@@ -968,7 +910,7 @@
       });
     }).catch(function (err) {
       booting = false;
-      sinthDiag.add("boot-failure", (err && (err.stack || err.message)) || err || "rede indisponível");
+      /* boot event already appears in system log */
       progress(0, "Falha ao iniciar o sistema: " + ((err && err.message) || err || "rede indisponível") + " — confira o registro e toque em Tentar novamente.");
       if (splash) splash.onclick = function () { hideSplash(true); splash.onclick = null; };
       setTimeout(hideSplash, 3500);
