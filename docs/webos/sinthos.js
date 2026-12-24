@@ -66,9 +66,10 @@
   function guestRamMB() {
     if (settings.ram !== "auto") return Math.max(512, parseInt(settings.ram, 10) || 512);
     var h = hw();
-    // Start with a conservative 512 MB profile to reduce browser/WASM allocation
-    // pressure during VM creation. 768 MB and 1 GB remain selectable for Cinnamon.
-    return 512;
+    // Debian 13 rootfs is embedded in a ~181 MB compressed initramfs.
+    // 512 MB leaves too little room for the unpacked rootfs during early boot.
+    // 768 MB is the minimum automatic profile; 1 GB remains selectable.
+    return 768;
   }
 
   /* ---------- programas ---------- */
