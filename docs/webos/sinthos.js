@@ -978,6 +978,22 @@
     }, 3600);
     progress(2, "Preparando o Sinth OS…");
     installRepoRelay();
+    /* Rede do guest: o backend fetch depende de CORS e deb.debian.org
+       nao manda Access-Control-Allow-Origin, entao o apt so funcionava
+       quando um proxy publico instavel respondia. O backend wsproxy
+       (relay publico do v86) da TCP/IP de verdade: DHCP, DNS e HTTPS
+       de ponta a ponta dentro do Debian, sem CORS. Sondamos o relay em
+       paralelo ao download; se ele nao responder, cai para fetch. */
+    var netProbe = new Promise(function (resolve) {
+      var done = false;
+      function finish(ok) { if (!done) { done = true; resolve(ok); } }
+      try {
+        var ws = new WebSocket("wss://relay.widgetry.org/");
+        var to = setTimeout(function () { try { ws.close(); } catch (e) {} finish(false); }, 6000);
+        ws.onopen = function () { clearTimeout(to); try { ws.close(); } catch (e) {} finish(true); };
+        ws.onerror = function () { clearTimeout(to); finish(false); };
+      } catch (e) { finish(false); }
+    });
     ensureSW(); /* em fundo: registrar o SW nao pode atrasar o download */
     progress(5, "Baixando o emulador…");
     Promise.all([
@@ -988,8 +1004,9 @@
       if (manifest.distribution !== "Debian GNU/Linux 13 (trixie)" || manifest.architecture !== "amd64") {
         throw new Error("Imagem incompatível: esperado Debian 13 amd64; recebido " + manifest.distribution + " / " + manifest.architecture + ". Atualize os arquivos do sistema.");
       }
-      return loadImage(manifest);
-    }).then(function (img) {
+      return Promise.all([loadImage(manifest), netProbe]);
+    }).then(function (res) {
+      var img = res[0], relayOk = res[1];
       progress(94, "Alocando " + guestRamMB() + " MB para a máquina virtual x86-64 · imagem Debian " +
         (img.initramfs.byteLength / 1048576).toFixed(1) + " MB…");
       if (!term) makeTerm();
@@ -1005,9 +1022,14 @@
         bzimage: { buffer: img.kernel },
         initrd: { buffer: img.initramfs },
         cmdline: "console=tty0 console=ttyS0,115200 rdinit=/init quiet loglevel=3",
-        net_device: { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
+        net_device: relayOk
+          ? { type: "ne2k", relay_url: "wss://relay.widgetry.org/" }
+          : { type: "ne2k", relay_url: "fetch", cors_proxy: "repo-proxy?url=" },
         autostart: true
       });
+      logEvent("rede", relayOk
+        ? "guest via relay wsproxy (TCP/IP real, DHCP/DNS/HTTPS no Debian)"
+        : "relay wsproxy nao respondeu; guest via backend fetch/CORS (limitado)");
       if (emulator.keyboard_set_status) emulator.keyboard_set_status(focusedId === "cinnamon");
       if (emulator.mouse_set_status) emulator.mouse_set_status(focusedId === "cinnamon");
       clearTimeout(bootWatchdogTimer);
@@ -2091,7 +2113,14 @@
       function waitBoot() {
         if (booted && emulator) {
           setStatus("Debian · " + (action === "install" ? "instalando " : "removendo ") + name + "…");
-          return guestRun("sudo apt-get " + action + " -y " + name + " 2>&1; echo __SINTH_APT_STATUS:$?", 240000)
+          /* a imagem vem sem listas do apt (peso): sem update, todo
+             install falha com "Unable to locate package" */
+          var aptCmd = action === "install"
+            ? "sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " + name
+            : "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y " + name;
+          debStatus = (action === "install" ? "Atualizando índices e instalando " : "Removendo ") + name + " pelo APT… pode levar minutos no guest emulado.";
+          render();
+          return guestRun(aptCmd + " 2>&1; echo __SINTH_APT_STATUS:$?", 900000)
             .then(function (out) {
               debOutput = out;
               if (term) term.write("\r\n" + out + "\r\n");

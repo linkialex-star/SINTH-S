@@ -56,6 +56,34 @@ Correções:
   lote para o xterm, abertura 3D mais leve (menos partículas/DPR,
   30 fps depois que o nome cristaliza).
 
+### Rede do guest e Loja (24/12/2026)
+
+- **Causa da rede quebrada:** o backend `fetch` do v86 depende de CORS,
+  e `deb.debian.org`/`security.debian.org` não enviam
+  `Access-Control-Allow-Origin` (verificado nos headers). O apt só
+  funcionava quando um proxy público instável (codetabs/allorigins)
+  respondia; HTTPS direto do guest pelo backend fetch não existe
+  (ele intercepta HTTP, não TLS).
+- **Correção:** na abertura, a página sonda em paralelo ao download o
+  relay público wsproxy do v86 (`wss://relay.widgetry.org/`, o mesmo
+  preset do copy.sh/v86). Se responder, o guest usa esse backend:
+  TCP/IP de verdade, DHCP/DNS do relay e HTTPS de ponta a ponta
+  dentro do Debian — `curl -I https://deb.debian.org/`, `apt update`
+  e `apt install` nos repositórios oficiais sem CORS nem proxy HTTP.
+  Se o relay não responder em 6 s, cai para o backend fetch anterior.
+  Limites honestos: relay público compartilhado, banda limitada,
+  tráfego do guest passa por ele (HTTPS continua cifrado de ponta a
+  ponta); para uso pesado, o caminho é um relay próprio.
+- **Loja de Apps:** instalar pacote Debian agora roda
+  `apt-get update` antes do install — a imagem vem sem listas do apt
+  (peso de download), então todo install falhava com
+  "Unable to locate package". Mini-apps do desktop instalam na hora
+  (localStorage) e abrem pelo ícone/menu.
+- **Manual/help** agora vem dentro da imagem Debian; antes a página
+  injetava os arquivos pela serial em ~50 capturas logo após o boot,
+  monopolizando o terminal e colidindo com comandos digitados
+  (o `sudo` parecia travado).
+
 ## Sinth OS — terminal com kernel Linux real (atualização de 23/12/2026)
 
 O Sinth WebOS ganhou um **terminal de verdade**: o **Sinth OS 1.0 (WebOS
