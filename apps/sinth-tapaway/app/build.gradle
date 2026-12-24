@@ -1,6 +1,7 @@
 plugins { id 'com.android.application' }
 def runNo = System.getenv("GITHUB_RUN_NUMBER") ?: "0"
 android {
+ buildFeatures { buildConfig true }
  namespace 'com.sinth.tapaway'
  compileSdk 35
  defaultConfig { applicationId 'com.sinth.tapaway'; minSdk 23; targetSdk 35; versionCode 1 + runNo.toInteger(); versionName "0.1." + runNo }
