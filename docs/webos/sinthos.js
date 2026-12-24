@@ -1067,7 +1067,9 @@
             }, 550);
             setStatus("Sinth WebOS · Debian 13 amd64 · kernel Linux · " + guestRamMB() + " MB RAM · xcape@sinth");
             term.focus();
-            setTimeout(installManualInGuest, 6000);
+            /* manual/help ja vem dentro da imagem Debian; injetar pela
+               serial apos o boot monopolizava o terminal. */
+            manualInstalled = true;
             setTimeout(restorePendingPackages, 10000);
           }
         }
