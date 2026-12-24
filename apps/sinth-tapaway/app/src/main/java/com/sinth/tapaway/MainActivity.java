@@ -378,8 +378,8 @@ public class MainActivity extends Activity {
         StringBuilder starText = new StringBuilder();
         for (int i = 0; i < 3; i++) starText.append(i < stars ? "★" : "☆");
         msgLabel.setText("Fase concluída! " + starText + " " + score + " pontos"
-                + (newCard ?  · nova conquista: " + TITLES[wonStage - 1][0] + "!"
-                           :  · título: " + TITLES[wonStage - 1][0])
+                + (newCard ? " · nova conquista: " + TITLES[wonStage - 1][0] + "!"
+                           : " · título: " + TITLES[wonStage - 1][0])
                 + (score > prev ? " · novo recorde!" : ""));
         final int token = loadToken;
         handler.postDelayed(() -> {
