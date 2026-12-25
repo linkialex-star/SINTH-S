@@ -1,0 +1,16 @@
+{
+  "sistema": "Sinth TV — listas M3U",
+  "versao": 1,
+  "atualizado": "2026-12-25",
+  "maxListasUsuario": 4,
+  "identificacao": "A televisao se identifica pelo endereco MAC (exibido nas configuracoes do app Roku). O app envia o MAC no cabecalho X-Sinth-MAC ao buscar a configuracao e substitui {mac} no endereco de configuracao, quando presente.",
+  "listas": [
+    {
+      "id": "sinth",
+      "nome": "Sinth TV (oficial)",
+      "url": "https://linkialex-star.github.io/SINTH-S/tv/sinth.m3u",
+      "canais": 287,
+      "oficial": true
+    }
+  ]
+}

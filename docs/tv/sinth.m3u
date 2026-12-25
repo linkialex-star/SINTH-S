@@ -1,0 +1,575 @@
+#EXTM3U x-tvg-url=""
+#EXTINF:-1 tvg-id="sbt" tvg-chno="2" group-title="Canais Abertos",SBT
+https://cdn.live.br1.jmvstream.com/w/LVW-10801/LVW10801_Xvg4R0u57n/chunklist.m3u8
+#EXTINF:-1 tvg-id="record" tvg-chno="3" group-title="Canais Abertos",Record
+https://cdn-6.nxplay.com.br/RECORD_SP/index.m3u8
+#EXTINF:-1 tvg-id="redetv" tvg-chno="4" group-title="Canais Abertos",RedeTV!
+https://cdn.live.br1.jmvstream.com/webtv/AVJ-15235/playlist/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-brasil" tvg-chno="5" group-title="Canais Abertos",Rede Brasil
+https://redebrasil.nuvemplay.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="tv-a-critica" tvg-chno="6" group-title="Canais Abertos",TV A Crítica
+https://cdn.live.br1.jmvstream.com/w/LVW-20715/LVW20715_50E3x2MCm2/playlist.m3u8
+#EXTINF:-1 tvg-id="amazon-sat" tvg-chno="7" group-title="Canais Abertos",Amazon Sat
+https://amazonsat.brasilstream.com.br/hls/amazonsat/index.m3u8
+#EXTINF:-1 tvg-id="rede-ngt" tvg-chno="8" group-title="Canais Abertos",Rede NGT
+https://isaocorp.cloudecast.com/ngt/index.m3u8
+#EXTINF:-1 tvg-id="rede-meio-norte" tvg-chno="9" group-title="Canais Abertos",Rede Meio Norte
+https://maystreaming.cloudecast.com/redemeio/index.m3u8
+#EXTINF:-1 tvg-id="rba-tv" tvg-chno="10" group-title="Canais Abertos",RBA TV
+https://cdn.live.br1.jmvstream.com/w/LVW-15748/LVW15748_Yed7yzLuRC/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-cidade-verde" tvg-chno="11" group-title="Canais Abertos",TV Cidade Verde
+https://televisaocidadeverde.brasilstream.com.br/hls/televisaocidadeverde/index.m3u8
+#EXTINF:-1 tvg-id="tv-vila-real" tvg-chno="12" group-title="Canais Abertos",TV Vila Real
+https://cdn.jmvstream.com/w/LVW-10841/LVW10841_mT77z9o2cP/playlist.m3u8
+#EXTINF:-1 tvg-id="redetv-parana" tvg-chno="13" group-title="Canais Abertos",RedeTV! Paraná
+https://tv01.zas.media:1936/redetvparana/redetvparana/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-petropolis" tvg-chno="14" group-title="Canais Abertos",TV Petrópolis
+https://video02.logicahost.com.br/tvpetropolis/tvpetropolis/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-guarapari" tvg-chno="15" group-title="Canais Abertos",TV Guarapari
+https://video.welltecnologia.com.br/tvguarapari/tvguarapari/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-passo-fundo" tvg-chno="16" group-title="Canais Abertos",TV Passo Fundo
+https://5a57bda70564a.streamlock.net/tvpasso/tvpasso.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-marajoara" tvg-chno="17" group-title="Canais Abertos",TV Marajoara
+https://tv02.zas.media:1936/tvmarajoara/tvmarajoara/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-difusao" tvg-chno="18" group-title="Canais Abertos",TV Difusão
+https://tvdsoultv.acessaradios.com.br/tvdsoultv/tvdsoultv.stream/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-mais-marica" tvg-chno="19" group-title="Canais Abertos",TV Mais Maricá
+https://5cf4a2c2512a2.streamlock.net/tvmaismarica/tvmaismarica/playlist.m3u8
+#EXTINF:-1 tvg-id="catve2" tvg-chno="20" group-title="Canais Abertos",CATVE
+https://5b33b873179a2.streamlock.net:1443/catve2/catve2/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-alianca" tvg-chno="21" group-title="Canais Abertos",TV Aliança Catarinense
+https://video01.logicahost.com.br/tvalianca/tvalianca/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-metropole" tvg-chno="22" group-title="Canais Abertos",TV Metrópole
+https://cdn-fundacao-2110.ciclano.io:1443/fundacao-2110/fundacao-2110/playlist.m3u8
+#EXTINF:-1 tvg-id="demais-tv" tvg-chno="23" group-title="Canais Abertos",Demais TV
+https://stmv1.samcast.com.br/demaistv6503/demaistv6503/playlist.m3u8
+#EXTINF:-1 tvg-id="sou-tv" tvg-chno="24" group-title="Canais Abertos",SOU TV
+https://video10.logicahost.com.br/soutv/soutv/playlist.m3u8
+#EXTINF:-1 tvg-id="adesso-tv" tvg-chno="25" group-title="Canais Abertos",Adesso TV
+https://cdn.jmvstream.com/w/LVW-9715/LVW9715_12B26T62tm/playlist.m3u8
+#EXTINF:-1 tvg-id="rtp-mundo" tvg-chno="26" group-title="Canais Abertos",RTP Mundo
+https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/rtp_internacional/live.livx/playlist.m3u8
+#EXTINF:-1 tvg-id="porto-canal" tvg-chno="27" group-title="Canais Abertos",Porto Canal
+https://pull-live-156-1.global.ssl.fastly.net/pc5865dc25400thmb-ea6bf03b14fa318f7133/smil:pc1-jhrgyuoqe5865db-68tkgb14fa318f7133f03.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="ecotv-mocambique" tvg-chno="28" group-title="Canais Abertos",EcoTV Moçambique
+https://streaming.ecotv.co.mz/hls/index.m3u8
+#EXTINF:-1 tvg-id="tv-zimbo" tvg-chno="29" group-title="Canais Abertos",TV Zimbo
+https://sgn-cdn-video.vods2africa.com/Tv-Zimbo/index.fmp4.m3u8
+#EXTINF:-1 tvg-id="araruna-tv" tvg-chno="30" group-title="Canais Abertos",Araruna TV
+https://video05.logicahost.com.br/ararunatv/ararunatv/playlist.m3u8
+#EXTINF:-1 tvg-id="catve-fm" tvg-chno="31" group-title="Canais Abertos",Catve FM
+https://5b33b873179a2.streamlock.net:1443/radiocamera/livestream/playlist.m3u8
+#EXTINF:-1 tvg-id="com-brasil" tvg-chno="32" group-title="Canais Abertos",COM Brasil TV
+https://dfr80qz435crc.cloudfront.net/EFGH/Amagi/NewCo/New_Brasil_BR/New_Brasil.m3u8
+#EXTINF:-1 tvg-id="conecta-mais-tv" tvg-chno="33" group-title="Canais Abertos",Conecta Mais TV
+https://adylnet.streampool.net/10324/live/hls/Conecta/index.m3u8
+#EXTINF:-1 tvg-id="conectv-brasil" tvg-chno="34" group-title="Canais Abertos",ConecTV Brasil
+https://stream01.msolutionbrasil.com.br/hls/conectv/live.m3u8
+#EXTINF:-1 tvg-id="conexao-tv" tvg-chno="35" group-title="Canais Abertos",Conexão TV
+https://5a57bda70564a.streamlock.net/conexaotv/conexaotv.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-brasil-oeste" tvg-chno="36" group-title="Canais Abertos",TV Brasil Oeste
+https://5ad482a77183d.streamlock.net/operacaotbomt.com/operacaotbomt.com/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-caravelas" tvg-chno="37" group-title="Canais Abertos",TV Caravelas
+https://video09.logicahost.com.br/tvcaravelas/tvcaravelas/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-clube" tvg-chno="38" group-title="Canais Abertos",TV Clube
+https://5c483b9d1019c.streamlock.net/8186/8186/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-curuca" tvg-chno="39" group-title="Canais Abertos",TV Curuçá
+https://stmv1.srvif.com/tvcurucasp/tvcurucasp/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-guara" tvg-chno="40" group-title="Canais Abertos",TV Guará
+https://video02.logicahost.com.br/tvguara23/tvguara23/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-mega-brejo" tvg-chno="41" group-title="Canais Abertos",TV Mega Brejo
+https://video11.logicahost.com.br/megabrejo/megabrejo/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-show-fortaleza" tvg-chno="42" group-title="Canais Abertos",TV Show Fortaleza
+https://stmv8.samcast.com.br/raimundoanselmolimamororo1908/raimundoanselmolimamororo1908/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-sul-bahia" tvg-chno="43" group-title="Canais Abertos",TV Sul Bahia
+https://live.cdn.upx.com/00046/myStream.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="tvcom-maceio" tvg-chno="44" group-title="Canais Abertos",TVCOM Maceió
+https://srv5.zcast.com.br/tvcommaceio/tvcommaceio/playlist.m3u8
+#EXTINF:-1 tvg-id="tvitape" tvg-chno="45" group-title="Canais Abertos",TVitapé
+https://stream01.msolutionbrasil.com.br/hls/tvitape/live.m3u8
+#EXTINF:-1 tvg-id="catve-master-tv" tvg-chno="46" group-title="Canais Abertos",Catve Master TV
+https://5b33b873179a2.streamlock.net:1443/mastertv/livestream/playlist.m3u8
+#EXTINF:-1 tvg-id="chroma-tv" tvg-chno="47" group-title="Canais Abertos",Chroma TV
+https://5c483b9d1019c.streamlock.net/8054/8054/playlist.m3u8
+#EXTINF:-1 tvg-id="eutv" tvg-chno="48" group-title="Canais Abertos",EUTV
+https://srt01.logicahost.com.br/kc_eutv/index.m3u8
+#EXTINF:-1 tvg-id="sic-tv-parecis" tvg-chno="49" group-title="Canais Abertos",SIC TV
+https://parecisfmlive.brasilstream.com.br/hls/parecisfmlive/index.m3u8
+#EXTINF:-1 tvg-id="tv-aldeia" tvg-chno="50" group-title="Canais Abertos",TV Aldeia
+https://stmv1.samcast.com.br/giovane7843/giovane7843/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-alternativa" tvg-chno="51" group-title="Canais Abertos",TV Alternativa
+https://stmv5.samcast.com.br/wagner7919/wagner7919/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-sao-raimundo" tvg-chno="52" group-title="Canais Abertos",TV São Raimundo
+https://stmv1.voxtvhd.com.br/9030/9030/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-latinasat" tvg-chno="53" group-title="Canais Abertos",TVLatinaSat
+https://www.latinasat.com.br/hls/live/stream/index.m3u8
+#EXTINF:-1 tvg-id="uma-tv" tvg-chno="54" group-title="Canais Abertos",UMA TV
+https://umatv.nuvemplay.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="diatv" tvg-chno="55" group-title="Canais Abertos",DiaTV
+https://amg19706-diatv-amg19706c1-lg-br-9111.playouts.now.amagi.tv/playlist/amg19706-diatv-diatv-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="caras-tv" tvg-chno="56" group-title="Canais Abertos",Caras TV
+https://playout-amg27041c1p1.playout.now3.amagi.tv/amg27041/amg27041c1/playlist.m3u8?dnt={{DNT}}&app_bundle={{appPackage}}&app_name={{appName}}&app_store_url={{AppStoreUrl}}&network_name=tinykernel&did={{DID}}&device_make={{DeviceMake}}&device_model={{DeviceModel}}&gdpr={{Gdpr}}&us_privacy={{UsPrivacy}}&GdprConsent={{GdprConsent}}&app_domain={{AppDomain}}&coppa={{Coppa}}&app_version={{AppVersion}}&app_cat={{AppCat}}&ifa_type={{IFA_TYPE}}
+#EXTINF:-1 tvg-id="cultne-tv" tvg-chno="57" group-title="Canais Abertos",Cultne TV
+https://cc-wn1j3f2wnu5lr.akamaized.net/manifest.m3u8
+#EXTINF:-1 tvg-id="whe-play" tvg-chno="58" group-title="Canais Abertos",WhE Play
+https://cc-codg0y3nex6h2.akamaized.net/ogc/whepl/whepl.m3u8
+#EXTINF:-1 tvg-id="sato" tvg-chno="59" group-title="Canais Abertos",Sato+
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=15745
+#EXTINF:-1 tvg-id="ubisoft-tv-brasil" tvg-chno="60" group-title="Canais Abertos",Ubisoft TV Brasil
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=16593
+#EXTINF:-1 tvg-id="tv-flow" tvg-chno="61" group-title="Canais Abertos",TV Flow
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=16364
+#EXTINF:-1 tvg-id="podpah-tv" tvg-chno="62" group-title="Canais Abertos",Podpah TV
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/955191be303b495281b2d8611a086dbb/playlist.m3u8
+#EXTINF:-1 tvg-id="kwai-tv" tvg-chno="63" group-title="Canais Abertos",Kwai TV
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=17486
+#EXTINF:-1 tvg-id="receitas-fast" tvg-chno="64" group-title="Canais Abertos",Receitas Fast
+https://amg00716-globo-amg00716c3-lg-br-9614.playouts.now.amagi.tv/playlist/amg00716-globo-receitas-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="sabor-arte" tvg-chno="65" group-title="Canais Abertos",Sabor & Arte
+https://acfefcd2.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfTmV3Y28tU2Fib3JBcnRlX0hMUw/master.m3u8
+#EXTINF:-1 tvg-id="tastemade-casa" tvg-chno="66" group-title="Canais Abertos",Tastemade Casa
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/f7c48635491c4469852cb546693e72e1/playlist.m3u8
+#EXTINF:-1 tvg-id="fashiontv" tvg-chno="67" group-title="Canais Abertos",FashionTV
+https://amg01546-fashiontv-amg01546c1-lg-br-9558.playouts.now.amagi.tv/playlist/amg01546-fashiontv-fashiontv-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="canal-do-artesanato" tvg-chno="68" group-title="Canais Abertos",Canal do Artesanato
+https://ogc-cda.otteravision.com/ogc/cda/cda.m3u8
+#EXTINF:-1 tvg-id="people-are-awesome" tvg-chno="69" group-title="Canais Abertos",People Are Awesome
+https://jukin-peopleareawesome-2-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="cindie-tv" tvg-chno="70" group-title="Filmes",CiND!E TV
+https://cc-hqw8u5r1nshjc.akamaized.net/scheduler/scheduleMaster/352.m3u8
+#EXTINF:-1 tvg-id="mytime-movie" tvg-chno="71" group-title="Filmes",MyTime Movie Network
+https://appletree-mytime-samsungbrazil.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="wedotv-amor" tvg-chno="72" group-title="Filmes",wedotv Amor
+https://amg00735-videosolutions-amg00735c15-wedotv-eu-1915.playouts.now.amagi.tv/playlist/amg00735-videosolutionsagfast-wedoamor-wedotveu/playlist.m3u8
+#EXTINF:-1 tvg-id="kuriakos-cine" tvg-chno="73" group-title="Filmes",Kuriakos Cine
+https://w2.manasat.com/kcine/smil:kcine.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="awtv-classicos" tvg-chno="74" group-title="Filmes",AWTV Clássicos
+https://awtv.nuvemplay.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="gospel-movie" tvg-chno="75" group-title="Filmes",Gospel Movie TV
+https://stmv1.srvif.com/gospelf/gospelf/playlist.m3u8
+#EXTINF:-1 tvg-id="mr-bean" tvg-chno="76" group-title="Filmes",Mr. Bean
+https://amg00627-amg00627c39-samsung-gb-5569.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="mais-um-tv" tvg-chno="77" group-title="Filmes",+MaisUm
+https://stream.ichibansys.com:3230/hybrid/play.m3u8
+#EXTINF:-1 tvg-id="classique-tv" tvg-chno="78" group-title="Filmes",Classique TV
+https://stmv1.srvif.com/classique/classique/playlist.m3u8
+#EXTINF:-1 tvg-id="masterchef-brasil-runtime" tvg-chno="79" group-title="Filmes",MasterChef Brasil (Runtime)
+https://amg00627-amg00627c9-runtime-latam-2613.playouts.now.amagi.tv/playlist/amg00627-banijayfast-masterchefbrazil-runtimelatam/playlist.m3u8
+#EXTINF:-1 tvg-id="moviesphere-brasil" tvg-chno="80" group-title="Filmes",MovieSphere Brasil
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00353-lionsgatestudio-moviespherebrazil-runtimelatam/playlist.m3u8
+#EXTINF:-1 tvg-id="runtime-acao" tvg-chno="81" group-title="Filmes",Runtime Ação
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=2552
+#EXTINF:-1 tvg-id="runtime-brasil" tvg-chno="82" group-title="Filmes",Runtime Brasil
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=2153
+#EXTINF:-1 tvg-id="runtime-cinespanto" tvg-chno="83" group-title="Filmes",Runtime CinEspanto
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=4865
+#EXTINF:-1 tvg-id="runtime-comedia" tvg-chno="84" group-title="Filmes",Runtime Comédia
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=2553
+#EXTINF:-1 tvg-id="runtime-crime" tvg-chno="85" group-title="Filmes",Runtime Crime
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=4864
+#EXTINF:-1 tvg-id="runtime-familia" tvg-chno="86" group-title="Filmes",Runtime Família
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=4866
+#EXTINF:-1 tvg-id="filmelier-tv" tvg-chno="87" group-title="Filmes",Filmelier TV
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/59df292b969c470fb6201c8c99dc02de/playlist.m3u8
+#EXTINF:-1 tvg-id="filmelier-tv-esperanca" tvg-chno="88" group-title="Filmes",Filmelier TV Esperança
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/d8c82ef3962a4866bbff81317936d8cf/playlist.m3u8
+#EXTINF:-1 tvg-id="filmelier-tv-paixao" tvg-chno="89" group-title="Filmes",Filmelier TV Paixão
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/a7ca4eafcd6d46528c96254bc06836f5/playlist.m3u8
+#EXTINF:-1 tvg-id="filmelier-tv-vida-real" tvg-chno="90" group-title="Filmes",Filmelier TV Vida Real
+https://amg00740-sofa-amg00740c16-lg-br-9132.playouts.now.amagi.tv/playlist/amg00740-addigitalinternationalcorp-vidareal-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="adrenalina-pura-tv" tvg-chno="91" group-title="Filmes",Adrenalina Pura TV
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/d53d83b32f1c44c88d5bb1ba466089d9/playlist.m3u8
+#EXTINF:-1 tvg-id="adrenalina-pura-halloween" tvg-chno="92" group-title="Filmes",Adrenalina Pura Halloween
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/61d31f5ea0524ab392ddf5c3ea37d678/playlist.m3u8
+#EXTINF:-1 tvg-id="runtime-romance" tvg-chno="93" group-title="Filmes",Runtime Romance
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=11828
+#EXTINF:-1 tvg-id="xumo-filmes-gratis" tvg-chno="94" group-title="Filmes",Xumo Filmes Grátis
+https://d29h829bjuxghm.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99992307
+#EXTINF:-1 tvg-id="film-plus-action" tvg-chno="95" group-title="Filmes",Film Plus Action
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/3454e59a9e684ebfa9efc1a3feb15bb7/playlist.m3u8
+#EXTINF:-1 tvg-id="film-plus-emotion" tvg-chno="96" group-title="Filmes",Film Plus Emotion
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/c2483f88d9b34e3abbea1544f72ddb16/playlist.m3u8
+#EXTINF:-1 tvg-id="film-plus-family" tvg-chno="97" group-title="Filmes",Film Plus Family
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/ad9587541ca94b08aefe8b63f11537fa/playlist.m3u8
+#EXTINF:-1 tvg-id="film-plus-shorts" tvg-chno="98" group-title="Filmes",Film Plus Shorts
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/fc0d4c63094142a2afe9600b98fda7b2/playlist.m3u8
+#EXTINF:-1 tvg-id="film-plus" tvg-chno="99" group-title="Filmes",Film Plus
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/aab19982787e483a8350a1ba06826cab/playlist.m3u8
+#EXTINF:-1 tvg-id="cine-familia" tvg-chno="100" group-title="Filmes",Cine Família
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/ebdd098e1daf4002a64bb6e5014cd704/playlist.m3u8
+#EXTINF:-1 tvg-id="booh" tvg-chno="101" group-title="Filmes",Booh!
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/ae48d90078af4f5e960904810501e546/playlist.m3u8
+#EXTINF:-1 tvg-id="romance-channel" tvg-chno="102" group-title="Filmes",Romance Channel
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/3f5318807c544310b8a422251ea1afaa/playlist.m3u8
+#EXTINF:-1 tvg-id="clube-do-terror" tvg-chno="103" group-title="Filmes",Clube do Terror
+https://d1si3n1st4nkgb.cloudfront.net/10000/88876019/hls/master.m3u8?ads.xumo_channelId=88876019
+#EXTINF:-1 tvg-id="grjingo-faroeste" tvg-chno="104" group-title="Filmes",Grjingo Faroeste
+https://cc-4dvoxbmwicuqr.akamaized.net/playlist.m3u8
+#EXTINF:-1 tvg-id="sony-one-emocoes" tvg-chno="105" group-title="Filmes",Sony One Emoções
+https://spt-sonyoneemocoes-1-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="malhacao-fast" tvg-chno="106" group-title="Filmes",Malhação Fast
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/f46d6f4717bc41758662e8c6700c1d68/playlist.m3u8
+#EXTINF:-1 tvg-id="reis" tvg-chno="107" group-title="Filmes",Reis
+https://dfr80qz435crc.cloudfront.net/EFGH/Amagi/Samsung/Os_Dez_Mandamentos_BR/Os_Dez_Mandamentos.m3u8
+#EXTINF:-1 tvg-id="amor-de-aluguel-noverama" tvg-chno="108" group-title="Filmes",Amor de Aluguel (Noverama)
+https://amg00740-amg00740c38-amgplt0728.playout.now3.amagi.tv/SofaDigital/Amor_de_Aluguel_by_Noverama_TV/playlist.m3u8
+#EXTINF:-1 tvg-id="wedotv-pele-selvagem" tvg-chno="109" group-title="Filmes",wedotv Pele Selvagem
+https://amg00735-amg00735c49-samsung-br-8325.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="novelissima" tvg-chno="110" group-title="Filmes",Novelíssima
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/12d72d1a2d184982808da4e7dc859aed/playlist.m3u8
+#EXTINF:-1 tvg-id="the-walking-dead-amc" tvg-chno="111" group-title="Filmes",The Walking Dead (AMC)
+https://amg01822-amc-amg01822c1-lg-br-8375.playouts.now.amagi.tv/playlist/amg01822-amcnetworkslatinamericallcfast-thewalkingdeadbyamcbr-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="filmrise-series-gratuitas" tvg-chno="112" group-title="Filmes",FilmRise Séries Gratuitas
+https://d1bl6tskrpq9ze.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99992531
+#EXTINF:-1 tvg-id="z-nation" tvg-chno="113" group-title="Filmes",Z Nation
+https://d1si3n1st4nkgb.cloudfront.net/10000/88876018/hls/master.m3u8?ads.xumo_channelId=88876018
+#EXTINF:-1 tvg-id="heartland" tvg-chno="114" group-title="Filmes",Heartland
+https://amg00353-amg00353c61-samsung-br-8766.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="rookie-blue" tvg-chno="115" group-title="Filmes",Rookie Blue
+https://amg00353-amg00353c63-samsung-br-8947.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="western-bound" tvg-chno="116" group-title="Filmes",Western Bound
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=16614
+#EXTINF:-1 tvg-id="sessao-trash" tvg-chno="117" group-title="Filmes",Sessão Trash
+https://amg00711-amg00711c11-amgplt0026.playout.now3.amagi.tv/ts-us-e2-n2/playlist/amg00711-amg00711c11-amgplt0026/playlist.m3u8
+#EXTINF:-1 tvg-id="dark-matter-tv" tvg-chno="118" group-title="Filmes",Dark Matter TV
+https://d29h829bjuxghm.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99992147
+#EXTINF:-1 tvg-id="spark-tv-luz-e-amor" tvg-chno="119" group-title="Filmes",Spark TV Luz e Amor
+https://f4e8bda53ab64cbfb9522fc00b413a8f.mediatailor.us-east-1.amazonaws.com/v1/master/04fd913bb278d8775298c26fdca9d9841f37601f/LG-br_SparkTVLuzEAmor/playlist.m3u8
+#EXTINF:-1 tvg-id="adorocinema" tvg-chno="120" group-title="Filmes",AdoroCinema
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=17549
+#EXTINF:-1 tvg-id="portatv" tvg-chno="121" group-title="Filmes",PortaTV
+https://amg00740-sofa-amg00740c22-tcl-br-9741.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="failarmy" tvg-chno="122" group-title="Filmes",FailArmy
+https://failarmy-international-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="just-for-laughs-gags" tvg-chno="123" group-title="Filmes",Just for Laughs Gags
+https://distributionsjustepourrire-justforlaughsgags-1-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="sony-one-shark-tank-brasil" tvg-chno="124" group-title="Filmes",Sony One Shark Tank Brasil
+https://spt-sonyonesharktankbrasil-1-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="topa-ou-nao-topa-eua" tvg-chno="125" group-title="Filmes",Topa ou Não Topa EUA
+https://amg00627-banijay-amg00627c54-tcl-br-10605.playouts.now.amagi.tv/playlist/amg00627-banijayfast-dealornodealbr-tclbr/playlist.m3u8
+#EXTINF:-1 tvg-id="negocio-fechado" tvg-chno="126" group-title="Filmes",Negócio Fechado
+https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Banijay/HardcorePawn_BR/HardcorePawn.m3u8
+#EXTINF:-1 tvg-id="60-dias-infiltrados-na-prisao" tvg-chno="127" group-title="Filmes",60 Dias Infiltrados na Prisão
+https://pb-rgoucsi31222d.akamaized.net/60DaysIn.m3u8
+#EXTINF:-1 tvg-id="cultura-fast" tvg-chno="128" group-title="Desenhos",TV Cultura
+https://fpa-gateway.tvcultura.com.br:8181/memfs/606caef0-a290-413d-9f1f-8fcdb3a73831.m3u8
+#EXTINF:-1 tvg-id="kuriakos-kids" tvg-chno="129" group-title="Desenhos",Kuriakos Kids
+https://w2.manasat.com/kkids/smil:kkids.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="loading-tv" tvg-chno="130" group-title="Desenhos",Loading TV
+https://stmv1.srvif.com/loadingtv/loadingtv/playlist.m3u8
+#EXTINF:-1 tvg-id="mr-bean-animado" tvg-chno="131" group-title="Desenhos",Mr. Bean Animado
+https://amg00627-amg00627c23-samsung-au-4110.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="gospel-cartoon" tvg-chno="132" group-title="Desenhos",Gospel Cartoon
+https://stmv1.srvif.com/gospelcartoon/gospelcartoon/playlist.m3u8
+#EXTINF:-1 tvg-id="babyfirst" tvg-chno="133" group-title="Desenhos",BabyFirst
+https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8
+#EXTINF:-1 tvg-id="toon-googles-brasil" tvg-chno="134" group-title="Desenhos",Toon Googles Brasil
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=274
+#EXTINF:-1 tvg-id="turma-da-monica" tvg-chno="135" group-title="Desenhos",Turma da Mônica
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/6e5fce0478454ffca133472e1c359f55/playlist.m3u8
+#EXTINF:-1 tvg-id="3-palavrinhas" tvg-chno="136" group-title="Desenhos",3 Palavrinhas
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=6207
+#EXTINF:-1 tvg-id="sonic-o-ourico" tvg-chno="137" group-title="Desenhos",Sonic, o Ouriço
+https://d3f4oii5n0oeqi.cloudfront.net/11701/88884660/hls/master.m3u8?declaredCC1Language=pt&ads.xumo_channelId=88884660&ads.xumo_streamId=88884660
+#EXTINF:-1 tvg-id="inspetor-bugiganga" tvg-chno="138" group-title="Desenhos",Inspetor Bugiganga
+https://d1si3n1st4nkgb.cloudfront.net/10000/88876020/hls/master.m3u8?ads.xumo_channelId=88876020
+#EXTINF:-1 tvg-id="d-p-a-fast" tvg-chno="139" group-title="Desenhos",D.P.A. Fast
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/23ccfdf9611b488a833d1ec434656923/playlist.m3u8
+#EXTINF:-1 tvg-id="winx-club" tvg-chno="140" group-title="Desenhos",Winx Club
+https://amg27847-amg27847c1-amgplt0026.playout.now3.amagi.tv/ts-us-e2-n2/playlist/amg27847-amg27847c1-amgplt0026/playlist.m3u8
+#EXTINF:-1 tvg-id="o-reino-infantil" tvg-chno="141" group-title="Desenhos",O Reino Infantil
+https://amg17724-amg17724c3-tcl-br-10079.playouts.now.amagi.tv/playlist/amg17724-purodigitalandstudioslu-elreinoinfantilerpor-tclbr/playlist.m3u8
+#EXTINF:-1 tvg-id="baby-einstein" tvg-chno="142" group-title="Desenhos",Baby Einstein
+https://d29h829bjuxghm.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99992129
+#EXTINF:-1 tvg-id="moranguinho" tvg-chno="143" group-title="Desenhos",Moranguinho
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/15d2d4a8f740492cb0f81cbb1feb5123/playlist.m3u8
+#EXTINF:-1 tvg-id="teletubbies" tvg-chno="144" group-title="Desenhos",Teletubbies
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/84ee0b41f0a44f68917dcac50bf26d4b/playlist.m3u8
+#EXTINF:-1 tvg-id="ducktv" tvg-chno="145" group-title="Desenhos",ducktv
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=10958
+#EXTINF:-1 tvg-id="pokemon" tvg-chno="146" group-title="Desenhos",Pokémon
+https://amg01927-amg01927c5-amgplt0728.playout.now3.amagi.tv/ts-us-w2-n2/playlist/amg01927-amg01927c5-amgplt0728/playlist.m3u8
+#EXTINF:-1 tvg-id="reino-infantil-mz" tvg-chno="147" group-title="Desenhos",Reino Infantil (Moçambique)
+https://www.khuwemultimedia.com/hls/reinoinfantiltv/reinoinfantiltv.m3u8
+#EXTINF:-1 tvg-id="sbt-news" tvg-chno="148" group-title="Jornalismo",SBT News
+https://dai.google.com/linear/hls/event/1XSOdtQ0SH2G8OEmEfGgjQ/master.m3u8
+#EXTINF:-1 tvg-id="times-brasil" tvg-chno="149" group-title="Jornalismo",Times Brasil
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/21fdb6dd7491406bba86497a24390a25/playlist.m3u8
+#EXTINF:-1 tvg-id="veja-mais" tvg-chno="150" group-title="Jornalismo",VEJA+ TV
+https://gpa-vja.otteravision.com/gpa/vja/vja.m3u8
+#EXTINF:-1 tvg-id="aratu-on" tvg-chno="151" group-title="Jornalismo",Aratu On
+https://cdn.live.br1.jmvstream.com/w/LVW-9359/LVW9359_XSyReL0QVf/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-camara" tvg-chno="152" group-title="Jornalismo",TV Câmara
+https://stream3.camara.gov.br/tv1/manifest.m3u8
+#EXTINF:-1 tvg-id="plena-tv" tvg-chno="153" group-title="Jornalismo",Plena TV
+https://cdn.jmvstream.com/w/LVW-9591/LVW9591_PmXtgATnaS/playlist.m3u8
+#EXTINF:-1 tvg-id="canal-38" tvg-chno="154" group-title="Jornalismo",Canal 38
+https://cdn.jmvstream.com/w/LVW-8503/LVW8503_d0V5oduFlK/playlist.m3u8
+#EXTINF:-1 tvg-id="j3-news" tvg-chno="155" group-title="Jornalismo",J3 News
+https://video01.brascast.com/d92ebb4f/d92ebb4f/playlist.m3u8
+#EXTINF:-1 tvg-id="tcm-10" tvg-chno="156" group-title="Jornalismo",TCM 10
+https://live.tcm10.com.br/tcm10hd/stream.m3u8
+#EXTINF:-1 tvg-id="tv-brusque" tvg-chno="157" group-title="Jornalismo",TV Brusque
+https://5ad482a77183d.streamlock.net/rodrigotvbrusque.com.br/5d880199c902eb4a1e8df00d/playlist.m3u8
+#EXTINF:-1 tvg-id="o-dia-tv" tvg-chno="158" group-title="Jornalismo",O Dia TV
+https://6836041ea1117.streamlock.net/tvodia/tvodia/playlist.m3u8
+#EXTINF:-1 tvg-id="stz-tv" tvg-chno="159" group-title="Jornalismo",STZ TV
+https://cdn.live.br1.jmvstream.com/webtv/AVJ-12952/playlist/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-zoom" tvg-chno="160" group-title="Jornalismo",TV Zoom
+https://cdn.jmvstream.com/w/LVW-9730/LVW9730_LmUwslM8jt/playlist.m3u8
+#EXTINF:-1 tvg-id="artv-portugal" tvg-chno="161" group-title="Jornalismo",ARTV (Assembleia da República)
+https://playout172.livextend.cloud/liveiframe/_definst_/liveartvabr/playlist.m3u8
+#EXTINF:-1 tvg-id="canal-metropolitano-noticias" tvg-chno="162" group-title="Jornalismo",Canal Metropolitano de Notícias
+https://stmv5.samcast.com.br/claudio8701/claudio8701/playlist.m3u8
+#EXTINF:-1 tvg-id="fala-litoral" tvg-chno="163" group-title="Jornalismo",Fala Litoral
+https://5c483b9d1019c.streamlock.net/falalitoraltv/falalitoraltv/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-sptv" tvg-chno="164" group-title="Jornalismo",Rede SPTV
+https://video01.logicahost.com.br/websptv/websptv/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-brics-portugues" tvg-chno="165" group-title="Jornalismo",TV BRICS Português
+https://porbrics.mediacdn.ru/cdn/brics/portuguese/playlist.m3u8
+#EXTINF:-1 tvg-id="tvnbn" tvg-chno="166" group-title="Jornalismo",TV NBN
+https://cdn.jmvstream.com/w/LVW-8410/LVW8410_uiZOVm6vz1/playlist.m3u8
+#EXTINF:-1 tvg-id="tvideonens" tvg-chno="167" group-title="Jornalismo",TVideoNews
+https://video01.logicahost.com.br/tvideonews/tvideonews/playlist.m3u8
+#EXTINF:-1 tvg-id="cnn-brasil" tvg-chno="168" group-title="Jornalismo",CNN Brasil
+https://amg01391-sbtinfast-amg01391c4-lg-br-4597.playouts.now.amagi.tv/playlist/amg01391-addigital-cnnbrasil-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="jovem-pan-news" tvg-chno="169" group-title="Jornalismo",Jovem Pan News
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/f68ff6447c134b8e9cf8bed47083d48a/playlist.m3u8
+#EXTINF:-1 tvg-id="record-news" tvg-chno="170" group-title="Jornalismo",Record News
+https://rnw-rn-samsungtvplus.otteravision.com/rnw/rn/rnw_rn.m3u8
+#EXTINF:-1 tvg-id="canal-uol" tvg-chno="171" group-title="Jornalismo",Canal UOL
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/d2e9f2169fab45528fa125f7b2d55927/playlist.m3u8
+#EXTINF:-1 tvg-id="euronews-portugues" tvg-chno="172" group-title="Jornalismo",Euronews Português
+https://eae43398.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/VENMLWJyX0V1cm9uZXdzUG9ydHVndWVzX0hMUw/playlist.m3u8
+#EXTINF:-1 tvg-id="metropoles" tvg-chno="173" group-title="Jornalismo",Metrópoles
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/4c72cfc6aeba40e1a41e9f2ca0885131/playlist.m3u8
+#EXTINF:-1 tvg-id="bandnews-fm" tvg-chno="174" group-title="Jornalismo",BandNews FM
+https://pb-qdlphgd0nvd7v.akamaized.net/BandnewsFM.m3u8
+#EXTINF:-1 tvg-id="band-fast" tvg-chno="175" group-title="Jornalismo",Band (FAST)
+https://amg29547-amg29547c3-amgplt0026.playout.now3.amagi.tv/ts-us-e2-n1/playlist/amg29547-amg29547c3-amgplt0026/playlist.m3u8
+#EXTINF:-1 tvg-id="tvt-news" tvg-chno="176" group-title="Jornalismo",TVT News
+https://pb-k6qlbl6pc1xqh.akamaized.net/TVTNews.m3u8
+#EXTINF:-1 tvg-id="oeste-tv" tvg-chno="177" group-title="Jornalismo",Oeste TV
+https://cc-ugbqi59nx461h.akamaized.net/playlist.m3u8
+#EXTINF:-1 tvg-id="breaking-news-leadstory" tvg-chno="178" group-title="Jornalismo",Breaking News (Leadstory)
+https://dfr80qz435crc.cloudfront.net/ABCD/Amagi/LeadStory/Breaking_News_BR/Breaking_News.m3u8
+#EXTINF:-1 tvg-id="bloomberg-tv" tvg-chno="179" group-title="Jornalismo",Bloomberg TV
+https://24aab495.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1icl9CbG9vbWJlcmdUVl9ITFM/playlist.m3u8
+#EXTINF:-1 tvg-id="bm-c-news" tvg-chno="180" group-title="Jornalismo",BM&C News
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/8887808ea3454f8ab4a529620ad0c3c2/playlist.m3u8
+#EXTINF:-1 tvg-id="noticias-agricolas" tvg-chno="181" group-title="Jornalismo",Notícias Agrícolas
+https://ssai-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/57c5007f0b9f489399149e9e2b9d785b/playlist.m3u8
+#EXTINF:-1 tvg-id="superfinancas" tvg-chno="182" group-title="Jornalismo",Superfinanças
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=17293
+#EXTINF:-1 tvg-id="auriverde-brasil" tvg-chno="183" group-title="Jornalismo",AuriVerde Brasil
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=17395
+#EXTINF:-1 tvg-id="br-in-tv" tvg-chno="184" group-title="Jornalismo",BR IN TV
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/8a2baad7fe6d477da96c2d160185f86f/playlist.m3u8
+#EXTINF:-1 tvg-id="red-bull-tv" tvg-chno="185" group-title="Esportes",Red Bull TV
+https://d03ae6b5c6724c24867e97a3dc04934a.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-1026-WORBBRPTFAST-WHALETVPLUS/1026/hls/master/playlist.m3u8
+#EXTINF:-1 tvg-id="fifa-plus" tvg-chno="186" group-title="Esportes",FIFA+ Português
+https://e3be9ac5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8
+#EXTINF:-1 tvg-id="ge-tv" tvg-chno="187" group-title="Esportes",ge tv
+https://amg00716-globo-amg00716c1-lg-br-9609.playouts.now.amagi.tv/playlist/amg00716-globo-gefast-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="canal-goat" tvg-chno="188" group-title="Esportes",Canal GOAT
+https://cng-cngt-samsungtvplus-br.otteravision.com/cng/cngt/cngt.m3u8
+#EXTINF:-1 tvg-id="desimpedidos" tvg-chno="189" group-title="Esportes",Desimpedidos
+https://cc-vvkv6xjfc6w5v.akamaized.net/ogc/desi/desi.m3u8
+#EXTINF:-1 tvg-id="xsports" tvg-chno="190" group-title="Esportes",Xsports
+https://pb-r54iiecsw1gj5.akamaized.net/XSports.m3u8
+#EXTINF:-1 tvg-id="n-sports" tvg-chno="191" group-title="Esportes",N Sports
+https://9dddda88.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfTlNwb3J0c19ITFM/master.m3u8
+#EXTINF:-1 tvg-id="tennis-tv" tvg-chno="192" group-title="Esportes",Tennis TV
+https://amg01470-amg01470c1-samsung-br-4768.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="ufc" tvg-chno="193" group-title="Esportes",UFC
+https://pb-drwvokx73qpxg.akamaized.net/playlist.m3u8
+#EXTINF:-1 tvg-id="sft-combat" tvg-chno="194" group-title="Esportes",SFT Combat
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=17008
+#EXTINF:-1 tvg-id="glory-kickboxing" tvg-chno="195" group-title="Esportes",GLORY Kickboxing
+https://932b672f.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfR2xvcnlLaWNrYm94aW5nX0hMUw/playlist.m3u8
+#EXTINF:-1 tvg-id="pfl-mma" tvg-chno="196" group-title="Esportes",PFL MMA
+https://b829cb56.wurl.com/VENMLWJyX1BGTE1NQV9ITFM/playlist.m3u8
+#EXTINF:-1 tvg-id="acelerados" tvg-chno="197" group-title="Esportes",Acelerados
+https://b25a2627.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfQWNlbGVyYWRvc19ITFM/master.m3u8
+#EXTINF:-1 tvg-id="racer-brasil" tvg-chno="198" group-title="Esportes",Racer Brasil
+https://amg16379-sports7-amg16379c2-lg-br-9135.playouts.now.amagi.tv/playlist/amg16379-sports7fast-mavtvbrasil-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="fuel-tv" tvg-chno="199" group-title="Esportes",Fuel TV
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01074-fueltv-fueltvbr-samsungbr/playlist.m3u8
+#EXTINF:-1 tvg-id="world-poker-tour" tvg-chno="200" group-title="Esportes",World Poker Tour
+https://d8nb73nfb7dd5.cloudfront.net/scheduler/scheduleMaster/466.m3u8
+#EXTINF:-1 tvg-id="trace-sport-stars" tvg-chno="201" group-title="Esportes",Trace Sport Stars
+https://tracetv-tracesportsstar-lgbr.amagi.tv/hls/amagi_hls_data_tracetvAA-trace-sportstars-lg-br/CDN/master.m3u8
+#EXTINF:-1 tvg-id="bem-mais-tv" tvg-chno="202" group-title="Documentários",Bem Mais TV
+https://video09.logicahost.com.br/bemmaistv01/bemmaistv01/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-minas" tvg-chno="203" group-title="Documentários",Rede Minas
+https://8hzcavccys.zoeweb.tv/redeminas/ngrp:redeminas_all/playlist.m3u8
+#EXTINF:-1 tvg-id="tve-rs" tvg-chno="204" group-title="Documentários",TVE RS
+https://streaming.procergs.com.br:8443/tve/stve/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-ufop" tvg-chno="205" group-title="Documentários",TV UFOP
+https://app.tvufop.com.br/hls/tvufop.m3u8
+#EXTINF:-1 tvg-id="petlovers" tvg-chno="206" group-title="Documentários",Petlovers TV
+https://video04.logicahost.com.br/petloverstv/petloverstv/playlist.m3u8
+#EXTINF:-1 tvg-id="canal-fdr" tvg-chno="207" group-title="Documentários",Canal FDR
+https://v-us-01.wisestream.io/memfs/e4ade538-7924-4359-81ef-b9d4dd229e91.m3u8
+#EXTINF:-1 tvg-id="istv" tvg-chno="208" group-title="Documentários",ISTV
+https://stmv1.srvstm.com/sistema7933/sistema7933/playlist.m3u8
+#EXTINF:-1 tvg-id="unisul-tv" tvg-chno="209" group-title="Documentários",Unisul TV
+https://sitetv.brasilstream.com.br/hls/sitetv/index.m3u8?token=
+#EXTINF:-1 tvg-id="tv-life-america" tvg-chno="210" group-title="Documentários",TV Life America
+https://streaming.cloudecast.com/hls/tvlifeamerica/index.m3u8
+#EXTINF:-1 tvg-id="rfptv" tvg-chno="211" group-title="Documentários",RFPtv
+https://video03.logicahost.com.br/rfptv/rfptv/playlist.m3u8
+#EXTINF:-1 tvg-id="televisao-academica-mz" tvg-chno="212" group-title="Documentários",Televisão Acadêmica (Moçambique)
+https://stream-hls.castr-cdn.com/696393a1681ed8469d37aba8/live_9fb9b070eeea11f088034b4b9dd1fd84/index.m3u8
+#EXTINF:-1 tvg-id="tv-comunitaria" tvg-chno="213" group-title="Documentários",TV Comunitária
+https://5b7f3c45ab7c2.streamlock.net/8008/smil:8008.smil/playlist.m3u8?DVR=
+#EXTINF:-1 tvg-id="tv-mais-pet" tvg-chno="214" group-title="Documentários",TV+Pet
+https://stmv5.samcast.com.br/tvmaispet6354/tvmaispet6354/playlist.m3u8
+#EXTINF:-1 tvg-id="manual-do-mundo" tvg-chno="215" group-title="Documentários",Manual do Mundo
+https://ab8782e7.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfTWFudWFsZG9NdW5kb19ITFM/master.m3u8
+#EXTINF:-1 tvg-id="canal-rural" tvg-chno="216" group-title="Documentários",Canal Rural
+https://amg26188-amg26188c2-amgplt0005.playout.now3.amagi.tv/playlist/amg26188-amg26188c2-amgplt0005/playlist.m3u8
+#EXTINF:-1 tvg-id="ideias-incriveis" tvg-chno="217" group-title="Documentários",Ideias Incríveis
+https://dfr80qz435crc.cloudfront.net/ABCD/Amagi/The_Soul_Publishing/Ideias_Incriveis_BR/Ideias_Incriveis.m3u8
+#EXTINF:-1 tvg-id="love-nature" tvg-chno="218" group-title="Documentários",Love Nature
+https://d1si3n1st4nkgb.cloudfront.net/10000/88876007/hls/master.m3u8?ads.xumo_channelId=88876007
+#EXTINF:-1 tvg-id="nature-time" tvg-chno="219" group-title="Documentários",Nature Time
+https://amg01515-amg01515c30-lg-br-9221.playouts.now.amagi.tv/playlist/amg01515-blueskyeentertainment-naturetimelatam-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="naturevision" tvg-chno="220" group-title="Documentários",NatureVision
+https://d29h829bjuxghm.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99992489
+#EXTINF:-1 tvg-id="travel-plus" tvg-chno="221" group-title="Documentários",Travel Plus
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=16313
+#EXTINF:-1 tvg-id="tastemade-viagem" tvg-chno="222" group-title="Documentários",Tastemade Viagem
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/5d9c1ecd70034b688282e25cad84a384/playlist.m3u8
+#EXTINF:-1 tvg-id="fish-tv" tvg-chno="223" group-title="Documentários",Fish TV
+https://63aedfd7.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfTmV3Y28tRmlzaFRWX0hMUw/master.m3u8
+#EXTINF:-1 tvg-id="terraviva" tvg-chno="224" group-title="Documentários",Terraviva
+https://9ada494d.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfVXBseW5rLU5ld2NvX0hMUw/master.m3u8
+#EXTINF:-1 tvg-id="demand-africa" tvg-chno="225" group-title="Documentários",Demand Africa
+https://cdn-ue1-prod.tsv2.amagi.tv/linear/samsungbr-demand-africa-por-samsungbrazil/playlist.m3u8
+#EXTINF:-1 tvg-id="royalworld" tvg-chno="226" group-title="Documentários",Royalworld
+https://cc-4e6doav3fdfaw.akamaized.net/playlist.m3u8
+#EXTINF:-1 tvg-id="the-pet-collective" tvg-chno="227" group-title="Documentários",The Pet Collective
+https://the-pet-collective-international-br.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="drone-tv" tvg-chno="228" group-title="Documentários",Drone TV
+https://d9281d8aeed84fee8326422095eca182.mediatailor.us-east-1.amazonaws.com/v1/master/f4e8c53a8367a5b58e20ce054ea3ce25a3e904d3/TCL-br_DroneTV/playlist.m3u8
+#EXTINF:-1 tvg-id="travelxp" tvg-chno="229" group-title="Documentários",Travelxp
+https://ebfc9f28f9824c3cb2278e42ca8c2448.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/TCL-br_TravelXP/playlist.m3u8
+#EXTINF:-1 tvg-id="trace-brazuca" tvg-chno="230" group-title="Música",Trace Brazuca
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01131-tracetv-tracebrazuca-samsungbr/playlist.m3u8
+#EXTINF:-1 tvg-id="kpoptv-play" tvg-chno="231" group-title="Música",KpopTV Play
+https://live.kpoptv.top/cdn/index.m3u8
+#EXTINF:-1 tvg-id="on-fm" tvg-chno="232" group-title="Música",ON FM
+https://5ce9406b73c33.streamlock.net/ONFM/livestream/playlist.m3u8
+#EXTINF:-1 tvg-id="muzangala-tv" tvg-chno="233" group-title="Música",Muzangala TV
+https://5cf4a2c2512a2.streamlock.net/tvmuzangala/tvmuzangala/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-cidade-musica" tvg-chno="234" group-title="Música",TV Cidade
+https://stmv1.srvif.com/tvcidade/tvcidade/playlist.m3u8
+#EXTINF:-1 tvg-id="clubbing-tv-brasil" tvg-chno="235" group-title="Música",Clubbing TV Brasil
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=609
+#EXTINF:-1 tvg-id="lamore-rock-show" tvg-chno="236" group-title="Música",Lamore Rock Show WebTV
+https://a.cdni.live/rodrigo2364/rodrigo2364/playlist.m3u8
+#EXTINF:-1 tvg-id="playtv" tvg-chno="237" group-title="Música",PlayTV
+https://isaocorp.cloudecast.com/playtv/index.m3u8
+#EXTINF:-1 tvg-id="qello-concerts" tvg-chno="238" group-title="Música",Qello Concerts by Stingray
+https://lotus.stingray.com/manifest/qello-qello001-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="stingray-classica" tvg-chno="239" group-title="Música",Stingray Classica
+https://lotus.stingray.com/manifest/classica-cla008-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="stingray-fado" tvg-chno="240" group-title="Música",Stingray Fado Classics
+https://lotus.stingray.com/manifest/ose-346ads-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="stingray-mpb" tvg-chno="241" group-title="Música",Stingray MPB
+https://lotus.stingray.com/manifest/ose-204ads-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="tv-cafe-viola" tvg-chno="242" group-title="Música",TV Café Viola
+https://srv5.zcast.com.br/tvcafe/tvcafe/playlist.m3u8
+#EXTINF:-1 tvg-id="radio-sines" tvg-chno="243" group-title="Música",Rádio Sines
+https://load-balancer.azotosolutions.com/cdnedge19/smil:live19.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="stingray-romance-latino" tvg-chno="244" group-title="Música",Stingray Romance Latino
+https://lotus.stingray.com/manifest/ose-202ads-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="stingray-latin-pop" tvg-chno="245" group-title="Música",Stingray Today's Latin Pop
+https://lotus.stingray.com/manifest/ose-190ads-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 tvg-id="trace-brasil" tvg-chno="246" group-title="Música",Trace Brasil
+https://trace-brazuca-lg-br.amagi.tv/hls/amagi_hls_data_tracetvAA-trace-brazuca-lg-br/CDN/master.m3u8
+#EXTINF:-1 tvg-id="qwest-tv" tvg-chno="247" group-title="Música",Qwest TV
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00447-qwesttv-qwesttv-samsungbr/playlist.m3u8
+#EXTINF:-1 tvg-id="stingray-brazilian-pop" tvg-chno="248" group-title="Música",Stingray Brazilian Pop
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/bb3311a60bfc4354bcfdcc56f132c6e6/playlist.m3u8
+#EXTINF:-1 tvg-id="stingray-total-hits-brazil" tvg-chno="249" group-title="Música",Stingray Total Hits Brazil
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/b444ca4654c446598727cd4bb906e28c/playlist.m3u8
+#EXTINF:-1 tvg-id="tiktok-radio-brasil" tvg-chno="250" group-title="Música",TikTok Radio Brasil
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/0fabf47f68dc4f97932c5a04c5a2ae09/playlist.m3u8
+#EXTINF:-1 tvg-id="that-s-80s" tvg-chno="251" group-title="Música",That's 80s
+https://amg01076-lightning-amg01076c2-tcl-us-2470.playouts.now.amagi.tv/playlist/amg01076-lightning-now80s-tclus/playlist.m3u8
+#EXTINF:-1 tvg-id="now-70s" tvg-chno="252" group-title="Música",NOW 70s
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/pipAd/f128243bea1c4b46b4cd29ceca92d2b7/playlist.m3u8
+#EXTINF:-1 tvg-id="that-s-rock" tvg-chno="253" group-title="Música",That's Rock
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/pipAd/520efa73c0f6481aa2bf92435fa0035d/playlist.m3u8
+#EXTINF:-1 tvg-id="stingray-pop-adult" tvg-chno="254" group-title="Música",Stingray Pop Adult
+https://lotus.stingray.com/ads/ose-104ads-montreal/lgchannels/master.m3u8
+#EXTINF:-1 tvg-id="stingray-hip-hop" tvg-chno="255" group-title="Música",Stingray Hip Hop
+https://lotus.stingray.com/ads/ose-133ads-montreal/lgchannels/master.m3u8
+#EXTINF:-1 tvg-id="stingray-remember-the-80s" tvg-chno="256" group-title="Música",Stingray Remember the 80s
+https://lotus.stingray.com/ads/ose-128ads-montreal/lgchannels/master.m3u8
+#EXTINF:-1 tvg-id="trace-latina" tvg-chno="257" group-title="Música",Trace Latina
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/pipAd/692b462f15854a7fbeb7672ebcd14a04/playlist.m3u8
+#EXTINF:-1 tvg-id="trace-urban" tvg-chno="258" group-title="Música",Trace Urban
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00520-tcl-traceurban-tcl/playlist.m3u8
+#EXTINF:-1 tvg-id="new-k-pop" tvg-chno="259" group-title="Música",New K-Pop
+https://d1243acc59954ef9bdd02bd9d13025cb.mediatailor.us-east-1.amazonaws.com/v1/master/f4e8c53a8367a5b58e20ce054ea3ce25a3e904d3/LG-br_NewKPop/playlist.m3u8
+#EXTINF:-1 tvg-id="fitdance" tvg-chno="260" group-title="Música",FitDance
+https://ef35c2de.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/TEctYnJfRml0RGFuY2VfSExT/master.m3u8
+#EXTINF:-1 tvg-id="rede-gospel" tvg-chno="261" group-title="Religiosos",Rede Gospel
+https://cdn.live.br1.jmvstream.com/w/LVW-8719/LVW8719_AcLVAxWy5J/playlist.m3u8
+#EXTINF:-1 tvg-id="plenitude-tv" tvg-chno="262" group-title="Religiosos",Plenitude TV
+https://strv.painelvox.top/plenitude/plenitude/playlist.m3u8
+#EXTINF:-1 tvg-id="rit-tv" tvg-chno="263" group-title="Religiosos",RIT TV
+https://acesso.ecast.site:3648/live/ritlive.m3u8
+#EXTINF:-1 tvg-id="tv-mana-brasil" tvg-chno="264" group-title="Religiosos",TV Mana Brasil
+https://w1.manasat.com/tvmana-brasil/smil:tvmana-brasil.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="fonte-tv" tvg-chno="265" group-title="Religiosos",Fonte TV
+https://59fb88a1b1108.streamlock.net/fonte/_definst_/fontetv/chunklist_w1224511652.m3u8
+#EXTINF:-1 tvg-id="tv-universal" tvg-chno="266" group-title="Religiosos",TV Universal
+https://644398c.ha.azioncdn.net/primary/tvuniversal_480p.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="impd-tv" tvg-chno="267" group-title="Religiosos",IMPD TV
+https://igrejamundial.nuvemplay.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="kuriakos-tv" tvg-chno="268" group-title="Religiosos",Kuriakos TV
+https://w1.manasat.com/ktv/smil:ktv.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-mana-1" tvg-chno="269" group-title="Religiosos",TV Mana 1
+https://w1.manasat.com/tvmana-1/smil:tvmana-1.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-mana-2" tvg-chno="270" group-title="Religiosos",TV Mana 2
+https://w1.manasat.com/tvmana-2/smil:tvmana-2.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-mana-mocambique" tvg-chno="271" group-title="Religiosos",TV Mana Moçambique
+https://w2.manasat.com/tvmana-mz/smil:tvmana-mz.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="kk-tv-angola" tvg-chno="272" group-title="Religiosos",KK TV Angola
+https://w1.manasat.com/ktv-angola/smil:ktv-angola.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-impacto-gospel" tvg-chno="273" group-title="Religiosos",Rede Impacto Gospel
+https://radiosnet.site/hls/redeimpactogospeltv/redeimpactogospeltv.m3u8
+#EXTINF:-1 tvg-id="despertar-tv" tvg-chno="274" group-title="Religiosos",Despertar TV
+https://br.conectmy.com.br/DespertarTV/index.m3u8
+#EXTINF:-1 tvg-id="tv-maanaim" tvg-chno="275" group-title="Religiosos",TV Maanaim
+https://cpbr.appflux.com.br:2000/hls/maranatalive1/maranatalive1.m3u8
+#EXTINF:-1 tvg-id="way-tv" tvg-chno="276" group-title="Religiosos",Way TV
+https://wayonecloud.b-cdn.net/waytv/waytv1/playlist.m3u8
+#EXTINF:-1 tvg-id="adb-tv" tvg-chno="277" group-title="Religiosos",ADB TV
+https://live-tv.waytv.pt/adbtv/adbtv/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-terceiro-anjo" tvg-chno="278" group-title="Religiosos",TV Terceiro Anjo
+https://streamer1.streamhost.org/salive/GMI3anjoh/playlist.m3u8
+#EXTINF:-1 tvg-id="angel-tv-portugues" tvg-chno="279" group-title="Religiosos",Angel TV Português
+https://janya-digimix.akamaized.net/vglive-sk-382409/portuese/ngrp:angelportuguese_all/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-super" tvg-chno="280" group-title="Religiosos",Rede Super
+https://tv02.zas.media:1936/redesuper/redesuper/playlist.m3u8
+#EXTINF:-1 tvg-id="rede-seculo-21" tvg-chno="281" group-title="Religiosos",Rede Século 21
+https://cdn.live.br1.jmvstream.com/w/LVW-19954/LVW19954_V2nXt9iI2m/master.m3u8
+#EXTINF:-1 tvg-id="rede-vida" tvg-chno="282" group-title="Religiosos",Rede Vida
+https://d12e4o88jd8gex.cloudfront.net/out/v1/cea3de0b76ac4e82ab8ee0fd3f17ce12/index.m3u8
+#EXTINF:-1 tvg-id="tenda-tv" tvg-chno="283" group-title="Religiosos",Tenda TV
+https://tv02.zas.media:1936/tendatv/tendatv/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-pai-eterno" tvg-chno="284" group-title="Religiosos",TV Pai Eterno
+https://video09.logicahost.com.br/paieterno/paieterno/playlist.m3u8
+#EXTINF:-1 tvg-id="mana-igreja-online" tvg-chno="285" group-title="Religiosos",Mana Igreja Online
+https://w1.manasat.com/igrejaonline/smil:igrejaonline.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-aparecida" tvg-chno="286" group-title="Religiosos",TV Aparecida
+https://amg01391-sbtinfast-amg01391c7-lg-br-9989.playouts.now.amagi.tv/playlist/amg01391-addigital-tvaparecida-lgbr/playlist.m3u8
+#EXTINF:-1 tvg-id="tv-evangelizar" tvg-chno="287" group-title="Religiosos",TV Evangelizar
+https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/a9de7f7ba36a492a8493b23c421ca16f/playlist.m3u8
+#EXTINF:-1 tvg-id="the-chosen" tvg-chno="288" group-title="Religiosos",The Chosen
+https://amg00353-amg00353c84-samsung-br-11495.playouts.now.amagi.tv/playlist.m3u8

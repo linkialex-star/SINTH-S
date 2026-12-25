@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="dark"/>
+<meta name="description" content="Sinth TV — sistema de listas M3U. Lista oficial Sinth e até 4 listas suas, com player IPTV e configuração para o app Roku pelo MAC da televisão."/>
+<title>Sinth TV · Listas M3U</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+:root{--bg:#020a10;--panel:#06222e;--panel2:#0b3a4d;--ink:#fff;--muted:#9fd8ee;--accent:#8cdcf5;--line:#14506b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0b3a4d55,transparent),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 64px}
+a{color:var(--accent)}h1{font-size:clamp(28px,5vw,44px);margin:6px 0 4px;letter-spacing:.02em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:760px;line-height:1.5}
+.card{background:linear-gradient(180deg,#06222ee6,#04141de6);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.card h2{margin:0 0 6px;font-size:20px}.card p{color:var(--muted);line-height:1.55;margin:6px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#02141d;font-weight:700;border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:#02141d;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent)}
+.grow{flex:1 1 260px}.badge{display:inline-block;background:var(--panel2);color:var(--accent);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.url{word-break:break-all;color:var(--muted);font-size:14px}
+.lista{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#02141d88}
+.lista h3{margin:0 0 4px;font-size:17px}
+.status{font-size:14px;color:var(--muted);min-height:20px}.status.ok{color:#43d9a3}.status.err{color:#e8a33d}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px;max-height:460px;overflow:auto;padding-right:4px}
+.chan{text-align:left;border-radius:14px;padding:12px 14px;background:#02141d;border:1px solid var(--line);color:var(--ink);cursor:pointer}
+.chan b{display:block;font-size:15px}.chan span{color:var(--muted);font-size:13px}
+.chan.on{border-color:var(--accent);background:var(--panel2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{padding:7px 14px;font-size:14px}.chip.on{background:var(--accent);color:#02141d;font-weight:700}
+code{background:#02141d;border:1px solid var(--line);border-radius:8px;padding:2px 8px;word-break:break-all}
+footer{color:var(--muted);font-size:14px;margin-top:28px;line-height:1.6}
+@media(max-width:640px){main{padding:18px 12px 48px}}
+</style>
+</head>
+<body>
+<main>
+  <a href="../">← Sinth TV</a>
+  <h1>Listas M3U</h1>
+  <p class="sub">A primeira lista é a nossa — a grade oficial da Sinth TV, só canais gratuitos e legais verificados. Você pode adicionar <strong>até 4 listas suas</strong> (endereço M3U), assistir aqui no player e usar as mesmas listas no app Sinth TV da Roku. Listas adicionadas por você são de sua responsabilidade; a Sinth é o player.</p>
+
+  <section class="card">
+    <div class="row"><h2>Sinth TV</h2><span class="badge">lista oficial · 287 canais</span></div>
+    <p class="url" id="officialUrl">https://linkialex-star.github.io/SINTH-S/tv/sinth.m3u</p>
+    <div class="row">
+      <button class="primary" data-play-official>Assistir aqui</button>
+      <button data-copy="https://linkialex-star.github.io/SINTH-S/tv/sinth.m3u">Copiar endereço</button>
+      <a class="btn" href="../sinth.m3u" download>Baixar .m3u</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Suas listas <span class="badge" id="countBadge">0 de 4</span></h2>
+    <p>Adicione o endereço de uma lista M3U. Elas ficam salvas neste navegador e entram na configuração da sua televisão abaixo.</p>
+    <form id="addForm" class="row">
+      <input id="listName" placeholder="Nome da lista (ex.: Minha lista)" maxlength="60"/>
+      <input id="listUrl" class="grow" placeholder="https://…/lista.m3u" inputmode="url" required/>
+      <button class="primary" type="submit" id="addBtn">Adicionar lista</button>
+    </form>
+    <p class="status" id="addStatus"></p>
+    <div id="userLists"></div>
+  </section>
+
+  <section class="card" id="playerCard">
+    <h2>Player</h2>
+    <p id="nowPlaying">Escolha uma lista em “Assistir aqui” para carregar os canais.</p>
+    <video id="video" controls playsinline></video>
+    <div class="row" style="margin-top:12px">
+      <button id="prevBtn">⏮ Anterior</button>
+      <button id="playBtn">▶ / ❚❚</button>
+      <button id="nextBtn">Próximo ⏭</button>
+      <input id="search" class="grow" placeholder="Buscar canal…"/>
+    </div>
+    <div class="chips" id="cats"></div>
+    <p class="status" id="playerStatus"></p>
+    <div class="grid" id="channels"></div>
+  </section>
+
+  <section class="card">
+    <h2>Sua televisão (Roku)</h2>
+    <p>A televisão se identifica pelo <strong>endereço MAC</strong> dela. Abra o app Sinth TV na Roku, entre em <strong>Configurações</strong> (tecla <code>*</code>) e veja o MAC exibido. Cole aqui para gerar a configuração desta TV com a lista oficial + as suas listas.</p>
+    <div class="row">
+      <input id="mac" placeholder="MAC da TV (ex.: AA:BB:CC:DD:EE:FF)" maxlength="17" autocomplete="off"/>
+      <button id="saveMac">Salvar MAC</button>
+      <button id="downloadConfig">Baixar configuração (.json)</button>
+      <button id="copyConfig">Copiar configuração</button>
+    </div>
+    <p class="status" id="macStatus"></p>
+    <p>Como a Roku recebe as listas, sem conta e sem senha: no app, em Configurações, você pode <strong>atualizar as listas</strong> a partir da referência oficial publicada no GitHub (<code>https://linkialex-star.github.io/SINTH-S/tv/listas.json</code>), colar o endereço de até 4 listas suas, ou apontar um <strong>endereço de configuração</strong> — qualquer endereço que sirva o arquivo .json gerado aqui. Se o endereço tiver <code>{mac}</code>, o app troca pelo MAC da televisão, então cada TV pode ter a sua configuração. O app também envia o MAC no cabeçalho <code>X-Sinth-MAC</code> ao buscar a configuração.</p>
+  </section>
+
+  <footer>Sinth TV · One Core. Infinite Directions. · <a href="../">Voltar para a TV</a></footer>
+</main>
+<script>
+"use strict";
+var OFFICIAL={nome:"Sinth TV (oficial)",url:"https://linkialex-star.github.io/SINTH-S/tv/sinth.m3u"};
+var KEY="sinth-tv-listas-v1", MACKEY="sinth-tv-mac";
+var state={lists:[],channels:[],filtered:[],cat:"Todas",current:-1,hls:null,listName:""};
+try{state.lists=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){state.lists=[]}
+if(!Array.isArray(state.lists))state.lists=[];
+state.lists=state.lists.slice(0,4);
+var $=function(id){return document.getElementById(id)};
+function save(){localStorage.setItem(KEY,JSON.stringify(state.lists))}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function renderLists(){
+  $("countBadge").textContent=state.lists.length+" de 4";
+  $("addBtn").disabled=state.lists.length>=4;
+  var box=$("userLists");box.innerHTML="";
+  if(!state.lists.length){box.innerHTML='<p class="status">Nenhuma lista sua ainda.</p>';return}
+  state.lists.forEach(function(l,i){
+    var d=document.createElement("div");d.className="lista";
+    d.innerHTML="<h3>"+esc(l.nome)+'</h3><p class="url">'+esc(l.url)+'</p><div class="row">'+
+      '<button class="primary" data-watch="'+i+'">Assistir aqui</button>'+
+      '<button data-test="'+i+'">Testar lista</button>'+
+      '<button data-copy="'+esc(l.url)+'">Copiar endereço</button>'+
+      '<button data-remove="'+i+'">Remover</button></div><p class="status" id="st'+i+'"></p>';
+    box.appendChild(d);
+  });
+}
+function parseM3U(text){
+  var out=[],lines=text.split(/\r?\n/),pending=null;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].trim();
+    if(line.indexOf("#EXTINF")===0){
+      var comma=line.lastIndexOf(",");
+      var name=comma>=0?line.slice(comma+1).trim():"Canal";
+      var g=/group-title="([^"]*)"/.exec(line);
+      pending={name:name||"Canal",category:(g&&g[1])||"Canais"};
+    }else if(line&&line[0]!=="#"){
+      if(/^https?:\/\//i.test(line)){
+        var ch=pending||{name:"Canal "+(out.length+1),category:"Canais"};
+        ch.url=line;ch.index=out.length;out.push(ch);
+      }
+      pending=null;
+    }
+  }
+  return out;
+}
+function fetchList(url){
+  return fetch(url,{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(t){
+    var chs=parseM3U(t);
+    if(!chs.length)throw new Error("nenhum canal encontrado na lista");
+    return chs;
+  });
+}
+function loadIntoPlayer(nome,url,statusEl){
+  $("playerStatus").textContent="Carregando "+nome+"…";$("playerStatus").className="status";
+  fetchList(url).then(function(chs){
+    state.channels=chs;state.listName=nome;state.cat="Todas";state.current=-1;
+    $("nowPlaying").textContent=nome+" · "+chs.length+" canais. Toque num canal para assistir.";
+    $("playerStatus").textContent="";renderCats();applyFilter();
+    $("playerCard").scrollIntoView({behavior:"smooth"});
+    if(statusEl){statusEl.textContent=chs.length+" canais carregados.";statusEl.className="status ok"}
+  }).catch(function(err){
+    var msg="Não consegui ler essa lista aqui no navegador ("+err.message+"). Muitas listas bloqueiam leitura por outro site (CORS); no app da Roku ela pode funcionar mesmo assim.";
+    $("playerStatus").textContent=msg;$("playerStatus").className="status err";
+    if(statusEl){statusEl.textContent=msg;statusEl.className="status err"}
+  });
+}
+function renderCats(){
+  var cats=["Todas"],seen={};
+  state.channels.forEach(function(c){if(!seen[c.category]){seen[c.category]=1;cats.push(c.category)}});
+  var box=$("cats");box.innerHTML="";
+  cats.forEach(function(cat){
+    var b=document.createElement("button");b.className="chip"+(cat===state.cat?" on":"");b.textContent=cat;
+    b.onclick=function(){state.cat=cat;renderCats();applyFilter()};box.appendChild(b);
+  });
+}
+function applyFilter(){
+  var q=$("search").value.trim().toLowerCase();
+  state.filtered=state.channels.filter(function(c){
+    return (state.cat==="Todas"||c.category===state.cat)&&(!q||c.name.toLowerCase().indexOf(q)>=0);
+  });
+  var box=$("channels");box.innerHTML="";
+  state.filtered.slice(0,600).forEach(function(c){
+    var b=document.createElement("button");b.className="chan"+(c.index===state.current?" on":"");
+    b.innerHTML="<b>"+esc(c.name)+"</b><span>"+esc(c.category)+"</span>";
+    b.onclick=function(){play(c.index)};box.appendChild(b);
+  });
+  if(state.filtered.length>600){
+    var p=document.createElement("p");p.className="status";
+    p.textContent="Mostrando 600 de "+state.filtered.length+" — use a busca para refinar.";box.appendChild(p);
+  }
+  if(!state.filtered.length&&state.channels.length)box.innerHTML='<p class="status">Nenhum canal nessa busca/categoria.</p>';
+}
+function play(index){
+  var c=state.channels[index];if(!c)return;
+  state.current=index;
+  var v=$("video");
+  $("nowPlaying").textContent="▶ "+c.name+" · "+c.category+" · "+state.listName;
+  if(state.hls){state.hls.destroy();state.hls=null}
+  if(/\.m3u8($|\?)/i.test(c.url)&&window.Hls&&Hls.isSupported()){
+    state.hls=new Hls();state.hls.loadSource(c.url);state.hls.attachMedia(v);
+    state.hls.on(Hls.Events.ERROR,function(_e,data){
+      if(data&&data.fatal)$("playerStatus").textContent="Este canal não respondeu agora — tente o próximo.";
+    });
+  }else{v.src=c.url}
+  v.play().catch(function(){});
+  applyFilter();
+}
+function step(dir){
+  if(!state.channels.length)return;
+  var pool=state.filtered.length?state.filtered:state.channels;
+  var pos=pool.findIndex(function(c){return c.index===state.current});
+  var next=pool[(pos+dir+pool.length)%pool.length]||pool[0];
+  play(next.index);
+}
+$("prevBtn").onclick=function(){step(-1)};
+$("nextBtn").onclick=function(){step(1)};
+$("playBtn").onclick=function(){var v=$("video");if(v.paused)v.play().catch(function(){});else v.pause()};
+$("search").addEventListener("input",applyFilter);
+$("addForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var url=$("listUrl").value.trim(),nome=$("listName").value.trim()||("Minha lista "+(state.lists.length+1));
+  var st=$("addStatus");
+  if(state.lists.length>=4){st.textContent="Limite de 4 listas suas atingido — remova uma para adicionar outra.";st.className="status err";return}
+  if(!/^https?:\/\//i.test(url)){st.textContent="O endereço precisa começar com http:// ou https://";st.className="status err";return}
+  state.lists.push({nome:nome,url:url});save();renderLists();
+  $("listName").value="";$("listUrl").value="";
+  st.textContent="Lista “"+nome+"” adicionada.";st.className="status ok";
+});
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.hasAttribute("data-play-official"))loadIntoPlayer(OFFICIAL.nome,OFFICIAL.url,null);
+  else if(t.hasAttribute("data-watch")){var l=state.lists[+t.getAttribute("data-watch")];if(l)loadIntoPlayer(l.nome,l.url,$("st"+t.getAttribute("data-watch")))}
+  else if(t.hasAttribute("data-test")){
+    var i=+t.getAttribute("data-test"),l2=state.lists[i],st=$("st"+i);
+    st.textContent="Testando…";st.className="status";
+    fetchList(l2.url).then(function(chs){st.textContent="Funcionando: "+chs.length+" canais.";st.className="status ok"})
+    .catch(function(err){st.textContent="Não li aqui ("+err.message+"). Pode ser bloqueio CORS do navegador; na Roku pode funcionar.";st.className="status err"});
+  }
+  else if(t.hasAttribute("data-remove")){
+    var r=state.lists.splice(+t.getAttribute("data-remove"),1)[0];save();renderLists();
+    $("addStatus").textContent="Lista “"+(r?r.nome:"")+"” removida.";$("addStatus").className="status ok";
+  }
+  else if(t.hasAttribute("data-copy")){
+    var txt=t.getAttribute("data-copy");
+    if(navigator.clipboard)navigator.clipboard.writeText(txt);
+    $("addStatus").textContent="Endereço copiado: "+txt;$("addStatus").className="status ok";
+  }
+});
+function normMac(v){
+  var hex=String(v||"").replace(/[^0-9a-fA-F]/g,"").toUpperCase();
+  if(hex.length!==12)return "";
+  return hex.match(/.{2}/g).join(":");
+}
+function configObject(){
+  var mac=normMac($("mac").value);
+  var listas=[{id:"sinth",nome:OFFICIAL.nome,url:OFFICIAL.url,oficial:true}];
+  state.lists.forEach(function(l,i){listas.push({id:"usuario-"+(i+1),nome:l.nome,url:l.url})});
+  return {sistema:"Sinth TV — listas M3U",versao:1,mac:mac||null,maxListasUsuario:4,listas:listas};
+}
+$("mac").value=localStorage.getItem(MACKEY)||"";
+$("saveMac").onclick=function(){
+  var mac=normMac($("mac").value),st=$("macStatus");
+  if(!mac){st.textContent="MAC inválido — são 12 dígitos hexadecimais, ex.: AA:BB:CC:DD:EE:FF (o app mostra o da sua TV em Configurações).";st.className="status err";return}
+  $("mac").value=mac;localStorage.setItem(MACKEY,mac);
+  st.textContent="MAC salvo neste navegador: "+mac;st.className="status ok";
+};
+$("downloadConfig").onclick=function(){
+  var cfg=configObject();
+  var blob=new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="sinth-tv-config"+(cfg.mac?"-"+cfg.mac.replace(/:/g,""):"")+".json";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+};
+$("copyConfig").onclick=function(){
+  var txt=JSON.stringify(configObject(),null,2);
+  if(navigator.clipboard)navigator.clipboard.writeText(txt);
+  $("macStatus").textContent="Configuração copiada.";$("macStatus").className="status ok";
+};
+renderLists();
+</script>
+</body>
+</html>
