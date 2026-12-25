@@ -1,15 +1,15 @@
 # Sinth TapAway
 
-Puzzle de setas coloridas, parte do ecossistema Sinth-S. Android nativo e página jogável com as mesmas regras e as mesmas fases.
+Puzzle de setas finas em labirinto, parte do ecossistema Sinth-S. Android nativo e página jogável com as mesmas regras.
 
-- Cada seta é um **caminho com curvas** dentro de uma **grade pontilhada bem visível**: peças menores, próximas e encaixadas nas células vizinhas, na linguagem dos jogos de setas de referência (Arrow Puzzle, Arrows, Amaze GO!) — arte e identidade próprias Sinth.
-- Ao tocar numa seta com o caminho livre, ela **desliza curvando pela grade** seguindo o próprio corpo até sair. Se estiver bloqueada, ela avança, **bate no bloqueador com impacto** e volta para o lugar, custando um coração.
-- **100 fases com dificuldade crescente e solução garantida:** construção reversa a partir de uma ordem de saída válida, com viés de bloqueio em cadeia e distribuição pela grade; tabuleiro 7×7→13×13 cada vez mais cheio (50%→74% das células), capítulos Aquecimento → Lenda. Gerador provado resolvendo as 100 fases.
-- **Conquistas acadêmicas:** ao concluir cada fase, o jogador conquista um título — de Iniciante a Dr. PhD em Setas, em 20 patamares com cinco graus cada (100 diplomas, um por fase, rejogar não duplica), com revelação cinematográfica ao fim da fase e galeria com as faltantes em silhueta, salvo no aparelho.
-- 3 corações por fase, combo com escala musical ascendente, dica com linha de saída, desfazer, reiniciar, seletor de fases desbloqueadas, estrelas, recorde e progresso salvos.
-- Efeitos de impacto: tremor de tela controlado, flash, faíscas explosivas, anéis de choque, textos de combo, celebração grande ao limpar a grade, som com punch e vibração; movimento reduzido respeitado na web.
+- **Visual limpo, sem néon:** fundo claro e sóbrio, setas finas de traço limpo em cores contidas (tinta, terracota, teal, mostarda, ardósia, ameixa) sobre grade pontilhada bem visível. Sem brilho/glow.
+- **Desempenho:** efeitos leves e contados, grade pré-renderizada, um único laço de animação e desenho só quando algo se move — saída e batida suaves no celular, movimento reduzido respeitado.
+- **Tutorial simples e único** na fase 1; da fase 2 em diante já é **nível difícil e avançando difícil**: tabuleiros grandes (12×12 até ~20×20), muitas setas (dezenas por fase), peças em curva encaixadas preenchendo a forma.
+- **Padrões de desenho como labirinto:** cada fase forma um desenho reconhecível com as setas — coração, estrela, espiral, losango, coroa, ondas, labirinto e outros — com solução garantida por construção reversa, provada resolvendo as 100 fases.
+- Ao tocar numa seta com o caminho livre, ela desliza curvando pela grade até sair. Bloqueada, avança, bate no bloqueador e volta, custando um coração.
+- **Conquistas acadêmicas:** um título por fase, de Iniciante a Dr. PhD em Setas (100 diplomas, rejogar não duplica), com revelação ao fim da fase e galeria com as faltantes em silhueta, salvo no aparelho.
+- 3 corações por fase, combo, dica com linha de saída, desfazer, reiniciar, seletor de fases desbloqueadas, estrelas, recorde e progresso salvos.
 - **Controles por toque:** toque para liberar; pinça para ampliar/reduzir e arraste para mover o tabuleiro ampliado (web e Android). Roda do mouse também controla o zoom no navegador.
-- Abertura Android em perspectiva 3D com saudação de boas-vindas e ícone próprio do aplicativo.
 - Módulo de atualização: consulta as releases `tapaway-*` no GitHub e só oferece versão numericamente maior que a instalada, com download direto do APK.
 
 ## Build

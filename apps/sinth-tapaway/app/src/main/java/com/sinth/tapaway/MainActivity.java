@@ -46,14 +46,22 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Sinth TapAway — puzzle de setas em curva.
+ * Sinth TapAway — puzzle de setas em curva, traço fino e cores sóbrias
+ * sobre fundo claro (sem néon), grade pontilhada visível e efeitos
+ * contados (máx. 36 partículas, sem shadow/glow no tabuleiro).
  * Cada peça é um caminho de células vizinhas (corpo em L/curva); a cabeça é a
  * última célula e a direção de saída é o último passo. Toque numa peça com o
  * raio da cabeça livre até a borda e ela sai deslizando como cobra pelo
  * próprio caminho. Se estiver bloqueada, ela avança, bate no bloqueador e
  * volta (bounce), custando um coração no impacto.
- * Fases geradas de trás para frente (construção reversa): toda fase tem
- * solução garantida. Progresso, recorde e som persistem. O módulo de
+ * Fase 1 é o tutorial único, simples e guiado. Fases 2-100 são difíceis
+ * e avançam difíceis: tabuleiro 12x12 -> 20x20 com 30-60 setas
+ * preenchendo 85%+ de um padrão de desenho/labirinto (coração, estrela,
+ * espiral, losango, coroa, ondas, labirinto, seta, anel, borboleta),
+ * nome do padrão no HUD. A máscara é particionada em caminhos e a
+ * orientação das peças é ajustada até o grafo de bloqueio ficar
+ * acíclico: toda fase tem solução garantida. Progresso, recorde e som
+ * persistem. O módulo de
  * atualização consulta as releases tapaway-* no GitHub e só oferece versão
  * numericamente maior que a instalada. Ao concluir a fase N, o jogador
  * conquista o título acadêmico N, de Iniciante a Dr. PhD em Setas
@@ -64,8 +72,13 @@ import java.util.Random;
  */
 public class MainActivity extends Activity {
     static final int MAX_LEVEL = 100;
-    static final int[] COLORS = {0xffef4444, 0xfff59e0b, 0xffeab308, 0xff22c55e,
-            0xff06b6d4, 0xff3b82f6, 0xff8b5cf6, 0xffec4899};
+    /** Paleta sóbria (sem néon): terracota, teal, mostarda, ardósia,
+     *  ameixa, oliva, índigo apagado e marrom — traço fino sobre papel. */
+    static final int[] COLORS = {0xffc0563b, 0xff2e7d74, 0xffb98a24, 0xff54687d,
+            0xff7a4a63, 0xff6b7f3e, 0xff4a5a8a, 0xff8a5a3b};
+    static final int INK = 0xff33302b, MUTED = 0xff7a756b, PAPER = 0xfff4f1ea,
+            PANEL = 0xfffbf9f4, LINE = 0xffd8d2c6, TEAL = 0xff2e7d74,
+            TERRA = 0xffc0563b, MUSTARD = 0xffb98a24;
     static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     /** 100 conquistas: fase N concede o título N (nome, subtítulo, símbolo).
@@ -179,7 +192,7 @@ public class MainActivity extends Activity {
     Board board;
     TextView levelLabel, movesLabel, progressLabel, timeLabel, msgLabel, nextBtn, soundBtn;
     int stage = 1, moveCount = 0, hints = 0, undos = 0, hearts = 3, combo = 0, bestCombo = 0;
-    TextView heartsLabel, comboLabel;
+    TextView heartsLabel, comboLabel, patternLabel;
     long startAt;
     boolean soundOn = true;
     int loadToken = 0;
@@ -188,8 +201,12 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("tapaway", MODE_PRIVATE);
         soundOn = prefs.getBoolean("sound", true);
-        getWindow().setStatusBarColor(0xff070b12);
-        getWindow().setNavigationBarColor(0xff070b12);
+        getWindow().setStatusBarColor(PAPER);
+        getWindow().setNavigationBarColor(PAPER);
+        int uiFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26)
+            uiFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(uiFlags);
         intro();
         checkUpdates(false);
     }
@@ -205,7 +222,7 @@ public class MainActivity extends Activity {
 
     void intro() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(0xff070b12);
+        root.setBackgroundColor(PAPER);
         setContentView(root);
         root.addView(new Intro(this));
         handler.postDelayed(this::game, reducedMotion() ? 900 : 2200);
@@ -218,12 +235,12 @@ public class MainActivity extends Activity {
     }
 
     TextView chip(String s) {
-        TextView t = label(s, 12, 0xfff4f7fb);
+        TextView t = label(s, 12, INK);
         t.setTypeface(null, Typeface.BOLD);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(10), 0, dp(10), 0);
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(0xff0e1a2e); d.setStroke(dp(1), 0xff2b3d57); d.setCornerRadius(dp(22));
+        d.setColor(0xffffffff); d.setStroke(dp(1), LINE); d.setCornerRadius(dp(22));
         t.setBackground(d);
         return t;
     }
@@ -238,25 +255,29 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(top, new LinearLayout.LayoutParams(-1, dp(54)));
-        levelLabel = label("FASE 01", 22, 0xfff4f7fb);
+        levelLabel = label("FASE 01", 22, INK);
         levelLabel.setTypeface(null, Typeface.BOLD);
         top.addView(levelLabel, new LinearLayout.LayoutParams(0, -2, 1));
-        progressLabel = label("0/0", 13, 0xff93a4bb); top.addView(progressLabel);
-        movesLabel = label("MOV. 0", 13, 0xff93a4bb);
+        progressLabel = label("0/0", 13, MUTED); top.addView(progressLabel);
+        movesLabel = label("MOV. 0", 13, MUTED);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
         mp.leftMargin = dp(12); top.addView(movesLabel, mp);
-        timeLabel = label("0:00", 13, 0xff93a4bb);
+        timeLabel = label("0:00", 13, MUTED);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
         tp.leftMargin = dp(12); top.addView(timeLabel, tp);
 
         LinearLayout hud2 = new LinearLayout(this);
-        heartsLabel = label("\u2665\u2665\u2665", 16, 0xfffb7185);
-        hud2.addView(heartsLabel, new LinearLayout.LayoutParams(0, -2, 1));
-        comboLabel = label("COMBO \u00d70", 13, 0xff38c6d9);
+        heartsLabel = label("\u2665\u2665\u2665", 16, TERRA);
+        hud2.addView(heartsLabel);
+        patternLabel = label("", 12, MUTED);
+        patternLabel.setTypeface(null, Typeface.BOLD);
+        patternLabel.setGravity(Gravity.CENTER);
+        hud2.addView(patternLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        comboLabel = label("COMBO \u00d70", 13, TEAL);
         comboLabel.setTypeface(null, Typeface.BOLD);
         hud2.addView(comboLabel);
         col.addView(hud2, new LinearLayout.LayoutParams(-1, dp(28)));
-        msgLabel = label("Toque em uma seta com o caminho livre até a borda.", 13, 0xff93a4bb);
+        msgLabel = label("Toque em uma seta com o caminho livre até a borda.", 13, MUTED);
         col.addView(msgLabel, new LinearLayout.LayoutParams(-1, dp(30)));
 
         board = new Board(this);
@@ -290,7 +311,7 @@ public class MainActivity extends Activity {
         nextBtn.setAlpha(0.35f);
         nextBtn.setOnClickListener(v -> { if (board.solvedAll && stage < MAX_LEVEL) load(stage + 1); });
 
-        TextView update = label("Verificar atualização · v" + BuildConfig.VERSION_NAME, 12, 0xff93a4bb);
+        TextView update = label("Verificar atualização · v" + BuildConfig.VERSION_NAME, 12, MUTED);
         update.setGravity(Gravity.CENTER);
         col.addView(update, new LinearLayout.LayoutParams(-1, dp(34)));
         update.setOnClickListener(v -> checkUpdates(true));
@@ -322,8 +343,13 @@ public class MainActivity extends Activity {
         loadToken++;
         prefs.edit().putInt("level", stage).apply();
         if (nextBtn != null) nextBtn.setAlpha(0.35f);
-        if (msgLabel != null) msgLabel.setText("Toque em uma seta com o caminho livre até a borda.");
-        if (board != null) { board.setStage(stage); hud(); }
+        if (board != null) {
+            board.setStage(stage);
+            hud();
+            if (msgLabel != null) msgLabel.setText(stage == 1
+                    ? "Tutorial: toque na seta destacada para liberá-la."
+                    : board.pattern + " — libere as setas com caminho livre.");
+        }
     }
 
     void hud() {
@@ -336,6 +362,8 @@ public class MainActivity extends Activity {
             heartsLabel.setText(hb.toString());
         }
         if (comboLabel != null) comboLabel.setText("COMBO \u00d7" + combo);
+        if (patternLabel != null && board != null)
+            patternLabel.setText(board.pattern.toUpperCase(Locale.US));
     }
 
     void showLevels() {
@@ -365,8 +393,11 @@ public class MainActivity extends Activity {
 
     void solved() {
         long sec = Math.max(1, (System.currentTimeMillis() - startAt) / 1000);
-        int score = (int) Math.max(300, 1400 - moveCount * 14 - sec * 3 - hints * 90 - undos * 50 - (3 - hearts) * 120 + bestCombo * 25);
-        int stars = score >= 1100 ? 3 : score >= 800 ? 2 : 1;
+        int nPieces = board != null ? board.pieces.size() : 0;
+        int score = (int) Math.max(300, 900 + nPieces * 18 - moveCount * 8 - sec * 2
+                - hints * 90 - undos * 50 - (3 - hearts) * 120
+                + Math.min(bestCombo, 15) * 15);
+        int stars = score >= 1000 ? 3 : score >= 720 ? 2 : 1;
         int prev = prefs.getInt("best." + stage, 0);
         SharedPreferences.Editor e = prefs.edit();
         if (score > prev) e.putInt("best." + stage, score);
@@ -588,25 +619,20 @@ public class MainActivity extends Activity {
             float pad = cell * 0.72f;
             RectF panel = new RectF(x0 - pad, y0 - pad,
                     x0 + board + pad, y0 + board + pad);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xff0a1424); p.setAlpha(255);
+            p.setStyle(Paint.Style.FILL); p.setColor(PANEL); p.setAlpha(255);
             c.drawRoundRect(panel, dp(18), dp(18), p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
-            p.setColor(0xff22344f);
+            p.setColor(LINE);
             c.drawRoundRect(panel, dp(18), dp(18), p);
-            p.setColor(0x5538c6d9);
-            for (int i = 0; i <= 4; i++) {
-                c.drawLine(x0 + i * cell, y0, x0 + i * cell, y0 + board, p);
-                c.drawLine(x0, y0 + i * cell, x0 + board, y0 + i * cell, p);
-            }
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xffa9c2dc); p.setAlpha(140);
+            p.setColor(0xff54687d); p.setAlpha(110);
             for (int gx = 0; gx <= 4; gx++)
                 for (int gy = 0; gy <= 4; gy++)
                     c.drawCircle(x0 + gx * cell, y0 + gy * cell,
                             Math.max(dp(1.9f), cell * 0.062f), p);
             p.setAlpha(255);
-            // peças em curva: brilho, corpo, núcleo claro e ponta de seta
-            float w = cell * 0.30f;
+            // peças em curva: traço fino limpo, sem brilho
+            float w = Math.max(dp(1.7f), cell * 0.17f);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
             for (int i = 0; i < INTRO_PIECES.length; i++) {
@@ -619,20 +645,15 @@ public class MainActivity extends Activity {
                     if (j == 0) body.moveTo(px, py); else body.lineTo(px, py);
                 }
                 p.setStyle(Paint.Style.STROKE);
-                p.setColor(color); p.setAlpha(52); p.setStrokeWidth(w * 2.0f);
-                c.drawPath(body, p);
-                p.setAlpha(255); p.setStrokeWidth(w);
-                c.drawPath(body, p);
-                p.setColor(0xffffffff); p.setAlpha(135);
-                p.setStrokeWidth(Math.max(dp(1.2f), w * 0.32f));
+                p.setColor(color); p.setAlpha(255); p.setStrokeWidth(w);
                 c.drawPath(body, p);
                 int[] head = cells[cells.length - 1];
                 int[] prev = cells[cells.length - 2];
                 float dx = head[0] - prev[0], dy = head[1] - prev[1];
                 float hx = x0 + head[0] * cell, hy = y0 + head[1] * cell;
-                float tipX = hx + dx * cell * 0.21f, tipY = hy + dy * cell * 0.21f;
-                float baseX = hx - dx * cell * 0.11f, baseY = hy - dy * cell * 0.11f;
-                float half = cell * 0.215f;
+                float tipX = hx + dx * cell * 0.27f, tipY = hy + dy * cell * 0.27f;
+                float baseX = hx - dx * cell * 0.04f, baseY = hy - dy * cell * 0.04f;
+                float half = cell * 0.17f;
                 Path arrow = new Path();
                 arrow.moveTo(tipX, tipY);
                 arrow.lineTo(baseX - dy * half, baseY + dx * half);
@@ -642,18 +663,18 @@ public class MainActivity extends Activity {
                 p.setColor(color); p.setAlpha(255);
                 c.drawPath(arrow, p);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(w * 0.42f);
+                p.setStrokeWidth(w * 0.5f);
                 c.drawPath(arrow, p);
             }
             c.restore();
             p.setAlpha(255);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            p.setTextSize(dp(30)); p.setColor(0xfff4f7fb);
+            p.setTextSize(dp(30)); p.setColor(INK);
             c.drawText("SINTH", x, y + dp(64), p);
-            p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(12)); p.setColor(0xff93a4bb);
+            p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(12)); p.setColor(MUTED);
             c.drawText("T A P A W A Y", x, y + dp(88), p);
-            p.setTextSize(dp(13)); p.setColor(0xff38c6d9);
+            p.setTextSize(dp(13)); p.setColor(TEAL);
             c.drawText("Olá, Carla! Bem-vinda.", x, y + dp(116), p);
             p.setStyle(Paint.Style.FILL);
         }
@@ -667,6 +688,7 @@ public class MainActivity extends Activity {
         final ArrayList<int[]> rayCells = new ArrayList<>(); // cabeça -> borda
         int dirX, dirY, color, curves, rayLen;
         ArrayList<float[]> traj; // cache da trajetória cobra
+        Path cachedPath; float cachedU, cachedX, cachedY; // corpo parado cacheado
         boolean out;
         float travel, alpha = 1, shake, flash, guide;
         int headX() { return cells.get(cells.size() - 1)[0]; }
@@ -703,173 +725,469 @@ public class MainActivity extends Activity {
     static class GenResult {
         int size;
         ArrayList<Piece> pieces;
-        int clear, maxDepth;
+        int clear, maxDepth, maskCells;
         double coverage;
+        String pattern = "";
+        boolean[] mask;
     }
 
-    // ================= gerador (construção reversa) =================
+    // ================= gerador: padrões/labirinto =================
+    //
+    // Fase 1: tutorial único, simples e guiado (6 setas encadeadas).
+    // Fases 2-100: difíceis desde o início e avançando — tabuleiro
+    // 12x12 -> 20x20, 30-60 setas em curva preenchendo 85%+ (na prática
+    // ~97-100%) de uma máscara de desenho (coração, estrela, espiral,
+    // losango, coroa, ondas, labirinto, seta, anel, borboleta).
+    //
+    // Construção: a máscara é particionada em caminhos (peças) que a
+    // cobrem quase toda; depois a orientação de cada peça (qual ponta é
+    // a cabeça) é ajustada por simulated annealing até o grafo de
+    // bloqueio ficar acíclico — ou seja, existe ordem de saída completa
+    // (solução garantida, provada por Kahn; peças em ciclo, se restarem,
+    // são removidas do tabuleiro como reparo). O annealing também
+    // minimiza setas inicialmente livres e premia cadeias profundas.
 
-    static GenResult generateLevel(int level) {
-        int size = Math.min(13, 7 + (level - 1) / 9);
-        double cover = Math.min(0.74, 0.50 + (level - 1) * 0.0026);
-        int maxLen = Math.min(7, 3 + level / 18);
-        int minDepth = Math.min(10, 1 + (level - 1) / 10);
-        double maxClear = Math.max(0.14, 0.55 - (level - 1) * 0.004);
+    static final String[] PATTERNS = {"Coração", "Estrela", "Espiral", "Losango",
+            "Coroa", "Ondas", "Labirinto", "Seta", "Anel", "Borboleta"};
 
-        GenResult best = null;
-        double bestScore = -1e18;
-        for (int attempt = 0; attempt < 20; attempt++) {
-            Rng rand = new Rng(987654321L + level * 7919L + attempt * 104729L);
-            ArrayList<Piece> placed = new ArrayList<>();
-            boolean[] occ = new boolean[size * size];
-            int occCount = 0, guard = 0, failStreak = 0;
-            double target = cover * size * size;
-            while (occCount < target && guard++ < 2000 && failStreak <= 200) {
-                boolean[] rowUsed = new boolean[size], colUsed = new boolean[size];
-                for (int y = 0; y < size; y++)
-                    for (int x = 0; x < size; x++)
-                        if (occ[y * size + x]) { rowUsed[y] = true; colUsed[x] = true; }
-                Piece cand = null;
-                double candScore = -1e18;
-                for (int s = 0; s < 14; s++) {
-                    Piece c = candidate(rand, size, occ, maxLen);
-                    if (c == null) continue;
-                    double score = rand.next() * 0.8;
-                    boolean[] mark = new boolean[size * size];
-                    for (int[] cell : c.cells) mark[cell[1] * size + cell[0]] = true;
-                    for (Piece b : placed) {
-                        for (int[] rc : b.rayCells)
-                            if (mark[rc[1] * size + rc[0]]) { score += 1.2; break; }
-                    }
-                    score += 0.5 * c.curves + 0.35 * Math.min(c.rayLen, 6);
-                    for (int[] cell : c.cells) {
-                        if (!rowUsed[cell[1]]) score += 0.45;
-                        if (!colUsed[cell[0]]) score += 0.45;
-                    }
-                    if (score > candScore) { candScore = score; cand = c; }
-                }
-                if (cand == null) { failStreak++; continue; }
-                failStreak = 0;
-                for (int[] cell : cand.cells) {
-                    occ[cell[1] * size + cell[0]] = true;
-                    occCount++;
-                }
-                placed.add(cand);
+    /** Máscara do desenho: célula (x,y) pertence à forma? u,v em [-1,1]. */
+    static boolean inMask(int shape, int x, int y, int n) {
+        double u = (x - (n - 1) / 2.0) / ((n - 1) / 2.0);
+        double v = (y - (n - 1) / 2.0) / ((n - 1) / 2.0);
+        switch (shape) {
+            case 0: { // coração
+                double X = u * 1.12, Y = -v * 1.12 + 0.18;
+                double t = X * X + Y * Y - 1;
+                return t * t * t - X * X * Y * Y * Y <= 0;
             }
-            if (placed.size() < 2) continue;
-
-            // Ordem de saída = reverso da colocação (garante solução).
-            ArrayList<Piece> pieces = new ArrayList<>();
-            for (int i = placed.size() - 1; i >= 0; i--) pieces.add(placed.get(i));
-            for (int i = 0; i < pieces.size(); i++) pieces.get(i).color = COLORS[i % 8];
-
-            // Métricas: bloqueadores = peças com célula no raio da cabeça.
-            int[] owner = new int[size * size];
-            java.util.Arrays.fill(owner, -1);
-            for (int i = 0; i < pieces.size(); i++)
-                for (int[] cell : pieces.get(i).cells) owner[cell[1] * size + cell[0]] = i;
-            ArrayList<ArrayList<Integer>> blockers = new ArrayList<>();
-            int clear = 0;
-            double avgBlock = 0;
-            for (int i = 0; i < pieces.size(); i++) {
-                ArrayList<Integer> bl = new ArrayList<>();
-                for (int[] rc : pieces.get(i).rayCells) {
-                    int o = owner[rc[1] * size + rc[0]];
-                    if (o >= 0 && o != i && !bl.contains(o)) bl.add(o);
-                }
-                blockers.add(bl);
-                if (bl.isEmpty()) clear++;
-                avgBlock += bl.size();
+            case 1: { // estrela de 5 pontas
+                double r = Math.hypot(u, v);
+                if (r > 1.18) return false;
+                double a = Math.atan2(v, u) + Math.PI / 2;
+                double seg = 2 * Math.PI / 5;
+                double m = ((a % seg) + seg) % seg;
+                double t = Math.abs(m - seg / 2) / (seg / 2); // 0 ponta, 1 vale
+                return r <= 1.18 - 0.58 * t;
             }
-            avgBlock /= pieces.size();
-            int[] memo = new int[pieces.size()];
-            java.util.Arrays.fill(memo, -1);
-            int maxDepth = 0;
-            for (int i = 0; i < pieces.size(); i++)
-                maxDepth = Math.max(maxDepth, depthOf(i, blockers, memo, new boolean[pieces.size()]));
-            double coverage = occCount / (double) (size * size);
-            double score = maxDepth * 10 + avgBlock * 4
-                    - (clear / (double) pieces.size()) * 40 + coverage * 6;
-
-            GenResult result = new GenResult();
-            result.size = size; result.pieces = pieces;
-            result.clear = clear; result.maxDepth = maxDepth; result.coverage = coverage;
-            if (score > bestScore) { bestScore = score; best = result; }
-            if (clear >= 1 && clear <= Math.max(2, (int) Math.ceil(pieces.size() * maxClear))
-                    && maxDepth >= minDepth) return result;
+            case 2: { // espiral
+                double r = Math.hypot(u, v);
+                if (r > 1.0) return false;
+                if (r < 0.18) return true;
+                double a = Math.atan2(v, u) / (2 * Math.PI);
+                double f = a - r * 1.45;
+                return f - Math.floor(f) < 0.68;
+            }
+            case 3: // losango
+                return Math.abs(u) + Math.abs(v) <= 1.24;
+            case 4: { // coroa
+                if (Math.abs(u) <= 0.98 && v >= 0.0 && v <= 0.92) return true;
+                double[] centers = {-0.64, 0.0, 0.64};
+                for (double c : centers) {
+                    double apex = c == 0 ? -0.88 : -0.72;
+                    if (v >= apex && v <= 0.12
+                            && Math.abs(u - c) <= 0.38 * (v - apex) / (0.12 - apex))
+                        return true;
+                }
+                return false;
+            }
+            case 5: // ondas
+                return Math.abs(v - 0.42 * Math.sin(u * 3.4)) <= 0.54;
+            case 6: // labirinto: paredes internas removidas da grade cheia
+                if (x % 4 == 3 && (y / 4) % 2 == 0 && y % 4 != 3) return false;
+                if (y % 4 == 3 && (x / 4) % 2 == 1 && x % 4 != 3) return false;
+                return true;
+            case 7: // seta grande para a direita
+                if (u >= -1.0 && u <= 0.18 && Math.abs(v) <= 0.46) return true;
+                return u >= 0.0 && u <= 1.0 && Math.abs(v) <= 0.96 * (1.0 - u);
+            case 8: { // anel
+                double r = Math.hypot(u, v);
+                return r >= 0.34 && r <= 1.05;
+            }
+            default: { // borboleta
+                double au = Math.abs(u);
+                if (au <= 0.10 && Math.abs(v) <= 0.85) return true;
+                double a = (au - 0.54) / 0.47, b = (v + 0.28) / 0.50;
+                if (a * a + b * b <= 1) return true;
+                double c = (au - 0.46) / 0.42, d = (v - 0.44) / 0.42;
+                return c * c + d * d <= 1;
+            }
         }
-        if (best != null) return best;
-        GenResult fallback = new GenResult();
-        fallback.size = size;
-        fallback.pieces = new ArrayList<>();
-        Piece p = new Piece();
-        p.cells.add(new int[]{1, size / 2});
-        p.cells.add(new int[]{2, size / 2});
-        p.cells.add(new int[]{3, size / 2});
-        p.dirX = 1; p.dirY = 0; p.color = COLORS[4];
-        for (int x = 4; x < size; x++) p.rayCells.add(new int[]{x, size / 2});
-        p.rayLen = p.rayCells.size();
-        fallback.pieces.add(p);
-        return fallback;
     }
 
-    static int depthOf(int i, ArrayList<ArrayList<Integer>> blockers, int[] memo, boolean[] visiting) {
-        if (memo[i] >= 0) return memo[i];
-        if (visiting[i]) return 0;
-        visiting[i] = true;
-        int d = 0;
-        for (int b : blockers.get(i)) d = Math.max(d, 1 + depthOf(b, blockers, memo, visiting));
-        visiting[i] = false;
-        memo[i] = d;
-        return d;
+    static boolean[] maskOf(int shape, int size) {
+        boolean[] mask = new boolean[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                mask[y * size + x] = inMask(shape, x, y, size);
+        return mask;
     }
 
-    /** Caminhada autoevitante com viés reto de 45%; válido se corpo e raio livres. */
-    static Piece candidate(Rng rand, int size, boolean[] occ, int maxLen) {
-        int x = rand.nextInt(size), y = rand.nextInt(size);
-        int len = 2 + (int) (Math.pow(rand.next(), 0.8) * (maxLen - 1));
-        int dir = rand.nextInt(4);
+    static int countMask(boolean[] mask) {
+        int n = 0;
+        for (boolean b : mask) if (b) n++;
+        return n;
+    }
+
+    /** Peça a partir das células cauda->cabeça; raio e curvas derivados. */
+    static Piece makePiece(ArrayList<int[]> cells, int size, int color) {
         Piece p = new Piece();
-        boolean[] seen = new boolean[size * size];
-        p.cells.add(new int[]{x, y});
-        seen[y * size + x] = true;
-        int prevDir = -1, curves = 0;
-        while (p.cells.size() < len) {
-            int[] last = p.cells.get(p.cells.size() - 1);
-            int[] opts = new int[4];
-            int optCount = 0;
-            boolean straightAvail = false;
-            for (int d = 0; d < 4; d++) {
-                int nx = last[0] + DIRS[d][0], ny = last[1] + DIRS[d][1];
-                if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
-                if (seen[ny * size + nx] || occ[ny * size + nx]) continue;
-                opts[optCount++] = d;
-                if (d == dir) straightAvail = true;
-            }
-            if (optCount == 0) break;
-            int nd;
-            if (prevDir >= 0 && rand.next() < 0.45 && straightAvail) nd = dir;
-            else nd = opts[rand.nextInt(optCount)];
-            if (prevDir >= 0 && nd != prevDir) curves++;
-            prevDir = nd;
-            dir = nd;
-            int nx = last[0] + DIRS[dir][0], ny = last[1] + DIRS[dir][1];
-            p.cells.add(new int[]{nx, ny});
-            seen[ny * size + nx] = true;
-        }
-        if (p.cells.size() < 2) return null;
-        for (int[] cell : p.cells) if (occ[cell[1] * size + cell[0]]) return null;
-        p.dirX = DIRS[dir][0];
-        p.dirY = DIRS[dir][1];
-        p.curves = curves;
-        int rx = p.headX() + p.dirX, ry = p.headY() + p.dirY;
+        p.cells.addAll(cells);
+        int[] head = cells.get(cells.size() - 1), prev = cells.get(cells.size() - 2);
+        p.dirX = head[0] - prev[0];
+        p.dirY = head[1] - prev[1];
+        int rx = head[0] + p.dirX, ry = head[1] + p.dirY;
         while (rx >= 0 && ry >= 0 && rx < size && ry < size) {
-            if (occ[ry * size + rx]) return null;
             p.rayCells.add(new int[]{rx, ry});
             rx += p.dirX; ry += p.dirY;
         }
         p.rayLen = p.rayCells.size();
+        int curves = 0, pdx = 0, pdy = 0;
+        for (int i = 0; i + 1 < cells.size(); i++) {
+            int dx = cells.get(i + 1)[0] - cells.get(i)[0];
+            int dy = cells.get(i + 1)[1] - cells.get(i)[1];
+            if (i > 0 && (dx != pdx || dy != pdy)) curves++;
+            pdx = dx; pdy = dy;
+        }
+        p.curves = curves;
+        p.color = color;
         return p;
+    }
+
+    /** Fase 1: tutorial único — 6 setas em curva, uma cadeia só de saída. */
+    static GenResult tutorialLevel() {
+        int size = 7;
+        int[][][] defs = { // ordem de saída: cada uma segura a seguinte
+                {{6, 1}, {5, 1}, {5, 0}},             // livre: sai p/ norte
+                {{2, 0}, {3, 0}, {4, 0}},             // segurada pela 1ª
+                {{4, 5}, {4, 4}, {4, 3}, {4, 2}},     // segurada pela 2ª
+                {{0, 2}, {1, 2}, {2, 2}},             // segurada pela 3ª
+                {{1, 5}, {2, 5}, {2, 4}},             // segurada pela 4ª
+                {{3, 6}, {4, 6}, {5, 6}, {6, 6}, {6, 5}}, // segurada pela 1ª
+        };
+        GenResult r = new GenResult();
+        r.size = size;
+        r.pattern = "Tutorial";
+        r.pieces = new ArrayList<>();
+        r.mask = new boolean[size * size];
+        java.util.Arrays.fill(r.mask, true); // grade pontilhada inteira
+        for (int i = 0; i < defs.length; i++) {
+            ArrayList<int[]> cells = new ArrayList<>();
+            for (int[] c : defs[i]) cells.add(new int[]{c[0], c[1]});
+            r.pieces.add(makePiece(cells, size, COLORS[i % COLORS.length]));
+        }
+        r.maskCells = countMask(r.mask);
+        r.coverage = 1.0;
+        r.clear = 1;
+        r.maxDepth = 4;
+        return r;
+    }
+
+    static GenResult generateLevel(int level) {
+        if (level <= 1) return tutorialLevel();
+        int size = 12 + Math.round((level - 2) * 8f / 98f); // 12 -> 20
+        int shape = (level - 2) % PATTERNS.length;
+        int desired = Math.round(32 + (level - 2) * 26f / 98f); // 32 -> 58 setas
+        boolean[] mask = maskOf(shape, size);
+        int maskCells = countMask(mask);
+        // forma pequena demais p/ 30+ setas com curva: tabuleiro +1
+        if (maskCells < desired * 2.35 && size < 20) {
+            size++;
+            mask = maskOf(shape, size);
+            maskCells = countMask(mask);
+        }
+
+        GenResult best = null;
+        double bestScore = -1e18;
+        for (int attempt = 0; attempt < 10; attempt++) {
+            Rng rand = new Rng(987654321L + level * 7919L + attempt * 104729L);
+            ArrayList<ArrayList<int[]>> paths = partition(rand, size, mask, desired);
+            int count = paths.size();
+            if (count < 2) continue;
+
+            // bloqueadores de cada peça nas duas orientações possíveis
+            int[] owner = new int[size * size];
+            java.util.Arrays.fill(owner, -1);
+            for (int i = 0; i < count; i++)
+                for (int[] c : paths.get(i)) owner[c[1] * size + c[0]] = i;
+            int[][][] blockers = new int[count][2][];
+            for (int i = 0; i < count; i++) {
+                ArrayList<int[]> path = paths.get(i);
+                for (int o = 0; o < 2; o++) {
+                    int[] head = o == 0 ? path.get(0) : path.get(path.size() - 1);
+                    int[] prev = o == 0 ? path.get(1) : path.get(path.size() - 2);
+                    int dx = head[0] - prev[0], dy = head[1] - prev[1];
+                    ArrayList<Integer> bl = new ArrayList<>();
+                    int rx = head[0] + dx, ry = head[1] + dy;
+                    while (rx >= 0 && ry >= 0 && rx < size && ry < size) {
+                        int ow = owner[ry * size + rx];
+                        if (ow >= 0 && ow != i && !bl.contains(ow)) bl.add(ow);
+                        rx += dx; ry += dy;
+                    }
+                    blockers[i][o] = new int[bl.size()];
+                    for (int k = 0; k < bl.size(); k++) blockers[i][o][k] = bl.get(k);
+                }
+            }
+
+            int[] flip = new int[count];
+            int[] stats = anneal(rand, blockers, flip); // {removíveis, livres, prof.}
+            boolean[] removable = removableSet(blockers, flip);
+
+            ArrayList<Piece> pieces = new ArrayList<>();
+            int covered = 0, colorOff = rand.nextInt(COLORS.length);
+            for (int i = 0; i < count; i++) {
+                if (!removable[i]) continue; // reparo: fora do ciclo, fora do jogo
+                ArrayList<int[]> path = paths.get(i);
+                ArrayList<int[]> cells = new ArrayList<>();
+                if (flip[i] == 1) cells.addAll(path);
+                else for (int k = path.size() - 1; k >= 0; k--) cells.add(path.get(k));
+                covered += cells.size();
+                pieces.add(makePiece(cells, size,
+                        COLORS[(i + colorOff) % COLORS.length]));
+            }
+            if (pieces.size() < 2) continue;
+            double coverage = covered / (double) maskCells;
+            int clear = 0;
+            for (int i = 0; i < count; i++)
+                if (removable[i] && blockers[i][flip[i]].length == 0) clear++;
+            double score = coverage * 100 - clear * 1.2 + stats[2] * 1.5
+                    - Math.abs(pieces.size() - desired) * 0.5
+                    - (count - pieces.size()) * 30;
+            GenResult result = new GenResult();
+            result.size = size;
+            result.pieces = pieces;
+            result.pattern = PATTERNS[shape];
+            result.mask = mask;
+            result.maskCells = maskCells;
+            result.coverage = coverage;
+            result.clear = clear;
+            result.maxDepth = stats[2];
+            if (score > bestScore) { bestScore = score; best = result; }
+            if (pieces.size() == count && coverage >= 0.88
+                    && clear <= Math.max(4, count * 0.20)) return result;
+        }
+        if (best != null) return best;
+        return tutorialLevel(); // inalcançável na prática; nunca quebra
+    }
+
+    /**
+     * Particiona a máscara em caminhos: começa numa célula "difícil"
+     * (poucos vizinhos vazios) e caminha preferindo vizinhos com poucos
+     * vizinhos vazios (Warnsdorff) e curvas. Célula isolada anexa à
+     * ponta/emenda de peça vizinha. Cobre ~97-100% da forma.
+     */
+    static ArrayList<ArrayList<int[]>> partition(Rng rand, int size,
+                                                 boolean[] mask, int desired) {
+        boolean[] empty = mask.clone();
+        ArrayList<Integer> emptyList = new ArrayList<>();
+        for (int i = 0; i < size * size; i++) if (empty[i]) emptyList.add(i);
+        ArrayList<ArrayList<int[]>> pieces = new ArrayList<>();
+        while (!emptyList.isEmpty()) {
+            int start = -1;
+            double startScore = 1e18;
+            int samples = Math.min(24, emptyList.size());
+            for (int s = 0; s < samples; s++) {
+                int cand = emptyList.get(rand.nextInt(emptyList.size()));
+                double sc = emptyNeighbors(cand, size, empty) + rand.next() * 0.7;
+                if (sc < startScore) { startScore = sc; start = cand; }
+            }
+            int remPieces = Math.max(1, desired - pieces.size());
+            double avg = emptyList.size() / (double) remPieces;
+            int lenTarget = (int) avg + (rand.next() < avg - (int) avg ? 1 : 0);
+            if (rand.next() < 0.25) lenTarget += rand.next() < 0.5 ? 1 : -1;
+            lenTarget = Math.max(2, Math.min(10, lenTarget));
+
+            ArrayList<int[]> path = new ArrayList<>();
+            path.add(new int[]{start % size, start / size});
+            takeCell(start, empty, emptyList);
+            int prevDir = -1;
+            while (path.size() < lenTarget) {
+                int[] last = path.get(path.size() - 1);
+                int bestCell = -1, bestDir = -1;
+                double bestOpt = 1e18;
+                for (int d = 0; d < 4; d++) {
+                    int nx = last[0] + DIRS[d][0], ny = last[1] + DIRS[d][1];
+                    if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+                    int ni = ny * size + nx;
+                    if (!empty[ni]) continue;
+                    double sc = emptyNeighbors(ni, size, empty) + rand.next() * 1.1;
+                    if (prevDir >= 0 && d != prevDir) sc -= 0.55; // viés de curva
+                    if (sc < bestOpt) { bestOpt = sc; bestCell = ni; bestDir = d; }
+                }
+                if (bestCell < 0) break;
+                path.add(new int[]{bestCell % size, bestCell / size});
+                takeCell(bestCell, empty, emptyList);
+                prevDir = bestDir;
+            }
+            if (path.size() >= 2) {
+                pieces.add(path);
+            } else {
+                attachIsolated(pieces, path.get(0));
+            }
+        }
+        return pieces;
+    }
+
+    static void takeCell(int cell, boolean[] empty, ArrayList<Integer> emptyList) {
+        empty[cell] = false;
+        emptyList.remove(Integer.valueOf(cell));
+    }
+
+    static int emptyNeighbors(int cell, int size, boolean[] empty) {
+        int x = cell % size, y = cell / size, count = 0;
+        for (int[] d : DIRS) {
+            int nx = x + d[0], ny = y + d[1];
+            if (nx >= 0 && ny >= 0 && nx < size && ny < size && empty[ny * size + nx])
+                count++;
+        }
+        return count;
+    }
+
+    /** Célula isolada: anexa à ponta de peça vizinha ou emenda no meio. */
+    static void attachIsolated(ArrayList<ArrayList<int[]>> pieces, int[] cell) {
+        for (ArrayList<int[]> p : pieces) {
+            int[] first = p.get(0), last = p.get(p.size() - 1);
+            if (Math.abs(first[0] - cell[0]) + Math.abs(first[1] - cell[1]) == 1) {
+                p.add(0, cell); return;
+            }
+            if (Math.abs(last[0] - cell[0]) + Math.abs(last[1] - cell[1]) == 1) {
+                p.add(cell); return;
+            }
+        }
+        for (ArrayList<int[]> p : pieces) {
+            for (int i = 0; i + 1 < p.size(); i++) {
+                int[] a = p.get(i), b = p.get(i + 1);
+                if (Math.abs(a[0] - cell[0]) + Math.abs(a[1] - cell[1]) == 1
+                        && Math.abs(b[0] - cell[0]) + Math.abs(b[1] - cell[1]) == 1) {
+                    p.add(i + 1, cell); return;
+                }
+            }
+        }
+        // sem vizinha: fica descoberta (raro; cobertura segue 85%+)
+    }
+
+    /** Avalia orientações: {removíveis (Kahn), livres, profundidade máx}. */
+    static int[] evalOrientations(int[][][] blockers, int[] flip, double[] costOut,
+                                  boolean[] removedOut) {
+        int count = flip.length;
+        boolean[] removed = new boolean[count];
+        int[] depth = new int[count];
+        int removedCount = 0, clear = 0, edges = 0, maxDepth = 0;
+        for (int i = 0; i < count; i++) {
+            edges += blockers[i][flip[i]].length;
+            if (blockers[i][flip[i]].length == 0) clear++;
+        }
+        boolean progress = true;
+        while (progress) {
+            progress = false;
+            for (int i = 0; i < count; i++) {
+                if (removed[i]) continue;
+                boolean free = true;
+                int d = 0;
+                for (int b : blockers[i][flip[i]]) {
+                    if (!removed[b]) { free = false; break; }
+                    d = Math.max(d, depth[b] + 1);
+                }
+                if (free) {
+                    removed[i] = true;
+                    depth[i] = d;
+                    maxDepth = Math.max(maxDepth, d);
+                    removedCount++;
+                    progress = true;
+                }
+            }
+        }
+        if (removedOut != null) System.arraycopy(removed, 0, removedOut, 0, count);
+        // arestas internas ao conjunto preso dão gradiente p/ sair do ciclo
+        int stuckEdges = 0;
+        for (int i = 0; i < count; i++) {
+            if (removed[i]) continue;
+            for (int b : blockers[i][flip[i]]) if (!removed[b]) stuckEdges++;
+        }
+        int stuck = count - removedCount;
+        costOut[0] = stuck * 8.0 + stuckEdges * 1.5
+                + clear * (stuck == 0 ? 2.6 : 0.8)
+                - maxDepth * 0.15 - (count == 0 ? 0 : edges / (double) count) * 0.8;
+        return new int[]{removedCount, clear, maxDepth};
+    }
+
+    static boolean[] removableSet(int[][][] blockers, int[] flip) {
+        int count = flip.length;
+        boolean[] removed = new boolean[count];
+        boolean progress = true;
+        while (progress) {
+            progress = false;
+            for (int i = 0; i < count; i++) {
+                if (removed[i]) continue;
+                boolean free = true;
+                for (int b : blockers[i][flip[i]])
+                    if (!removed[b]) { free = false; break; }
+                if (free) { removed[i] = true; progress = true; }
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * Simulated annealing sobre a orientação de cada peça: custo alto
+     * para ciclo (não removível), médio para seta livre no início,
+     * bônus leve para cadeia profunda e muitos bloqueios.
+     */
+    static int[] anneal(Rng rand, int[][][] blockers, int[] flip) {
+        int count = flip.length;
+        for (int i = 0; i < count; i++)
+            flip[i] = blockers[i][0].length + rand.next() * 1.5
+                    >= blockers[i][1].length ? 0 : 1;
+        double[] costBox = new double[1];
+        boolean[] removed = new boolean[count];
+        boolean[] removed2 = new boolean[count];
+        int[] stuck = new int[count];
+        int[] stats = evalOrientations(blockers, flip, costBox, removed);
+        double cost = costBox[0];
+        int[] bestFlip = flip.clone();
+        int[] bestStats = stats;
+        double bestCost = cost;
+        int iters = 4500;
+        int lastImprove = 0;
+        for (int it = 0; it < iters; it++) {
+            if (bestStats[0] == count && bestStats[1] <= Math.max(2, count / 10)) break;
+            // partição ruim (ciclo grande persistente): abandona cedo
+            if (it == 2200 && bestStats[0] < count * 0.72) break;
+            if (it - lastImprove > 1100) {
+                // busca local iterada: perturba as peças presas e recomeça
+                for (int k = 0; k < count; k++)
+                    if (!removed[k] && rand.next() < 0.55) flip[k] ^= 1;
+                stats = evalOrientations(blockers, flip, costBox, removed);
+                cost = costBox[0];
+                lastImprove = it;
+                continue;
+            }
+            int i;
+            if (stats[0] < count && rand.next() < 0.65) {
+                // foca o flip numa peça presa em ciclo
+                int stuckCount = 0;
+                for (int k = 0; k < count; k++)
+                    if (!removed[k]) stuck[stuckCount++] = k;
+                i = stuck[rand.nextInt(stuckCount)];
+            } else {
+                i = rand.nextInt(count);
+            }
+            flip[i] ^= 1;
+            int[] s2 = evalOrientations(blockers, flip, costBox, removed2);
+            double c2 = costBox[0];
+            double temp = 4.0 * (1 - (it - lastImprove) / 1100.0) + 0.05;
+            if (c2 <= cost || rand.next() < Math.exp(-(c2 - cost) / temp)) {
+                cost = c2; stats = s2;
+                boolean[] swap = removed; removed = removed2; removed2 = swap;
+                if (c2 < bestCost) {
+                    bestCost = c2; bestStats = s2; bestFlip = flip.clone();
+                    lastImprove = it;
+                }
+            } else {
+                flip[i] ^= 1;
+            }
+        }
+        System.arraycopy(bestFlip, 0, flip, 0, count);
+        return bestStats;
     }
 
     // ================= conquistas acadêmicas / galeria =================
@@ -921,7 +1239,7 @@ public class MainActivity extends Activity {
     FrameLayout overlayBase() {
         closeOverlay();
         FrameLayout o = new FrameLayout(this);
-        o.setBackgroundColor(0xe6050810);
+        o.setBackgroundColor(0xe6f4f1ea);
         o.setClickable(true);
         root.addView(o, new FrameLayout.LayoutParams(-1, -1));
         overlay = o;
@@ -929,14 +1247,14 @@ public class MainActivity extends Activity {
     }
 
     TextView overlayBtn(String s, boolean primary) {
-        TextView t = label(s, 13, primary ? 0xff1a1206 : 0xfff4f7fb);
+        TextView t = label(s, 13, primary ? 0xffffffff : INK);
         t.setTypeface(null, Typeface.BOLD);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(12), 0, dp(12), 0);
         android.graphics.drawable.GradientDrawable d =
                 new android.graphics.drawable.GradientDrawable();
-        d.setColor(primary ? 0xfff2c94c : 0xff0e1a2e);
-        d.setStroke(dp(1), primary ? 0xffffe9a8 : 0xff2b3d57);
+        d.setColor(primary ? TERRA : 0xffffffff);
+        d.setStroke(dp(1), primary ? TERRA : LINE);
         d.setCornerRadius(dp(24));
         t.setBackground(d);
         return t;
@@ -963,14 +1281,14 @@ public class MainActivity extends Activity {
         col.setPadding(dp(24), dp(18), dp(24), dp(18));
         o.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView head = label(isNew ? "🎓 Nova conquista! 🎓" : "Conquista da fase", 26, 0xffffe9a8);
+        TextView head = label(isNew ? "🎓 Nova conquista! 🎓" : "Conquista da fase", 26, INK);
         head.setTypeface(Typeface.create("serif", Typeface.BOLD));
         head.setGravity(Gravity.CENTER);
         col.addView(head, new LinearLayout.LayoutParams(-1, -2));
         TextView sub = label("Fase " + phase + " concluída " + starText + " · " + score
                 + " pontos · " + moveCount + " mov. · " + sec + "s"
                 + (score > prev ? " · novo recorde!" : " · recorde: " + prev)
-                + "\nConquistas: " + cardCount() + "/100 títulos", 13, 0xffc7d2e0);
+                + "\nConquistas: " + cardCount() + "/100 títulos", 13, MUTED);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = dp(4); sp.bottomMargin = dp(10);
@@ -1041,10 +1359,10 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(top, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView title = label("Conquistas", 22, 0xffffe9a8);
+        TextView title = label("Conquistas", 22, INK);
         title.setTypeface(Typeface.create("serif", Typeface.BOLD));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView count = label(cardCount() + "/100", 16, 0xfff4f7fb);
+        TextView count = label(cardCount() + "/100", 16, INK);
         count.setTypeface(null, Typeface.BOLD);
         top.addView(count);
         TextView close = overlayBtn("FECHAR", false);
@@ -1054,7 +1372,7 @@ public class MainActivity extends Activity {
         close.setOnClickListener(v -> closeOverlay());
 
         TextView hint = label("Um título por fase, de Iniciante a Dr. PhD em Setas. Toque numa conquista para vê-la grande.",
-                12, 0xff93a4bb);
+                12, MUTED);
         col.addView(hint, new LinearLayout.LayoutParams(-1, dp(26)));
 
         ScrollView scroll = new ScrollView(this);
@@ -1091,7 +1409,7 @@ public class MainActivity extends Activity {
                 ? TITLES[phase - 1][0] + " — " + TITLES[phase - 1][1]
                         + "\nConquista " + phase + "/100 · obtida na fase " + phase
                 : "Complete a fase " + phase + " para conquistar este título.",
-                14, 0xffc7d2e0);
+                14, MUTED);
         msg.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
         mp.topMargin = dp(14); mp.bottomMargin = dp(14);
@@ -1133,7 +1451,7 @@ public class MainActivity extends Activity {
             // brilho central
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, cy, maxR * 0.62f,
-                    new int[]{(color & 0x00ffffff) | 0x59000000, 0x00000000},
+                    new int[]{(color & 0x00ffffff) | 0x2e000000, 0x00000000},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, maxR * 0.62f, p);
             p.setShader(null);
@@ -1282,7 +1600,7 @@ public class MainActivity extends Activity {
             } else {
                 text(c, "?", cx, h * 0.79f, w * 0.5f, w * 0.11f, 0xff8fa3bd, true, true);
                 text(c, "Complete a fase " + phase, cx, h * 0.845f, w * 0.84f,
-                        w * 0.052f, 0xff93a4bb, false, false);
+                        w * 0.052f, MUTED, false, false);
             }
             // divisor com losango + rodapé
             float divY = h * 0.905f;
@@ -1301,7 +1619,7 @@ public class MainActivity extends Activity {
             c.drawPath(dia, p);
             text(c, "FASE " + phase + " · CAPÍTULO " + ROMAN[(phase - 1) / 10],
                     cx, h * 0.955f, w * 0.84f, w * 0.040f,
-                    owned ? 0xff93a4bb : 0xff5b6b82, false, true);
+                    owned ? MUTED : 0xff5b6b82, false, true);
         }
 
         void drawMini(Canvas c, float w, float h, int frame) {
@@ -1972,17 +2290,20 @@ public class MainActivity extends Activity {
         final ArrayList<Particle> particles = new ArrayList<>();
         final ArrayList<Ring> rings = new ArrayList<>();
         final ArrayList<FloatText> texts = new ArrayList<>();
-        int gone = 0, size = 7;
+        int gone = 0, size = 7, level = 1;
+        String pattern = "";
+        boolean[] mask;
+        float[] dotPts, maskPts; // grade pontilhada + silhueta cacheadas
+        int cacheW, cacheH, cacheSize;
+        boolean[] cacheMask;
         boolean solvedAll = false, animating = false;
         float shakeMag = 0, flashAlpha = 0, fadeIn = 1;
         int flashColor = 0xffffffff;
         boolean fxRunning = false;
         long lastFx = 0;
         android.animation.ValueAnimator currentAnim;
-        Shader vignette;
-        final Path bodyPath = new Path(), corePath = new Path(), arrowPath = new Path();
+        final Path bodyPath = new Path(), arrowPath = new Path();
         final float[] tmpPt = new float[2];
-        int vignetteW, vignetteH, vignetteColor;
         // pinch zoom + pan (portado do repositório): 1x..3x, âncora no foco
         float zoom = 1f, panX = 0f, panY = 0f, lastX, lastY, downX, downY;
         boolean dragged = false, multiTouch = false;
@@ -2022,10 +2343,13 @@ public class MainActivity extends Activity {
             panY = Math.max(-maxY, Math.min(maxY, panY));
         }
 
-        void setStage(int level) {
+        void setStage(int stageLevel) {
             if (currentAnim != null) currentAnim.cancel();
-            GenResult g = generateLevel(level);
+            GenResult g = generateLevel(stageLevel);
+            level = stageLevel;
             size = g.size;
+            pattern = g.pattern;
+            mask = g.mask;
             pieces = g.pieces;
             gone = 0; solvedAll = false; animating = false;
             zoom = 1f; panX = 0f; panY = 0f;
@@ -2094,44 +2418,44 @@ public class MainActivity extends Activity {
             c.translate(panX, panY);
             c.scale(zoom, zoom, getWidth() / 2f, getHeight() / 2f);
 
-            // painel
+            // painel claro e sóbrio
             float pad = u * 0.72f;
             RectF panel = new RectF(x0 - pad, y0 - pad,
                     x0 + (size - 1) * u + pad, y0 + (size - 1) * u + pad);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xff0a1424);
+            p.setColor(PANEL);
             p.setAlpha((int) (255 * fadeIn));
             c.drawRoundRect(panel, dp(18), dp(18), p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(1));
-            p.setColor(0xff22344f);
+            p.setColor(LINE);
+            p.setAlpha((int) (255 * fadeIn));
             c.drawRoundRect(panel, dp(18), dp(18), p);
 
-            // grade: linhas fracas + pontos bem visíveis
-            p.setColor(0xff93a4bb);
-            p.setAlpha((int) (34 * fadeIn));
-            p.setStrokeWidth(Math.max(1f, dp(0.7f)));
-            for (int i = 0; i < size; i++) {
-                c.drawLine(x0 + i * u, y0, x0 + i * u, y0 + (size - 1) * u, p);
-                c.drawLine(x0, y0 + i * u, x0 + (size - 1) * u, y0 + i * u, p);
+            // silhueta do padrão + grade pontilhada: pontos cacheados,
+            // dois drawPoints por quadro (sem shadow/glow em nada)
+            ensureGridCache(u, x0, y0);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            if (maskPts != null && maskPts.length > 0) {
+                p.setColor(TEAL);
+                p.setAlpha((int) (26 * fadeIn));
+                p.setStrokeWidth(u * 0.98f);
+                c.drawPoints(maskPts, p);
             }
-            p.setStyle(Paint.Style.FILL);
-            float dotR = Math.max(dp(1.9f), u * 0.062f);
-            for (int x = 0; x < size; x++)
-                for (int y = 0; y < size; y++) {
-                    p.setColor(0xffa9c2dc);
-                    p.setAlpha((int) (140 * fadeIn));
-                    c.drawCircle(x0 + x * u, y0 + y * u, dotR, p);
-                    p.setColor(0xffe6f0fa);
-                    p.setAlpha((int) (170 * fadeIn));
-                    c.drawCircle(x0 + x * u, y0 + y * u, dotR * 0.42f, p);
-                }
+            if (dotPts != null && dotPts.length > 0) {
+                p.setColor(0xff54687d);
+                p.setAlpha((int) (120 * fadeIn));
+                p.setStrokeWidth(Math.max(dp(2.2f), u * 0.11f));
+                c.drawPoints(dotPts, p);
+            }
             p.setAlpha(255);
 
             for (Piece piece : pieces) {
                 if (piece.out && piece.alpha <= 0) continue;
                 drawPiece(c, piece, u);
             }
+            if (level == 1 && !solvedAll) drawTutorialGuide(c, u);
 
             // anéis de choque
             p.setStyle(Paint.Style.STROKE);
@@ -2170,32 +2494,64 @@ public class MainActivity extends Activity {
                 p.setColor(t.color);
                 p.setAlpha((int) (255 * Math.max(0, Math.min(1, t.life))));
                 p.setTextSize(t.textSize);
-                p.setShadowLayer(dp(5), 0, dp(1), 0xcc000000);
                 c.drawText(t.text, t.x, t.y, p);
             }
-            p.setShadowLayer(0, 0, 0, 0);
             p.setAlpha(255);
             c.restore();
 
-            // flash de impacto + vinheta
+            // flash de impacto discreto (sem vinheta/shader pesado)
             if (flashAlpha > 0.01f) {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(flashColor);
-                p.setAlpha((int) (90 * flashAlpha));
+                p.setAlpha((int) (42 * flashAlpha));
                 c.drawRect(0, 0, getWidth(), getHeight(), p);
-                if (vignette == null || vignetteW != getWidth() || vignetteH != getHeight()
-                        || vignetteColor != flashColor) {
-                    vignetteW = getWidth(); vignetteH = getHeight(); vignetteColor = flashColor;
-                    vignette = new RadialGradient(getWidth() / 2f, getHeight() / 2f,
-                            Math.max(getWidth(), getHeight()) * 0.72f,
-                            new int[]{0x00000000, flashColor},
-                            new float[]{0.55f, 1f}, Shader.TileMode.CLAMP);
-                }
-                p.setShader(vignette);
-                p.setAlpha((int) (200 * flashAlpha));
-                c.drawRect(0, 0, getWidth(), getHeight(), p);
-                p.setShader(null);
                 p.setAlpha(255);
+            }
+        }
+
+        /** Pontos da máscara/grade recalculados só quando algo muda. */
+        void ensureGridCache(float u, float x0, float y0) {
+            if (dotPts != null && cacheW == getWidth() && cacheH == getHeight()
+                    && cacheSize == size && cacheMask == mask) return;
+            cacheW = getWidth(); cacheH = getHeight();
+            cacheSize = size; cacheMask = mask;
+            int count = 0;
+            if (mask != null) for (boolean b : mask) if (b) count++;
+            dotPts = new float[count * 2];
+            maskPts = new float[count * 2];
+            int k = 0;
+            if (mask != null)
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                        if (mask[y * size + x]) {
+                            dotPts[k] = maskPts[k] = x0 + x * u;
+                            dotPts[k + 1] = maskPts[k + 1] = y0 + y * u;
+                            k += 2;
+                        }
+        }
+
+        /** Tutorial: destaca a próxima seta liberável (anel + linha de saída). */
+        void drawTutorialGuide(Canvas c, float u) {
+            for (Piece piece : pieces) {
+                if (piece.out || nearestBlocker(piece) != null) continue;
+                float pulse = reducedMotion() ? 0.75f
+                        : 0.55f + 0.45f * (float) Math.sin(
+                                System.currentTimeMillis() / 320.0);
+                float hx = px(piece.headX()), hy = py(piece.headY());
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(TEAL);
+                p.setAlpha((int) (150 * pulse));
+                p.setStrokeWidth(dp(1.8f));
+                p.setPathEffect(new DashPathEffect(new float[]{dp(6), dp(7)}, 0));
+                c.drawLine(hx, hy, px(piece.headX() + piece.dirX * size),
+                        py(piece.headY() + piece.dirY * size), p);
+                p.setPathEffect(null);
+                p.setAlpha((int) (210 * pulse));
+                p.setStrokeWidth(dp(2.2f));
+                c.drawCircle(hx, hy, u * 0.44f, p);
+                p.setAlpha(255);
+                return;
             }
         }
 
@@ -2232,7 +2588,7 @@ public class MainActivity extends Activity {
                          float shakeOffX, float shakeOffY) {
             path.reset();
             boolean first = true;
-            for (float arc = from; arc <= to + 0.001f; arc += 0.2f) {
+            for (float arc = from; arc <= to + 0.001f; arc += 0.25f) {
                 pointAtInto(pts, Math.min(arc, to), tmpPt);
                 float X = px(tmpPt[0]) + shakeOffX, Y = py(tmpPt[1]) + shakeOffY;
                 if (first) { path.moveTo(X, Y); first = false; }
@@ -2251,14 +2607,14 @@ public class MainActivity extends Activity {
             float sox = piece.dirY != 0 ? shakeOff : 0;
             float soy = piece.dirX != 0 ? shakeOff : 0;
             float alpha = Math.max(0, Math.min(1, piece.alpha)) * fadeIn;
-            int bodyColor = piece.flash > 0 ? mixWhite(piece.color, piece.flash * 0.85f) : piece.color;
-            float w = u * 0.30f;
+            int bodyColor = piece.flash > 0 ? mixWhite(piece.color, piece.flash * 0.5f) : piece.color;
+            float w = Math.max(dp(1.7f), u * 0.17f); // traço fino, sem néon
 
             // guia da dica: linha tracejada da cabeça até a borda
             if (piece.guide > 0) {
                 float[] head = pointAt(pts, to);
                 p.setStyle(Paint.Style.STROKE);
-                p.setColor(0xffffffff);
+                p.setColor(TEAL);
                 p.setAlpha((int) (170 * piece.guide));
                 p.setStrokeWidth(dp(1.8f));
                 p.setPathEffect(new DashPathEffect(new float[]{dp(6), dp(7)}, 0));
@@ -2267,36 +2623,41 @@ public class MainActivity extends Activity {
                 p.setPathEffect(null);
             }
 
-            sampledPath(bodyPath, pts, from, to, sox, soy);
+            // corpo: parado usa Path cacheado; em movimento, amostra a cobra
+            Path body;
+            if (piece.travel == 0 && shakeOff == 0) {
+                if (piece.cachedPath == null || piece.cachedU != u
+                        || piece.cachedX != originX() || piece.cachedY != originY()) {
+                    piece.cachedPath = new Path();
+                    for (int i = 0; i < piece.cells.size(); i++) {
+                        float X = px(piece.cells.get(i)[0]);
+                        float Y = py(piece.cells.get(i)[1]);
+                        if (i == 0) piece.cachedPath.moveTo(X, Y);
+                        else piece.cachedPath.lineTo(X, Y);
+                    }
+                    piece.cachedU = u;
+                    piece.cachedX = originX();
+                    piece.cachedY = originY();
+                }
+                body = piece.cachedPath;
+            } else {
+                sampledPath(bodyPath, pts, from, to, sox, soy);
+                body = bodyPath;
+            }
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
-            // brilho
             p.setColor(bodyColor);
-            p.setAlpha((int) (52 * alpha));
-            p.setStrokeWidth(w * 2.0f);
-            c.drawPath(bodyPath, p);
-            // corpo
             p.setAlpha((int) (255 * alpha));
             p.setStrokeWidth(w);
-            if (piece.flash > 0.05f) p.setShadowLayer(dp(9), 0, 0, bodyColor);
-            c.drawPath(bodyPath, p);
-            p.setShadowLayer(0, 0, 0, 0);
-            // núcleo claro fino
-            if (to - from > 0.3f) {
-                sampledPath(corePath, pts, from, to - 0.20f, sox, soy);
-                p.setColor(0xffffffff);
-                p.setAlpha((int) (135 * alpha));
-                p.setStrokeWidth(Math.max(dp(1.2f), w * 0.32f));
-                c.drawPath(corePath, p);
-            }
+            c.drawPath(body, p);
             // ponta de seta proporcional
             float[] head = pointAt(pts, to);
             float[] tan = tangentAt(pts, to);
             float hx = px(head[0]) + sox, hy = py(head[1]) + soy;
-            float tipX = hx + tan[0] * u * 0.21f, tipY = hy + tan[1] * u * 0.21f;
-            float baseX = hx - tan[0] * u * 0.11f, baseY = hy - tan[1] * u * 0.11f;
-            float half = u * 0.215f;
+            float tipX = hx + tan[0] * u * 0.27f, tipY = hy + tan[1] * u * 0.27f;
+            float baseX = hx - tan[0] * u * 0.04f, baseY = hy - tan[1] * u * 0.04f;
+            float half = u * 0.17f;
             Path arrow = arrowPath;
             arrow.reset();
             arrow.moveTo(tipX, tipY);
@@ -2308,7 +2669,7 @@ public class MainActivity extends Activity {
             p.setAlpha((int) (255 * alpha));
             c.drawPath(arrow, p);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(w * 0.42f);
+            p.setStrokeWidth(w * 0.5f);
             c.drawPath(arrow, p);
             p.setAlpha(255);
         }
@@ -2443,11 +2804,11 @@ public class MainActivity extends Activity {
             spawnRing(px(piece.headX()), py(piece.headY()), piece.color, dp(2.6f));
             if (combo >= 2)
                 spawnText(px(piece.headX()), py(piece.headY()) - unit() * 0.55f,
-                        "COMBO \u00d7" + combo, mixWhite(piece.color, 0.35f),
-                        dp(Math.min(30, 19 + combo * 1.6f)));
+                        "COMBO \u00d7" + combo, piece.color,
+                        dp(Math.min(26, 17 + combo * 1.4f)));
             if (!reduced) {
-                shakeMag = Math.max(shakeMag, dp(Math.min(5, 1.4f + combo * 0.35f)));
-                if (combo >= 5) triggerFlash(piece.color, 0.30f);
+                shakeMag = Math.max(shakeMag, dp(Math.min(2.5f, 0.7f + combo * 0.18f)));
+                if (combo >= 6) triggerFlash(piece.color, 0.35f);
             }
             long duration = reduced ? 90
                     : Math.max(400, Math.min(820, (long) (smax * 58)));
@@ -2459,7 +2820,7 @@ public class MainActivity extends Activity {
                     float[] head = pointAt(pts, piece.travel + n - 1);
                     float[] tan = tangentAt(pts, piece.travel + n - 1);
                     if (head[0] > -1 && head[0] < size && head[1] > -1 && head[1] < size)
-                    spawnSparks(px(head[0]), py(head[1]), piece.color, 2,
+                    spawnSparks(px(head[0]), py(head[1]), piece.color, 1,
                             -tan[0] * dp(1.6f), -tan[1] * dp(1.6f), dp(2.2f));
                 }
                 invalidate();
@@ -2470,12 +2831,16 @@ public class MainActivity extends Activity {
                     animating = false;
                     gone++;
                     burst(px(piece.headX()), py(piece.headY()), piece.color,
-                            reduced ? 6 : 22);
+                            reduced ? 4 : 10);
                     hud();
                     if (gone == pieces.size()) {
                         solvedAll = true;
                         celebrate();
                         solved();
+                    } else if (level == 1) {
+                        msgLabel.setText("Tutorial: faltam "
+                                + (pieces.size() - gone)
+                                + " setas — toque na destacada.");
                     } else {
                         msgLabel.setText(combo >= 4
                                 ? "Combo \u00d7" + combo + "! Continue na sequência."
@@ -2502,23 +2867,26 @@ public class MainActivity extends Activity {
                     if (!impacted[0]) {
                         impacted[0] = true;
                         combo = 0;
-                        hearts--;
+                        if (level > 1) hearts--; // tutorial não pune
                         blocker.flash = 1;
                         piece.shake = 1;
                         float ix = px(piece.headX() + piece.dirX * (smax + 0.22f));
                         float iy = py(piece.headY() + piece.dirY * (smax + 0.22f));
-                        burst(ix, iy, 0xffffd166, reduced ? 4 : 26);
-                        spawnSparks(ix, iy, piece.color, reduced ? 0 : 14,
+                        burst(ix, iy, MUSTARD, reduced ? 3 : 10);
+                        spawnSparks(ix, iy, piece.color, reduced ? 0 : 6,
                                 -piece.dirX * dp(2.5f), -piece.dirY * dp(2.5f), dp(4.5f));
-                        spawnRing(ix, iy, 0xffffffff, dp(4.2f));
-                        spawnText(ix, iy - unit() * 0.6f, "-1 \u2665", 0xfffb7185, dp(22));
+                        spawnRing(ix, iy, INK, dp(3.2f));
+                        if (level > 1)
+                            spawnText(ix, iy - unit() * 0.6f, "-1 \u2665", TERRA, dp(22));
                         if (!reduced) {
-                            shakeMag = Math.max(shakeMag, dp(7));
-                            triggerFlash(0xfff43f5e, 0.42f);
+                            shakeMag = Math.max(shakeMag, dp(3.5f));
+                            triggerFlash(TERRA, 0.45f);
                         }
                         soundBump();
                         buzzPattern(new long[]{0, 75, 45, 95});
-                        msgLabel.setText(hearts > 0
+                        msgLabel.setText(level == 1
+                                ? "Essa está segurada — toque na seta destacada."
+                                : hearts > 0
                                 ? "Bateu! Quem segura essa seta está piscando. \u22121 coração."
                                 : "Sem corações — a fase recomeça.");
                         hud();
@@ -2556,6 +2924,7 @@ public class MainActivity extends Activity {
         }
 
         void spawnRing(float x, float y, int color, float vr) {
+            while (rings.size() >= 5) rings.remove(0);
             Ring r = new Ring();
             r.x = x; r.y = y; r.r = dp(4); r.vr = vr;
             r.life = 1; r.decay = 0.045f; r.width = dp(2); r.color = color;
@@ -2564,6 +2933,7 @@ public class MainActivity extends Activity {
         }
 
         void spawnText(float x, float y, String text, int color, float textSize) {
+            while (texts.size() >= 4) texts.remove(0);
             FloatText t = new FloatText();
             t.x = x; t.y = y; t.vy = -dp(1.15f);
             t.life = 1; t.decay = 0.016f;
@@ -2583,7 +2953,7 @@ public class MainActivity extends Activity {
                 pt.decay = 0.045f;
                 pt.size = dp(1.6f) + (float) Math.random() * dp(1.6f);
                 pt.grav = dp(0.05f); pt.drag = 0.94f;
-                pt.color = Math.random() < 0.3 ? 0xffffffff : color;
+                pt.color = Math.random() < 0.3 ? MUSTARD : color;
                 pt.shape = 1;
                 particles.add(pt);
             }
@@ -2604,7 +2974,7 @@ public class MainActivity extends Activity {
                 pt.decay = 0.026f;
                 pt.size = dp(1.8f) + (float) Math.random() * dp(2.4f);
                 pt.grav = dp(0.11f); pt.drag = 0.965f;
-                pt.color = Math.random() < 0.25 ? 0xffffffff : color;
+                pt.color = Math.random() < 0.25 ? MUSTARD : color;
                 pt.shape = Math.random() < 0.45 ? 1 : 0;
                 particles.add(pt);
             }
@@ -2612,8 +2982,9 @@ public class MainActivity extends Activity {
             ensureFx();
         }
 
+        /** Teto duro de partículas: efeito nunca trava o jogo. */
         void trimParticles() {
-            while (particles.size() > 420) particles.remove(0);
+            while (particles.size() > 36) particles.remove(0);
         }
 
         void celebrate() {
@@ -2638,12 +3009,12 @@ public class MainActivity extends Activity {
             soundWin();
             buzzPattern(new long[]{0, 55, 60, 55, 60, 150});
             spawnText(getWidth() / 2f, getHeight() * 0.42f, "FASE LIMPA!",
-                    0xfff4f7fb, dp(34));
-            spawnRing(getWidth() / 2f, getHeight() / 2f, 0xffffffff, dp(7));
-            if (reduced) { triggerFlash(0xffffffff, 0.15f); return; }
-            triggerFlash(0xffffffff, 0.55f);
-            shakeMag = Math.max(shakeMag, dp(6));
-            for (int i = 0; i < 140; i++) {
+                    INK, dp(32));
+            spawnRing(getWidth() / 2f, getHeight() / 2f, TEAL, dp(5));
+            if (reduced) { triggerFlash(TEAL, 0.2f); return; }
+            triggerFlash(TEAL, 0.5f);
+            shakeMag = Math.max(shakeMag, dp(3));
+            for (int i = 0; i < 34; i++) {
                 Particle pt = new Particle();
                 pt.x = (float) Math.random() * getWidth();
                 pt.y = -dp(10) - (float) Math.random() * getHeight() * 0.35f;
@@ -2654,20 +3025,20 @@ public class MainActivity extends Activity {
                 pt.grav = dp(0.035f); pt.drag = 0.995f;
                 pt.angle = (float) (Math.random() * 360);
                 pt.va = (float) (Math.random() - .5) * 14;
-                pt.color = COLORS[i % 8];
+                pt.color = COLORS[i % COLORS.length];
                 pt.shape = 2;
                 particles.add(pt);
             }
             trimParticles();
             ensureFx();
-            for (int wave = 0; wave < 3; wave++) {
+            for (int wave = 0; wave < 2; wave++) {
                 handler.postDelayed(() -> {
                     if (token != loadToken || pieces.isEmpty()) return;
-                    for (int i = 0; i < 4; i++) {
+                    for (int i = 0; i < 2; i++) {
                         Piece q = pieces.get((int) (Math.random() * pieces.size()));
-                        burst(px(q.headX()), py(q.headY()), q.color, 16);
+                        burst(px(q.headX()), py(q.headY()), q.color, 6);
                     }
-                }, 160L + wave * 220L);
+                }, 180L + wave * 260L);
             }
         }
 
@@ -2713,7 +3084,8 @@ public class MainActivity extends Activity {
                 if (fadeIn < 1) fadeIn = Math.min(1, fadeIn + 0.055f * dt);
                 invalidate();
                 if (!particles.isEmpty() || !rings.isEmpty() || !texts.isEmpty()
-                        || shakeMag > 0 || flashAlpha > 0 || fadeIn < 1) {
+                        || shakeMag > 0 || flashAlpha > 0 || fadeIn < 1
+                        || (level == 1 && !solvedAll && !reducedMotion())) {
                     handler.postDelayed(this, 16);
                 } else {
                     fxRunning = false;
@@ -2730,7 +3102,7 @@ public class MainActivity extends Activity {
                     piece.flash = 1;
                     piece.guide = 1;
                     soundHint();
-                    spawnRing(px(piece.headX()), py(piece.headY()), 0xffffffff, dp(2.2f));
+                    spawnRing(px(piece.headX()), py(piece.headY()), TEAL, dp(2.2f));
                     msgLabel.setText("Dica: a seta acesa tem a linha de saída livre. (−90 pts)");
                     animateValue(1150, k -> {
                         piece.flash = Math.max(0, 1 - k);
