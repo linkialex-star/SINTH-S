@@ -449,7 +449,10 @@ function highlightArrow(){
   const a=arrows[solutionOrder[step]];
   return a&&!a.out?a:null;
 }
+let loadToken=0;
 function load(n){
+  loadToken++;
+  const ov=document.getElementById("cardReveal");if(ov)ov.classList.remove("open");
   level=Math.max(1,Math.min(MAXLEVEL,n));
   const g=getLevel(level);
   size=g.size;mask=g.mask;pattern=g.pattern;solutionOrder=g.solutionOrder;
@@ -773,7 +776,8 @@ function solved(){
   }
   kick();hud();buildLevels();
   const isNewCard=grantCard(level);
-  setTimeout(()=>showCardReveal(level,isNewCard),REDUCED?150:950);
+  const wonLevel=level,token=loadToken;
+  setTimeout(()=>{if(token===loadToken&&level===wonLevel)showCardReveal(wonLevel,isNewCard)},REDUCED?150:950);
 }
 function distSeg(px,py,x1,y1,x2,y2){
   const dx=x2-x1,dy=y2-y1;

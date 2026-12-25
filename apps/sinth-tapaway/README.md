@@ -19,5 +19,8 @@ JDK 17, Android SDK 35 e Gradle 8.9+: `gradle :app:assembleRelease`.
 - O CI incrementa `versionCode` e `versionName` em cada execução e publica o APK em uma GitHub Release `tapaway-v0.1.N`.
 - O Android exige a **mesma chave de assinatura** da versão instalada. Configure a keystore permanente nos secrets `TAPAWAY_KEYSTORE_BASE64`, `TAPAWAY_KEYSTORE_PASSWORD`, `TAPAWAY_KEY_ALIAS` e `TAPAWAY_KEY_PASSWORD`; sem eles, o workflow assina com chave temporária e a atualização por cima pode ser recusada, exigindo desinstalar a antiga uma única vez.
 
+## Correção de fechamento ao mudar de fase
+- A revelação da conquista desenhava os raios com `RadialGradient` de raio 0 no primeiro quadro (`progress = 0`), o que lança `IllegalArgumentException: radius must be > 0` e fecha o app ao concluir/mudar de fase. O desenho agora ignora raio zero e garante raio mínimo positivo. Na web, a revelação agendada é cancelada se outra fase carregar antes.
+
 ## Página pública e jogável
 https://linkialex-star.github.io/SINTH-S/tapaway/

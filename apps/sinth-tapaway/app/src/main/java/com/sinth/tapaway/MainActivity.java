@@ -441,8 +441,13 @@ public class MainActivity extends Activity {
             AudioTrack track = new AudioTrack(AudioManager.STREAM_MUSIC, sr,
                     AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
                     buf.length * 2, AudioTrack.MODE_STATIC);
-            track.write(buf, 0, buf.length);
-            track.play();
+            try {
+                track.write(buf, 0, buf.length);
+                track.play();
+            } catch (Exception e) {
+                try { track.release(); } catch (Exception ignored) { }
+                return;
+            }
             handler.postDelayed(() -> {
                 try { track.stop(); track.release(); } catch (Exception ignored) { }
             }, ms + 150);
@@ -1448,9 +1453,13 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             float cx = getWidth() / 2f, cy = getHeight() * 0.52f;
             float maxR = Math.max(getWidth(), getHeight()) * 0.75f * Math.min(1f, progress * 1.2f);
+            // progress comeca em 0: RadialGradient com raio 0 lanca
+            // IllegalArgumentException ("radius must be > 0") e fecha o
+            // app na revelacao da conquista ao mudar de fase.
+            if (maxR <= 0) return;
             // brilho central
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new RadialGradient(cx, cy, maxR * 0.62f,
+            p.setShader(new RadialGradient(cx, cy, Math.max(1f, maxR * 0.62f),
                     new int[]{(color & 0x00ffffff) | 0x2e000000, 0x00000000},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, maxR * 0.62f, p);
