@@ -3,7 +3,7 @@
   "versao": 1,
   "atualizado": "2026-12-25",
   "maxListasUsuario": 4,
-  "identificacao": "A televisao se identifica pelo endereco MAC (exibido nas configuracoes do app Roku). O app envia o MAC no cabecalho X-Sinth-MAC ao buscar a configuracao e substitui {mac} no endereco de configuracao, quando presente.",
+  "identificacao": "A televisao se identifica pelo endereco MAC. O Roku OS atual nao entrega o MAC ao canal, entao ele e informado uma vez nas configuracoes do app (Configuracoes > Rede > Sobre, na TV) e guardado no aparelho. O app envia o MAC no cabecalho X-Sinth-MAC ao buscar a configuracao e substitui {mac} no endereco de configuracao, quando presente.",
   "listas": [
     {
       "id": "sinth",
